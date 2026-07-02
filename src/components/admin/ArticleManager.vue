@@ -1670,6 +1670,7 @@ function getReadTime(content) {
 }
 
 .am-subnav__expand-dots {
+  font-family: 'Google Sans Text', 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 14px;
   letter-spacing: 2px;
   color: var(--md-sys-color-on-surface-variant, #6b7280);
