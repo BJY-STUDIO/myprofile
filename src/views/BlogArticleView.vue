@@ -1708,6 +1708,13 @@ watch(() => route.params.slug, () => {
   font-size: 13px;
 }
 
+/* 移动端 ≤1294px：导航栏消失，不再扣减 80px */
+@media screen and (max-width: 1294px) {
+  .blog-content :deep(.mio-table .table-wrapper) {
+    max-width: none;
+  }
+}
+
 /* 移动端 ≤960px */
 @media screen and (max-width: 960px) {
   .blog-content :deep(.mio-table table td),
