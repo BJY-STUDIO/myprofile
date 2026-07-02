@@ -514,7 +514,7 @@
                     :key="ti"
                     :label="tag"
                   />
-                  <span v-if="art.tags && art.tags.length > 2" class="am-tag-overflow">+{{ art.tags.length - 2 }}</span>
+                  <span v-if="getTagOverflowCount(art.tags) > 0" class="am-tag-overflow">+{{ getTagOverflowCount(art.tags) }}</span>
                   <span v-else-if="art.tags && art.tags.length === 0" class="am-article-row__col-tags-placeholder">—</span>
                 </span>
                 <button class="am-article-row__menu" @click.stop aria-label="More options">
@@ -684,7 +684,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { cmCreate, cmUpdate, cmDelete } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { Marked } from 'marked'
@@ -1056,7 +1056,18 @@ async function reloadArticles() {
   })
 }
 
-onMounted(loadArticles)
+onMounted(() => {
+  loadArticles()
+  // 监听 tags 列容器宽度变化
+  nextTick(() => {
+    measureTagsColWidth()
+    const tagsCol = document.querySelector('.am-article-row__col-tags')
+    if (tagsCol) {
+      tagsResizeObserver = new ResizeObserver(() => measureTagsColWidth())
+      tagsResizeObserver.observe(tagsCol)
+    }
+  })
+})
 
 // ===== Click-outside: 关闭所有下拉菜单 =====
 function handleClickOutside(e) {
@@ -1080,7 +1091,13 @@ function handleClickOutside(e) {
   }
 }
 document.addEventListener('click', handleClickOutside, true)
-onBeforeUnmount(() => document.removeEventListener('click', handleClickOutside, true))
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleClickOutside, true)
+  if (tagsResizeObserver) {
+    tagsResizeObserver.disconnect()
+    tagsResizeObserver = null
+  }
+})
 
 // ===== 编辑操作 =====
 function onCreate() {
@@ -1431,9 +1448,70 @@ function formatDate(isoStr) {
   return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
 }
 
+// ===== tags 列溢出计算 =====
+const tagsColWidth = ref(180) // 默认值，与 CSS grid 180px 一致
+let tagsResizeObserver = null
+
+function measureTagsColWidth() {
+  const el = document.querySelector('.am-article-row__col-tags')
+  if (el) {
+    tagsColWidth.value = el.clientWidth
+  }
+}
+
+// 估算单个 AdminTag 的渲染宽度
+// AdminTag: padding 4px 12px (24px total horizontal), font-size 12px/500
+// 英文约 6.8px/char，中文约 12px/char
+function estimateTagWidth(tag) {
+  const hasCJK = /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff]/.test(tag)
+  const charWidth = hasCJK ? 12 : 6.8
+  return 24 + tag.length * charWidth
+}
+
+const TAG_GAP = 6
+// "+N" badge: padding 2px 8px=16px + 数字宽度
+function estimateBadgeWidth(count) {
+  return 16 + String(count).length * 7
+}
+
+// 贪心：尽量多显示 tag，超出部分用 "+N" badge
+function calcVisibleTags(tags) {
+  if (!tags || !tags.length) return { visible: [], overflow: 0 }
+  const available = tagsColWidth.value
+
+  // 先算所有 tag 的总宽度
+  const widths = tags.map(t => estimateTagWidth(t))
+  const totalWidth = widths.reduce((s, w) => s + w, 0) + (tags.length - 1) * TAG_GAP
+
+  if (totalWidth <= available) {
+    return { visible: tags, overflow: 0 }
+  }
+
+  // 从后往前减少 tag，加 badge 空间，直到不超出
+  let count = tags.length
+  while (count > 1) {
+    count--
+    const tagsWidth = widths.slice(0, count).reduce((s, w) => s + w, 0) + (count - 1) * TAG_GAP
+    const badgeWidth = estimateBadgeWidth(tags.length - count)
+    if (tagsWidth + TAG_GAP + badgeWidth <= available) {
+      return { visible: tags.slice(0, count), overflow: tags.length - count }
+    }
+  }
+  // 至少显示 1 个
+  const oneTagWidth = widths[0] + estimateBadgeWidth(tags.length - 1) + TAG_GAP
+  if (oneTagWidth <= available && tags.length > 1) {
+    return { visible: [tags[0]], overflow: tags.length - 1 }
+  }
+  return { visible: [tags[0]], overflow: tags.length - 1 }
+}
+
 function getVisibleTags(tags) {
-  if (!tags || !tags.length) return []
-  return tags.slice(0, 2)
+  return calcVisibleTags(tags).visible
+}
+
+// 获取溢出数量
+function getTagOverflowCount(tags) {
+  return calcVisibleTags(tags).overflow
 }
 
 function getReadTime(content) {
@@ -1974,8 +2052,12 @@ function getReadTime(content) {
   display: flex;
   gap: 6px;
   align-items: center;
-  overflow: hidden;
   white-space: nowrap;
+  overflow: hidden;
+}
+
+.am-article-row__col-tags .admin-tag {
+  flex-shrink: 0;
 }
 
 .am-tag-overflow {
