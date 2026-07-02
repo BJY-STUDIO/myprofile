@@ -9,79 +9,31 @@
       :buffer="loader.progressBuffer.value"
     ></md-linear-progress>
 
-    <div class="section-title">
-      <h2>导航菜单管理</h2>
-      <md-filled-tonal-button @click="onAddNav">
-        <span class="material-symbols-rounded" slot="icon">add</span>
-        添加菜单
-      </md-filled-tonal-button>
-    </div>
-
-    <!-- ======== 骨架屏（约束到视口高度，防止加载期溢出产生滚动条） ======== -->
+    <!-- ======== 骨架屏 ======== -->
     <div v-if="!loader.dataLoaded.value" class="skeleton-container">
-      <div class="nav-list">
-        <!-- 骨架卡片 1：带子菜单 -->
-        <div class="nav-card nav-card--skeleton">
-          <div class="nav-card__header">
-            <span class="skeleton" style="width:24px;height:24px;border-radius:12px;flex-shrink:0;"></span>
-            <div class="nav-card__info">
-              <span class="skeleton" style="height:16px;width:45%;"></span>
-              <span class="skeleton" style="height:12px;width:30%;margin-top:4px;"></span>
-            </div>
-            <div class="nav-card__sort nav-card__sort--skeleton">
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-            </div>
-            <div class="nav-card__actions nav-card__actions--skeleton">
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-            </div>
+      <div class="nm-body">
+        <div class="nm-list-panel">
+          <div class="nm-section-header">
+            <span class="skeleton" style="height:28px;width:50%;"></span>
+            <span class="skeleton" style="height:16px;width:70%;margin-top:12px;"></span>
           </div>
-          <!-- 子菜单骨架 -->
-          <div class="sub-list sub-list--skeleton">
-            <div class="sub-item sub-item--skeleton">
-              <span class="skeleton" style="height:14px;width:60px;"></span>
-              <span class="skeleton" style="height:12px;width:50px;"></span>
-              <div class="sub-item__sort sub-item__sort--skeleton">
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-              </div>
-              <div class="sub-item__actions sub-item__actions--skeleton">
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-              </div>
-            </div>
-            <div class="sub-item sub-item--skeleton">
-              <span class="skeleton" style="height:14px;width:70px;"></span>
-              <span class="skeleton" style="height:12px;width:55px;"></span>
-              <div class="sub-item__sort sub-item__sort--skeleton">
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-              </div>
-              <div class="sub-item__actions sub-item__actions--skeleton">
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-                <span class="skeleton" style="width:28px;height:28px;border-radius:14px;"></span>
-              </div>
-            </div>
+          <div class="skeleton" style="height:36px;width:100%;margin-top:20px;"></div>
+          <div style="display:flex;gap:12px;margin-top:20px;">
+            <span class="skeleton" style="height:36px;width:160px;"></span>
+            <span class="skeleton" style="height:36px;width:140px;"></span>
+            <span class="skeleton" style="height:36px;width:120px;"></span>
+          </div>
+          <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px;">
+            <div v-for="n in 5" :key="'sk-' + n" class="skeleton" style="height:52px;width:100%;"></div>
           </div>
         </div>
-
-        <!-- 骨架卡片 2-4 -->
-        <div v-for="n in 3" :key="'sk-' + n" class="nav-card nav-card--skeleton">
-          <div class="nav-card__header">
-            <span class="skeleton" style="width:24px;height:24px;border-radius:12px;flex-shrink:0;"></span>
-            <div class="nav-card__info">
-              <span class="skeleton" style="height:16px;width:40%;"></span>
-              <span class="skeleton" style="height:12px;width:28%;margin-top:4px;"></span>
-            </div>
-            <div class="nav-card__sort nav-card__sort--skeleton">
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-            </div>
-            <div class="nav-card__actions nav-card__actions--skeleton">
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-              <span class="skeleton" style="width:32px;height:32px;border-radius:16px;"></span>
-            </div>
+        <div class="nm-edit-panel nm-edit-panel--skeleton">
+          <div style="display:flex;flex-direction:column;gap:20px;">
+            <span class="skeleton" style="height:24px;width:40%;"></span>
+            <span class="skeleton" style="height:48px;width:100%;"></span>
+            <span class="skeleton" style="height:48px;width:100%;"></span>
+            <span class="skeleton" style="height:48px;width:100%;"></span>
+            <span class="skeleton" style="height:48px;width:100%;"></span>
           </div>
         </div>
       </div>
@@ -95,132 +47,307 @@
         <span class="operation-notice__text">{{ operationMessage }}</span>
       </div>
 
-      <!-- 一级菜单列表 -->
-      <div v-if="navItems.length" class="nav-list">
-        <div
-          v-for="(item, i) in navItems"
-          :key="item.id"
-          class="nav-card"
-        >
-          <div class="nav-card__header">
-            <span class="material-symbols-rounded nav-card__icon">{{ item.icon }}</span>
-            <div class="nav-card__info">
-              <span class="nav-card__label">{{ item.label }}</span>
-              <span class="nav-card__route">{{ item.route }}</span>
+      <!-- 双面板布局 -->
+      <div class="nm-body">
+        <!-- ======== 左面板：菜单列表 ======== -->
+        <div class="nm-list-panel">
+          <!-- 区域标题 -->
+          <div class="nm-section-header">
+            <h2>Nav Rail Management</h2>
+            <p>Manage the navigation structure displayed in the blog's nav rail.</p>
+          </div>
+
+          <!-- 标签页 -->
+          <div class="nm-tabs">
+            <button
+              class="nm-tab"
+              :class="{ 'nm-tab--active': activeTab === 'structure' }"
+              @click="activeTab = 'structure'"
+            >Structure</button>
+            <button
+              class="nm-tab"
+              :class="{ 'nm-tab--active': activeTab === 'settings' }"
+              @click="activeTab = 'settings'"
+            >Global Settings</button>
+          </div>
+
+          <!-- 操作按钮行 -->
+          <div class="nm-action-row">
+            <md-outlined-button class="nm-action-btn" @click="onAddNav">
+              <span class="material-symbols-rounded" slot="icon">add</span>
+              Add Top Level Menu
+            </md-outlined-button>
+            <md-outlined-button class="nm-action-btn" @click="onAddSubMenu">
+              <span class="material-symbols-rounded" slot="icon">add</span>
+              Add Sub Menu
+            </md-outlined-button>
+            <md-text-button class="nm-action-btn nm-action-btn--collapse" @click="collapseAll">
+              <span class="material-symbols-rounded" slot="icon">unfold_less</span>
+              Collapse All
+            </md-text-button>
+          </div>
+
+          <!-- 拖拽提示 -->
+          <div class="nm-reorder-hint">
+            <span class="material-symbols-rounded">info</span>
+            <span>Drag to reorder</span>
+          </div>
+
+          <!-- 菜单列表 -->
+          <div v-if="navItems.length" class="nm-menu-list">
+            <template v-for="(item, i) in navItems" :key="item.id">
+              <!-- 一级菜单行 -->
+              <div
+                class="nm-row nm-row--top"
+                :class="{ 'nm-row--selected': isTopSelected(i) }"
+                @click="selectTop(i)"
+              >
+                <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
+                <!-- 展开/折叠箭头（仅有子菜单时显示） -->
+                <button
+                  v-if="item.children?.length"
+                  class="nm-row__expand"
+                  @click.stop="toggleExpand(item.id)"
+                >
+                  <span class="material-symbols-rounded">{{ expandedItems.has(item.id) ? 'expand_more' : 'chevron_right' }}</span>
+                </button>
+                <span v-else class="nm-row__expand-placeholder"></span>
+                <span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span>
+                <span class="nm-row__name">{{ item.label }}</span>
+                <span class="nm-tag nm-tag--top">Top Level</span>
+                <span class="nm-row__path">{{ item.route }}</span>
+                <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.route)">{{ getPageLabel(item.route) }}</span>
+                <span class="nm-row__spacer"></span>
+                <md-icon-button class="nm-row__more" @click.stop="showNavActions(i, $event)">
+                  <span class="material-symbols-rounded">more_vert</span>
+                </md-icon-button>
+              </div>
+              <!-- 二级菜单行 -->
+              <template v-if="item.children?.length && expandedItems.has(item.id)">
+                <div
+                  v-for="(sub, j) in item.children"
+                  :key="sub.id"
+                  class="nm-row nm-row--sub"
+                  :class="{ 'nm-row--selected': isSubSelected(i, j) }"
+                  @click="selectSub(i, j)"
+                >
+                  <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
+                  <span class="nm-row__name">{{ sub.label }}</span>
+                  <span class="nm-tag nm-tag--sub">Sub Menu</span>
+                  <span class="nm-row__path">{{ sub.route }}</span>
+                  <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.route)">{{ getPageLabel(sub.route) }}</span>
+                  <span class="nm-row__spacer"></span>
+                  <!-- 二级菜单可见性开关 -->
+                  <md-switch
+                    :selected="sub.persistent !== false"
+                    @click.stop="toggleSubPersistent(i, j)"
+                    touch-target="none"
+                    class="nm-row__toggle"
+                  />
+                  <md-icon-button class="nm-row__more" @click.stop="showSubActions(i, j, $event)">
+                    <span class="material-symbols-rounded">more_vert</span>
+                  </md-icon-button>
+                </div>
+              </template>
+            </template>
+          </div>
+
+          <!-- 空状态 -->
+          <div v-else class="nm-empty">
+            <span class="material-symbols-rounded">menu</span>
+            <p>No navigation items yet</p>
+          </div>
+
+          <!-- 提示栏 -->
+          <div class="nm-tip">
+            <span class="material-symbols-rounded">info</span>
+            <span>Tip: Drag and drop to reorder menu items. Changes are auto-saved.</span>
+          </div>
+        </div>
+
+        <!-- ======== 右面板：编辑侧栏 ======== -->
+        <div v-if="editTarget" class="nm-edit-panel">
+          <!-- 编辑头部 -->
+          <div class="nm-edit-header">
+            <div class="nm-edit-header__left">
+              <span class="material-symbols-rounded nm-edit-header__icon">edit_square</span>
+              <div>
+                <h3>Edit Menu Item</h3>
+                <span class="nm-edit-header__subtitle">{{ editTarget.isSub ? 'Sub Menu' : 'Top Level Menu' }}</span>
+              </div>
             </div>
-            <!-- 排序按钮 -->
-            <div class="nav-card__sort">
-              <md-icon-button :disabled="i === 0" @click="onMoveNav(i, i - 1)">
-                <span class="material-symbols-rounded">keyboard_arrow_up</span>
-              </md-icon-button>
-              <md-icon-button :disabled="i === navItems.length - 1" @click="onMoveNav(i, i + 1)">
-                <span class="material-symbols-rounded">keyboard_arrow_down</span>
-              </md-icon-button>
-            </div>
-            <!-- 操作按钮 -->
-            <div class="nav-card__actions">
-              <md-icon-button @click="editNav = i; pickedIcon = navItems[i]?.icon || 'article'; editPersistent = navItems[i]?.persistent || false; showNavDialog = true">
-                <span class="material-symbols-rounded">edit</span>
-              </md-icon-button>
-              <md-icon-button @click="removeNav(i)">
+            <div class="nm-edit-header__right">
+              <md-icon-button @click="onDeleteEditTarget" title="Delete">
                 <span class="material-symbols-rounded">delete</span>
               </md-icon-button>
+              <md-icon-button @click="closeEditPanel" title="Close">
+                <span class="material-symbols-rounded">close</span>
+              </md-icon-button>
             </div>
           </div>
 
-          <!-- 二级菜单 -->
-          <div v-if="item.children?.length" class="sub-list">
-            <div
-              v-for="(sub, j) in item.children"
-              :key="sub.id"
-              class="sub-item"
-            >
-              <span class="sub-item__label">{{ sub.label }}</span>
-              <span class="sub-item__route">{{ sub.route }}</span>
-              <!-- 子菜单排序 -->
-              <div class="sub-item__sort">
-                <md-icon-button :disabled="j === 0" @click="onMoveSub(i, j, j - 1)">
-                  <span class="material-symbols-rounded">expand_less</span>
-                </md-icon-button>
-                <md-icon-button :disabled="j === item.children.length - 1" @click="onMoveSub(i, j, j + 1)">
-                  <span class="material-symbols-rounded">expand_more</span>
-                </md-icon-button>
+          <!-- 编辑表单 -->
+          <form class="nm-edit-form" @submit.prevent>
+            <!-- Menu Name -->
+            <md-outlined-text-field
+              label="Menu Name *"
+              :value="editForm.label"
+              @input="editForm.label = $event.target.value"
+              class="nm-field"
+            ></md-outlined-text-field>
+
+            <!-- Icon -->
+            <div class="nm-icon-field">
+              <label class="nm-field-label">Icon</label>
+              <div class="nm-icon-field__row">
+                <span class="material-symbols-rounded nm-icon-preview">{{ editForm.icon }}</span>
+                <md-outlined-button @click="toggleIconPicker" type="button">
+                  <span class="material-symbols-rounded" slot="icon">image</span>
+                  Change Icon
+                </md-outlined-button>
               </div>
-              <div class="sub-item__actions">
-                <md-icon-button @click="editSub = { p: i, s: j }; showSubDialog = true">
-                  <span class="material-symbols-rounded">edit</span>
-                </md-icon-button>
-                <md-icon-button @click="removeSub(i, j)">
-                  <span class="material-symbols-rounded">delete</span>
-                </md-icon-button>
+              <IconPicker
+                v-if="showIconPicker"
+                :modelValue="editForm.icon"
+                @update:modelValue="onPickIcon"
+                class="nm-icon-picker"
+              />
+            </div>
+
+            <!-- Relative Path -->
+            <div class="nm-field-group">
+              <md-outlined-text-field
+                label="Relative Path *"
+                :value="editForm.route"
+                @input="editForm.route = $event.target.value"
+                class="nm-field"
+              ></md-outlined-text-field>
+              <span class="nm-field-hint">The relative path on your blog</span>
+            </div>
+
+            <!-- Linked Page -->
+            <div class="nm-field-group">
+              <label class="nm-field-label">Linked Page *</label>
+              <select class="nm-select" :value="editForm.linkedPage" @change="editForm.linkedPage = $event.target.value">
+                <option value="" disabled>Select the page this menu links to</option>
+                <option value="Home Page">Home Page</option>
+                <option value="Posts List Page">Posts List Page</option>
+                <option value="Projects Page">Projects Page</option>
+                <option value="Projects List Page">Projects List Page</option>
+                <option value="About Page">About Page</option>
+                <option value="Blog Archive Page">Blog Archive Page</option>
+                <option value="Contact Page">Contact Page</option>
+                <option value="Custom Page">Custom Page</option>
+              </select>
+              <span class="nm-field-hint">Select the page this menu links to</span>
+            </div>
+
+            <!-- Order -->
+            <div class="nm-field-group">
+              <md-outlined-text-field
+                label="Order"
+                type="number"
+                :value="editForm.sortOrder"
+                @input="editForm.sortOrder = parseInt($event.target.value) || 0"
+                class="nm-field nm-field--small"
+              ></md-outlined-text-field>
+              <span class="nm-field-hint">Lower numbers appear higher</span>
+            </div>
+
+            <!-- 二级菜单常驻（仅一级菜单显示） -->
+            <label v-if="!editTarget.isSub" class="nm-switch-field">
+              <md-switch
+                :selected="editForm.persistent"
+                @change="editForm.persistent = $event.target.selected"
+              />
+              <span>Sub-menu stays visible on wide screens</span>
+            </label>
+
+            <!-- Sub Menus（仅一级菜单显示） -->
+            <div v-if="!editTarget.isSub && editForm.subMenus?.length" class="nm-edit-subs">
+              <div class="nm-edit-subs-header">
+                <h4>Sub Menus</h4>
+                <span class="nm-badge">{{ editForm.subMenus.length }}</span>
+              </div>
+              <div class="nm-edit-subs-list">
+                <div
+                  v-for="(sub, j) in editForm.subMenus"
+                  :key="sub.id"
+                  class="nm-sub-row"
+                >
+                  <span class="material-symbols-rounded nm-sub-row__drag">drag_indicator</span>
+                  <span class="nm-sub-row__name">{{ sub.label }}</span>
+                  <md-switch
+                    :selected="sub.persistent !== false"
+                    @click.stop="toggleSubInEdit(j)"
+                    touch-target="none"
+                    class="nm-row__toggle"
+                  />
+                  <md-icon-button @click.stop="selectSubFromEdit(j)">
+                    <span class="material-symbols-rounded">more_vert</span>
+                  </md-icon-button>
+                </div>
               </div>
             </div>
-          </div>
-          <md-text-button class="add-sub-btn" @click="parentForSub = i; showSubDialog = true">
-            <span class="material-symbols-rounded" slot="icon">add</span>
-            添加子菜单
-          </md-text-button>
+
+            <!-- Add Sub Menu（仅一级菜单） -->
+            <md-outlined-button
+              v-if="!editTarget.isSub"
+              class="nm-add-sub-btn"
+              @click="addSubFromEdit"
+            >
+              <span class="material-symbols-rounded" slot="icon">add</span>
+              Add Sub Menu
+            </md-outlined-button>
+          </form>
+        </div>
+
+        <!-- 无选中项时的占位面板 -->
+        <div v-else class="nm-edit-panel nm-edit-panel--empty">
+          <span class="material-symbols-rounded">menu</span>
+          <p>Select a menu item to edit</p>
         </div>
       </div>
-
-      <div v-else class="empty-hint">暂无导航菜单</div>
     </div>
 
-    <!-- 一级菜单编辑对话框 -->
-    <md-dialog :open="showNavDialog" @close="showNavDialog = false">
-      <div slot="headline">{{ editNav >= 0 ? '编辑菜单' : '添加菜单' }}</div>
-      <form slot="content" class="dialog-form" id="nav-form" @submit.prevent>
-        <md-outlined-text-field label="名称" :value="editNav >= 0 ? navItems[editNav]?.label : ''" id="nav-label"></md-outlined-text-field>
-        <md-outlined-text-field label="路由" :value="editNav >= 0 ? navItems[editNav]?.route : ''" id="nav-route"></md-outlined-text-field>
-        <md-outlined-text-field label="导航 ID（英文标识）" :value="editNav >= 0 ? navItems[editNav]?.id : ''" id="nav-id"></md-outlined-text-field>
-        <div class="icon-field">
-          <label class="icon-field__label">图标</label>
-          <div class="icon-field__preview">
-            <span class="material-symbols-rounded">{{ pickedIcon || (editNav >= 0 ? navItems[editNav]?.icon : 'article') }}</span>
-            <md-outlined-button @click="toggleIconPicker" type="button">选择图标</md-outlined-button>
-          </div>
-          <IconPicker v-if="showIconPicker" :modelValue="pickedIcon || (editNav >= 0 ? navItems[editNav]?.icon : 'article')" @update:modelValue="onPickIcon" class="icon-field__picker" />
-        </div>
-        <label class="switch-field">
-          <md-switch :selected="editPersistent" @change="editPersistent = $event.target.selected"></md-switch>
-          <span class="switch-field__label">二级菜单常驻显示</span>
-        </label>
-        <span class="switch-field__hint">开启后，当页面宽度足够时，此项的二级菜单会常驻显示在侧边栏中</span>
-      </form>
-      <div slot="actions">
-        <md-text-button form="nav-form" @click="showNavDialog = false">取消</md-text-button>
-        <md-filled-button form="nav-form" @click="onSaveNav" :disabled="saving">保存</md-filled-button>
-      </div>
-    </md-dialog>
-
-    <!-- 二级菜单编辑对话框 -->
-    <md-dialog :open="showSubDialog" @close="showSubDialog = false">
-      <div slot="headline">{{ editSub ? '编辑' : '添加' }}子菜单</div>
-      <form slot="content" class="dialog-form" id="sub-form" @submit.prevent>
-        <md-outlined-text-field label="名称" :value="editSub ? navItems[editSub.p]?.children?.[editSub.s]?.label : ''" id="sub-label"></md-outlined-text-field>
-        <md-outlined-text-field label="路由路径" :value="editSub ? navItems[editSub.p]?.children?.[editSub.s]?.route : ''" id="sub-route"></md-outlined-text-field>
-        <md-outlined-text-field label="导航 ID" :value="editSub ? navItems[editSub.p]?.children?.[editSub.s]?.id : ''" id="sub-id"></md-outlined-text-field>
-      </form>
-      <div slot="actions">
-        <md-text-button @click="showSubDialog = false">取消</md-text-button>
-        <md-filled-button @click="onSaveSub" :disabled="saving">保存</md-filled-button>
-      </div>
-    </md-dialog>
-
-    <!-- 删除确认对话框 -->
+    <!-- ======== 删除确认对话框 ======== -->
     <md-dialog :open="showDeleteConfirm" @close="showDeleteConfirm = false">
-      <div slot="headline">确认删除</div>
+      <div slot="headline">Confirm Delete</div>
       <div slot="content">{{ deleteConfirmMessage }}</div>
       <div slot="actions">
-        <md-text-button @click="showDeleteConfirm = false">取消</md-text-button>
-        <md-filled-button @click="onConfirmDelete" :disabled="saving">删除</md-filled-button>
+        <md-text-button @click="showDeleteConfirm = false">Cancel</md-text-button>
+        <md-filled-button @click="onConfirmDelete" :disabled="saving">Delete</md-filled-button>
       </div>
     </md-dialog>
+
+    <!-- ======== 操作菜单（弹出层） ======== -->
+    <div
+      v-if="contextMenu.visible"
+      class="nm-context-menu"
+      :style="{ top: contextMenu.y + 'px', left: contextMenu.x + 'px' }"
+      @click="contextMenu.visible = false"
+    >
+      <button v-if="contextMenu.type === 'nav'" class="nm-ctx-item" @click="onMoveUp">
+        <span class="material-symbols-rounded">arrow_upward</span> Move Up
+      </button>
+      <button v-if="contextMenu.type === 'nav'" class="nm-ctx-item" @click="onMoveDown">
+        <span class="material-symbols-rounded">arrow_downward</span> Move Down
+      </button>
+      <button v-if="contextMenu.type === 'sub'" class="nm-ctx-item" @click="onMoveSubUp">
+        <span class="material-symbols-rounded">arrow_upward</span> Move Up
+      </button>
+      <button v-if="contextMenu.type === 'sub'" class="nm-ctx-item" @click="onMoveSubDown">
+        <span class="material-symbols-rounded">arrow_downward</span> Move Down
+      </button>
+      <button class="nm-ctx-item nm-ctx-item--danger" @click="onContextDelete">
+        <span class="material-symbols-rounded">delete</span> Delete
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted } from 'vue'
+import { ref, computed, reactive, nextTick, onMounted, onUnmounted } from 'vue'
 import { useNavItems, refreshNavItems } from '@/stores/blogStore'
 import {
   createNavItem,
@@ -258,27 +385,25 @@ const {
 
 const navItems = computed(() => getNavItems())
 
-// 操作状态
+// ===== 操作状态 =====
 const saving = ref(false)
 const operationMessage = ref('')
 const operationError = ref(false)
+const activeTab = ref('structure')
 
 // ===== 数据加载（带冷启动重试） =====
-// NavManager 使用 blogStore 的公共 API，而非 content-manager API
-// refreshNavItems() 返回 true 表示 API 数据成功刷新，false 表示 API 不可达
 function loadNavData() {
   loader.loadCustom(
     () => refreshNavItems(),
-    () => { /* navItems 已通过 store computed 自动更新 */ },
-    (result) => result !== true  // refreshNavItems 返回 false → 视为空，触发重试
+    () => {},
+    (result) => result !== true
   )
 }
 
-/** 静默刷新（CRUD 后） */
 async function reloadNavData() {
   await loader.silentReloadCustom(
     () => refreshNavItems(),
-    () => { /* store 已自动更新 */ }
+    () => {}
   )
 }
 
@@ -293,35 +418,485 @@ function showNotice(msg, isError = false) {
   noticeTimer = setTimeout(() => { operationMessage.value = '' }, 4000)
 }
 
+// ===== 展开/折叠 =====
+const expandedItems = ref(new Set())
+
+function toggleExpand(id) {
+  const s = new Set(expandedItems.value)
+  if (s.has(id)) s.delete(id)
+  else s.add(id)
+  expandedItems.value = s
+}
+
+function collapseAll() {
+  expandedItems.value = new Set()
+}
+
+// 默认展开所有有子菜单的项
+function expandAllWithChildren() {
+  const s = new Set()
+  navItems.value.forEach(item => {
+    if (item.children?.length) s.add(item.id)
+  })
+  expandedItems.value = s
+}
+
+// 首次加载后默认展开
+import { watch } from 'vue'
+watch(() => loader.dataLoaded.value, (loaded) => {
+  if (loaded) nextTick(expandAllWithChildren)
+})
+
+// ===== 选中状态 =====
+const editTarget = ref(null) // { type: 'nav'|'sub', p: number, s?: number, isSub: boolean }
+
+const editForm = reactive({
+  label: '',
+  icon: '',
+  route: '',
+  linkedPage: '',
+  sortOrder: 0,
+  persistent: false,
+  subMenus: [],
+})
+
+function isTopSelected(i) {
+  return editTarget.value?.type === 'nav' && editTarget.value.p === i
+}
+
+function isSubSelected(i, j) {
+  return editTarget.value?.type === 'sub' && editTarget.value.p === i && editTarget.value.s === j
+}
+
+function selectTop(i) {
+  const item = navItems.value[i]
+  editTarget.value = { type: 'nav', p: i, isSub: false }
+  Object.assign(editForm, {
+    label: item.label,
+    icon: item.icon,
+    route: item.route,
+    linkedPage: deriveLinkedPage(item.route),
+    sortOrder: i,
+    persistent: item.persistent || false,
+    subMenus: [...(item.children || [])],
+  })
+  showIconPicker.value = false
+}
+
+function selectSub(i, j) {
+  const sub = navItems.value[i]?.children?.[j]
+  if (!sub) return
+  editTarget.value = { type: 'sub', p: i, s: j, isSub: true }
+  Object.assign(editForm, {
+    label: sub.label,
+    icon: sub.icon || '',
+    route: sub.route,
+    linkedPage: deriveLinkedPage(sub.route),
+    sortOrder: j,
+    persistent: sub.persistent || false,
+    subMenus: [],
+  })
+  showIconPicker.value = false
+}
+
+function closeEditPanel() {
+  editTarget.value = null
+  showIconPicker.value = false
+  autoSaveEditForm()
+}
+
+// ===== 页面标签 =====
+const PAGE_MAP = {
+  '/': 'Home Page',
+  '/blog': 'Blog Archive Page',
+  '/about': 'About Page',
+  '/projects': 'Projects Page',
+  '/contact': 'Contact Page',
+}
+
+function getPageLabel(route) {
+  if (PAGE_MAP[route]) return PAGE_MAP[route]
+  if (route.startsWith('/projects/')) return 'Projects List Page'
+  if (route.startsWith('/blog') || route.startsWith('/posts')) return 'Posts List Page'
+  return 'Custom Page'
+}
+
+function getPageTagClass(route) {
+  const label = getPageLabel(route)
+  if (label.includes('List Page')) return 'nm-tag--list'
+  if (label === 'Custom Page') return 'nm-tag--custom'
+  return 'nm-tag--green'
+}
+
+function deriveLinkedPage(route) {
+  return getPageLabel(route)
+}
+
 // ===== 图标选择 =====
 const showIconPicker = ref(false)
-const pickedIcon = ref('')
-
-function onPickIcon(icon) { pickedIcon.value = icon }
 
 function toggleIconPicker() {
   showIconPicker.value = !showIconPicker.value
-  if (showIconPicker.value) {
-    nextTick(() => {
-      requestAnimationFrame(() => {
-        const dialog = document.querySelector('md-dialog[open]')
-        if (!dialog) return
-        const scroller = dialog.shadowRoot?.querySelector('.scroller')
-        if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
-      })
-    })
+}
+
+function onPickIcon(icon) {
+  editForm.icon = icon
+  showIconPicker.value = false
+  autoSaveEditForm()
+}
+
+// ===== 自动保存 =====
+let saveTimer = null
+
+function autoSaveEditForm() {
+  if (!editTarget.value) return
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(() => doSaveEditForm(), 800)
+}
+
+async function doSaveEditForm() {
+  if (!editTarget.value || saving.value) return
+  const token = props.token
+  if (!token) return
+
+  saving.value = true
+  try {
+    if (editTarget.value.type === 'nav') {
+      const item = navItems.value[editTarget.value.p]
+      const docId = item._documentId
+      if (docId) {
+        await updateNavItemApi(token, docId, {
+          title: editForm.label,
+          icon: editForm.icon,
+          route: editForm.route,
+          navId: item.id,
+          persistent: editForm.persistent,
+          sortOrder: editForm.sortOrder,
+        })
+        optimisticUpdate(editTarget.value.p, {
+          label: editForm.label,
+          icon: editForm.icon,
+          route: editForm.route,
+          id: item.id,
+          persistent: editForm.persistent,
+        })
+      }
+    } else if (editTarget.value.type === 'sub') {
+      const pIdx = editTarget.value.p
+      const sIdx = editTarget.value.s
+      const subItem = navItems.value[pIdx]?.children?.[sIdx]
+      const docId = subItem?._documentId
+      if (docId) {
+        await updateNavItemApi(token, docId, {
+          title: editForm.label,
+          icon: editForm.icon || 'article',
+          route: editForm.route,
+          navId: subItem.id,
+          persistent: editForm.persistent,
+        })
+        optimisticUpdateSub(pIdx, sIdx, {
+          label: editForm.label,
+          route: editForm.route,
+          id: subItem.id,
+          persistent: editForm.persistent,
+        })
+      }
+    }
+    await reloadNavData()
+  } catch (e) {
+    showNotice('Auto-save failed: ' + (e.message || 'Unknown error'), true)
+  } finally {
+    saving.value = false
   }
 }
 
-// ===== 删除确认对话框 =====
+// 表单字段变化时自动保存
+watch(() => [editForm.label, editForm.route, editForm.persistent, editForm.sortOrder, editForm.linkedPage], () => {
+  if (editTarget.value) autoSaveEditForm()
+}, { deep: true })
+
+// ===== 二级菜单持久性切换 =====
+async function toggleSubPersistent(i, j) {
+  const sub = navItems.value[i]?.children?.[j]
+  if (!sub) return
+  const newVal = sub.persistent === false ? true : false
+  optimisticUpdateSub(i, j, { ...sub, persistent: newVal })
+
+  const token = props.token
+  if (!token || !sub._documentId) return
+  try {
+    await updateNavItemApi(token, sub._documentId, { persistent: newVal })
+    await reloadNavData()
+  } catch (e) {
+    showNotice('Toggle failed: ' + (e.message || ''), true)
+    await reloadNavData()
+  }
+}
+
+// 编辑面板内二级菜单开关
+async function toggleSubInEdit(j) {
+  if (!editTarget.value || editTarget.value.isSub) return
+  const pIdx = editTarget.value.p
+  const sub = editForm.subMenus[j]
+  if (!sub) return
+  const newVal = sub.persistent === false ? true : false
+  editForm.subMenus[j] = { ...sub, persistent: newVal }
+  // Sync to store
+  optimisticUpdateSub(pIdx, j, { ...sub, persistent: newVal })
+  const token = props.token
+  if (token && sub._documentId) {
+    try {
+      await updateNavItemApi(token, sub._documentId, { persistent: newVal })
+      await reloadNavData()
+    } catch (e) {
+      showNotice('Toggle failed', true)
+    }
+  }
+}
+
+// ===== 右键菜单（more_vert） =====
+const contextMenu = reactive({ visible: false, x: 0, y: 0, type: '', p: -1, s: -1 })
+
+function showNavActions(i, event) {
+  event.stopPropagation()
+  const rect = event.currentTarget.getBoundingClientRect()
+  contextMenu.visible = true
+  contextMenu.x = rect.right - 160
+  contextMenu.y = rect.bottom + 4
+  contextMenu.type = 'nav'
+  contextMenu.p = i
+  contextMenu.s = -1
+}
+
+function showSubActions(i, j, event) {
+  event.stopPropagation()
+  const rect = event.currentTarget.getBoundingClientRect()
+  contextMenu.visible = true
+  contextMenu.x = rect.right - 160
+  contextMenu.y = rect.bottom + 4
+  contextMenu.type = 'sub'
+  contextMenu.p = i
+  contextMenu.s = j
+}
+
+function hideContextMenu() {
+  contextMenu.visible = false
+}
+
+// 点击外部关闭菜单
+function onDocumentClick(e) {
+  if (contextMenu.visible && !e.target.closest('.nm-context-menu')) {
+    hideContextMenu()
+  }
+}
+onMounted(() => document.addEventListener('click', onDocumentClick))
+onUnmounted(() => document.removeEventListener('click', onDocumentClick))
+
+// ===== 排序操作 =====
+async function onMoveUp() {
+  const i = contextMenu.p
+  if (i <= 0) return
+  await onMoveNav(i, i - 1)
+  // 更新编辑面板索引
+  if (editTarget.value?.type === 'nav') {
+    if (editTarget.value.p === i) editTarget.value.p = i - 1
+    else if (editTarget.value.p === i - 1) editTarget.value.p = i
+  }
+  hideContextMenu()
+}
+
+async function onMoveDown() {
+  const i = contextMenu.p
+  if (i >= navItems.value.length - 1) return
+  await onMoveNav(i, i + 1)
+  if (editTarget.value?.type === 'nav') {
+    if (editTarget.value.p === i) editTarget.value.p = i + 1
+    else if (editTarget.value.p === i + 1) editTarget.value.p = i
+  }
+  hideContextMenu()
+}
+
+async function onMoveSubUp() {
+  const { p, s } = contextMenu
+  if (s <= 0) return
+  await onMoveSub(p, s, s - 1)
+  if (editTarget.value?.type === 'sub' && editTarget.value.p === p) {
+    if (editTarget.value.s === s) editTarget.value.s = s - 1
+    else if (editTarget.value.s === s - 1) editTarget.value.s = s
+  }
+  hideContextMenu()
+}
+
+async function onMoveSubDown() {
+  const { p, s } = contextMenu
+  const children = navItems.value[p]?.children || []
+  if (s >= children.length - 1) return
+  await onMoveSub(p, s, s + 1)
+  if (editTarget.value?.type === 'sub' && editTarget.value.p === p) {
+    if (editTarget.value.s === s) editTarget.value.s = s + 1
+    else if (editTarget.value.s === s + 1) editTarget.value.s = s
+  }
+  hideContextMenu()
+}
+
+async function onMoveNav(from, to) {
+  const token = props.token
+  if (!token) { showNotice('Not authenticated', true); return }
+  optimisticMoveNav(from, to)
+  try {
+    const items = navItems.value
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx]
+      if (item._documentId) await updateNavItemApi(token, item._documentId, { sortOrder: idx })
+    }
+  } catch (e) {
+    showNotice('Reorder failed: ' + (e.message || ''), true)
+    await reloadNavData()
+  }
+}
+
+async function onMoveSub(parentIdx, from, to) {
+  const token = props.token
+  if (!token) { showNotice('Not authenticated', true); return }
+  optimisticMoveSub(parentIdx, from, to)
+  try {
+    const children = navItems.value[parentIdx]?.children || []
+    for (let idx = 0; idx < children.length; idx++) {
+      const child = children[idx]
+      if (child._documentId) await updateNavItemApi(token, child._documentId, { sortOrder: idx })
+    }
+  } catch (e) {
+    showNotice('Reorder failed: ' + (e.message || ''), true)
+    await reloadNavData()
+  }
+}
+
+// ===== 添加一级菜单 =====
+function onAddNav() {
+  const token = props.token
+  if (!token) { showNotice('Not authenticated', true); return }
+
+  const newId = `nav-${Date.now()}`
+  const sortOrder = navItems.value.length
+  const defaultIcon = 'article'
+  const defaultLabel = 'New Menu'
+  const defaultRoute = '/'
+
+  saving.value = true
+  createNavItem(token, {
+    title: defaultLabel,
+    icon: defaultIcon,
+    route: defaultRoute,
+    navId: newId,
+    sortOrder,
+    persistent: false,
+  }).then(result => {
+    optimisticAdd({ id: newId, label: defaultLabel, icon: defaultIcon, route: defaultRoute, persistent: false, _documentId: result.documentId })
+    return reloadNavData()
+  }).then(() => {
+    // 自动选中新添加的项
+    nextTick(() => selectTop(navItems.value.length - 1))
+    showNotice('Menu created')
+  }).catch(e => {
+    showNotice('Create failed: ' + (e.message || ''), true)
+  }).finally(() => {
+    saving.value = false
+  })
+}
+
+// ===== 添加二级菜单 =====
+function onAddSubMenu() {
+  // 如果有选中的一级菜单，添加到其下；否则提示先选择
+  if (!editTarget.value || editTarget.value.isSub) {
+    showNotice('Select a top-level menu first', true)
+    return
+  }
+  addSubToParent(editTarget.value.p)
+}
+
+function addSubFromEdit() {
+  if (!editTarget.value || editTarget.value.isSub) return
+  addSubToParent(editTarget.value.p)
+}
+
+async function addSubToParent(pIdx) {
+  const token = props.token
+  if (!token) { showNotice('Not authenticated', true); return }
+  const parentItem = navItems.value[pIdx]
+  if (!parentItem?._documentId) {
+    showNotice('Parent menu not synced, please edit parent first', true)
+    return
+  }
+
+  const subNavId = `sub-${Date.now()}`
+  const sortOrder = parentItem.children?.length || 0
+
+  saving.value = true
+  try {
+    const result = await createNavItem(token, {
+      title: 'New Sub Menu',
+      icon: 'article',
+      route: '/',
+      navId: subNavId,
+      sortOrder,
+      parent: { connect: [parentItem._documentId] },
+    })
+    optimisticAddSub(pIdx, { id: subNavId, label: 'New Sub Menu', route: '/', _documentId: result.documentId })
+    await reloadNavData()
+    // 确保展开
+    const s = new Set(expandedItems.value)
+    s.add(parentItem.id)
+    expandedItems.value = s
+    // 刷新编辑面板
+    selectTop(pIdx)
+    showNotice('Sub menu created')
+  } catch (e) {
+    showNotice('Create failed: ' + (e.message || ''), true)
+  } finally {
+    saving.value = false
+  }
+}
+
+// ===== 删除 =====
 const showDeleteConfirm = ref(false)
 const deleteConfirmMessage = ref('')
-const deleteAction = ref(null) // { type: 'nav', index } or { type: 'sub', p, s }
+const deleteAction = ref(null)
+
+function onDeleteEditTarget() {
+  if (!editTarget.value) return
+  if (editTarget.value.isSub) {
+    removeSub(editTarget.value.p, editTarget.value.s)
+  } else {
+    removeNav(editTarget.value.p)
+  }
+}
+
+function onContextDelete() {
+  hideContextMenu()
+  if (contextMenu.type === 'nav') {
+    removeNav(contextMenu.p)
+  } else {
+    removeSub(contextMenu.p, contextMenu.s)
+  }
+}
+
+function removeNav(i) {
+  const item = navItems.value[i]
+  deleteConfirmMessage.value = `Delete "${item?.label}"? Its sub-menus will also be removed.`
+  deleteAction.value = { type: 'nav', index: i }
+  showDeleteConfirm.value = true
+}
+
+function removeSub(p, s) {
+  const subItem = navItems.value[p]?.children?.[s]
+  deleteConfirmMessage.value = `Delete sub-menu "${subItem?.label || ''}"?`
+  deleteAction.value = { type: 'sub', p, s }
+  showDeleteConfirm.value = true
+}
 
 function onConfirmDelete() {
   showDeleteConfirm.value = false
   if (!deleteAction.value) return
-
   if (deleteAction.value.type === 'nav') {
     doRemoveNav(deleteAction.value.index)
   } else if (deleteAction.value.type === 'sub') {
@@ -330,72 +905,10 @@ function onConfirmDelete() {
   deleteAction.value = null
 }
 
-// ===== 一级菜单 CRUD =====
-const showNavDialog = ref(false)
-const editNav = ref(-1)
-const editPersistent = ref(false)
-
-function onAddNav() {
-  editNav.value = -1
-  pickedIcon.value = 'article'
-  editPersistent.value = false
-  showIconPicker.value = false
-  showNavDialog.value = true
-}
-
-async function onSaveNav() {
-  const label = document.getElementById('nav-label')?.value?.trim() || '新菜单'
-  const route = document.getElementById('nav-route')?.value?.trim() || '/'
-  const navId = document.getElementById('nav-id')?.value?.trim() || `nav-${Date.now()}`
-  const icon = pickedIcon.value || (editNav.value >= 0 ? navItems.value[editNav.value]?.icon : 'article')
-  const persistent = editPersistent.value
-
-  const token = props.token
-  if (!token) { showNotice('未登录 Strapi', true); return }
-
-  saving.value = true
-  try {
-    if (editNav.value >= 0) {
-      const item = navItems.value[editNav.value]
-      const docId = item._documentId
-      if (docId) {
-        await updateNavItemApi(token, docId, { title: label, icon, route, navId, persistent })
-        optimisticUpdate(editNav.value, { label, icon, route, id: navId, persistent })
-        await reloadNavData()
-        showNotice('菜单已更新')
-      } else {
-        const sortOrder = editNav.value
-        const result = await createNavItem(token, { title: label, icon, route, navId, sortOrder, persistent })
-        optimisticUpdate(editNav.value, { label, icon, route, id: navId, persistent, _documentId: result.documentId })
-        await reloadNavData()
-        showNotice('菜单已同步到 Strapi')
-      }
-    } else {
-      const sortOrder = navItems.value.length
-      const result = await createNavItem(token, { title: label, icon, route, navId, sortOrder, persistent })
-      optimisticAdd({ id: navId, label, icon, route, persistent, _documentId: result.documentId })
-      await reloadNavData()
-      showNotice('菜单已创建')
-    }
-    showNavDialog.value = false
-  } catch (e) {
-    showNotice('操作失败：' + (e.message || '未知错误'), true)
-  } finally {
-    saving.value = false
-  }
-}
-
-async function removeNav(i) {
-  const item = navItems.value[i]
-  deleteConfirmMessage.value = `确认删除「${item?.label}」？其下的子菜单也会一并删除。`
-  deleteAction.value = { type: 'nav', index: i }
-  showDeleteConfirm.value = true
-}
-
 async function doRemoveNav(i) {
   const item = navItems.value[i]
   const token = props.token
-  if (!token) { showNotice('未登录 Strapi', true); return }
+  if (!token) { showNotice('Not authenticated', true); return }
 
   try {
     const docId = item._documentId
@@ -408,138 +921,47 @@ async function doRemoveNav(i) {
       await deleteNavItemApi(token, docId)
     }
     optimisticRemove(i)
+    if (editTarget.value?.type === 'nav' && editTarget.value.p === i) closeEditPanel()
     await reloadNavData()
-    showNotice('菜单已删除')
+    showNotice('Menu deleted')
   } catch (e) {
-    showNotice('删除失败：' + (e.message || '未知错误'), true)
+    showNotice('Delete failed: ' + (e.message || ''), true)
   }
-}
-
-// ===== 菜单排序 =====
-async function onMoveNav(from, to) {
-  const token = props.token
-  if (!token) { showNotice('未登录 Strapi', true); return }
-
-  optimisticMoveNav(from, to)
-
-  try {
-    const items = navItems.value
-    for (let idx = 0; idx < items.length; idx++) {
-      const item = items[idx]
-      if (item._documentId && item._documentId !== undefined) {
-        await updateNavItemApi(token, item._documentId, { sortOrder: idx })
-      }
-    }
-  } catch (e) {
-    showNotice('排序同步失败：' + (e.message || '未知错误'), true)
-    await reloadNavData()
-  }
-}
-
-async function onMoveSub(parentIdx, from, to) {
-  const token = props.token
-  if (!token) { showNotice('未登录 Strapi', true); return }
-
-  optimisticMoveSub(parentIdx, from, to)
-
-  try {
-    const children = navItems.value[parentIdx]?.children || []
-    for (let idx = 0; idx < children.length; idx++) {
-      const child = children[idx]
-      if (child._documentId) {
-        await updateNavItemApi(token, child._documentId, { sortOrder: idx })
-      }
-    }
-  } catch (e) {
-    showNotice('排序同步失败：' + (e.message || '未知错误'), true)
-    await reloadNavData()
-  }
-}
-
-// ===== 二级菜单 CRUD =====
-const showSubDialog = ref(false)
-const editSub = ref(null)
-const parentForSub = ref(-1)
-
-async function onSaveSub() {
-  const label = document.getElementById('sub-label')?.value?.trim() || '子菜单'
-  const route = document.getElementById('sub-route')?.value?.trim() || '/'
-  const subNavId = document.getElementById('sub-id')?.value?.trim() || `sub-${Date.now()}`
-  const pIdx = editSub.value ? editSub.value.p : parentForSub.value
-
-  const token = props.token
-  if (!token) { showNotice('未登录 Strapi', true); return }
-
-  const parentItem = navItems.value[pIdx]
-  if (!parentItem) return
-
-  saving.value = true
-  try {
-    if (editSub.value) {
-      const subItem = parentItem.children[editSub.value.s]
-      const docId = subItem._documentId
-      if (docId) {
-        await updateNavItemApi(token, docId, { title: label, route, navId: subNavId })
-        optimisticUpdateSub(pIdx, editSub.value.s, { label, route, id: subNavId })
-        await reloadNavData()
-        showNotice('子菜单已更新')
-      } else {
-        const parentDocId = parentItem._documentId
-        if (parentDocId) {
-          const sortOrder = editSub.value.s
-          const result = await createNavItem(token, { title: label, icon: 'article', route, navId: subNavId, sortOrder, parent: { connect: [parentDocId] } })
-          optimisticUpdateSub(pIdx, editSub.value.s, { label, route, id: subNavId, _documentId: result.documentId })
-          await reloadNavData()
-          showNotice('子菜单已同步到 Strapi')
-        } else {
-          showNotice('父菜单未关联 Strapi，请先编辑父菜单', true)
-        }
-      }
-    } else {
-      const parentDocId = parentItem._documentId
-      if (!parentDocId) { showNotice('父菜单未关联 Strapi，请先编辑父菜单', true); saving.value = false; return }
-      const sortOrder = parentItem.children?.length || 0
-      const result = await createNavItem(token, { title: label, icon: 'article', route, navId: subNavId, sortOrder, parent: { connect: [parentDocId] } })
-      optimisticAddSub(pIdx, { id: subNavId, label, route, _documentId: result.documentId })
-      await reloadNavData()
-      showNotice('子菜单已创建')
-    }
-    showSubDialog.value = false
-    editSub.value = null
-  } catch (e) {
-    showNotice('操作失败：' + (e.message || '未知错误'), true)
-  } finally {
-    saving.value = false
-  }
-}
-
-async function removeSub(p, s) {
-  const subItem = navItems.value[p]?.children?.[s]
-  deleteConfirmMessage.value = `确认删除子菜单「${subItem?.label || ''}」？`
-  deleteAction.value = { type: 'sub', p, s }
-  showDeleteConfirm.value = true
 }
 
 async function doRemoveSub(p, s) {
   const token = props.token
-  if (!token) { showNotice('未登录 Strapi', true); return }
+  if (!token) { showNotice('Not authenticated', true); return }
 
   try {
     const subItem = navItems.value[p]?.children?.[s]
     const docId = subItem?._documentId
     if (docId) await deleteNavItemApi(token, docId)
     optimisticRemoveSub(p, s)
+    if (editTarget.value?.type === 'sub' && editTarget.value.p === p) {
+      closeEditPanel()
+      selectTop(p)
+    } else if (editTarget.value?.type === 'nav' && editTarget.value.p === p) {
+      // Refresh sub-menus in edit panel
+      selectTop(p)
+    }
     await reloadNavData()
-    showNotice('子菜单已删除')
+    showNotice('Sub menu deleted')
   } catch (e) {
-    showNotice('删除失败：' + (e.message || '未知错误'), true)
+    showNotice('Delete failed: ' + (e.message || ''), true)
   }
+}
+
+// 编辑面板内的二级菜单操作
+function selectSubFromEdit(j) {
+  if (!editTarget.value) return
+  selectSub(editTarget.value.p, j)
 }
 </script>
 
 <style scoped>
+/* ======== 根容器 ======== */
 .nav-manager {
-  padding: 24px;
   min-height: 100%;
 }
 
@@ -565,228 +987,567 @@ async function doRemoveSub(p, s) {
   opacity: 0;
 }
 
-.section-title {
+/* ======== 双面板布局 ======== */
+.nm-body {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+/* ======== 左面板：菜单列表 ======== */
+.nm-list-panel {
+  flex: 7;
+  min-width: 0;
+  background: var(--md-sys-color-surface-container-low, #f7f2fa);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.nm-section-header {
+  margin-bottom: 16px;
+}
+
+.nm-section-header h2 {
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  margin: 0 0 4px;
+}
+
+.nm-section-header p {
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  margin: 0;
+}
+
+/* ======== 标签页 ======== */
+.nm-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
+  margin-bottom: 20px;
+}
+
+.nm-tab {
+  font-family: var(--md-sys-typescale-label-large-font-family);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  background: none;
+  border: none;
+  padding: 12px 20px 12px 0;
+  cursor: pointer;
+  position: relative;
+  margin-right: 24px;
+  transition: color 200ms;
+}
+
+.nm-tab:hover {
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+}
+
+.nm-tab--active {
+  color: var(--md-sys-color-primary, #635bff);
+}
+
+.nm-tab--active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--md-sys-color-primary, #635bff);
+  border-radius: 2px 2px 0 0;
+}
+
+/* ======== 操作按钮行 ======== */
+.nm-action-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.nm-action-btn {
+  --md-outlined-button-outline-color: var(--md-sys-color-outline, #79747e);
+}
+
+.nm-action-btn--collapse {
+  margin-left: auto;
+}
+
+/* ======== 拖拽提示 ======== */
+.nm-reorder-hint {
   display: flex;
   align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  margin-bottom: 16px;
+}
+
+.nm-reorder-hint .material-symbols-rounded {
+  font-size: 16px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+
+/* ======== 菜单列表 ======== */
+.nm-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ======== 菜单行（一级 + 二级共用基础） ======== */
+.nm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 120ms;
+  position: relative;
+}
+
+.nm-row:hover {
+  background: var(--md-sys-color-surface-container, #ece6f0);
+}
+
+.nm-row--selected {
+  background: var(--md-sys-color-primary-container, #eaddff) !important;
+}
+
+/* 拖拽手柄 */
+.nm-row__drag {
+  font-size: 20px;
+  color: var(--md-sys-color-outline, #79747e);
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+/* 展开箭头 */
+.nm-row__expand {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  border-radius: 50%;
+  transition: background 120ms;
+}
+
+.nm-row__expand:hover {
+  background: var(--md-sys-color-surface-container-highest, #e6e0e9);
+}
+
+.nm-row__expand .material-symbols-rounded {
+  font-size: 20px;
+}
+
+.nm-row__expand-placeholder {
+  width: 24px;
+  flex-shrink: 0;
+}
+
+/* 菜单图标 */
+.nm-row__icon {
+  font-size: 18px;
+  color: var(--md-sys-color-primary, #635bff);
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--md-sys-color-primary-container, #eaddff);
+}
+
+/* 菜单名称 */
+.nm-row__name {
+  font-family: var(--md-sys-typescale-body-large-font-family);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 60px;
+}
+
+/* 路径 */
+.nm-row__path {
+  font-family: 'Google Sans Mono', monospace;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 弹性间隔 */
+.nm-row__spacer {
+  flex: 1;
+}
+
+/* 操作按钮 */
+.nm-row__more {
+  --md-icon-button-icon-size: 20px;
+  flex-shrink: 0;
+}
+
+/* 开关 */
+.nm-row__toggle {
+  flex-shrink: 0;
+  --md-switch-track-height: 20px;
+  --md-switch-track-width: 36px;
+  --md-switch-track-shape: 10px;
+  --md-switch-handle-width: 16px;
+  --md-switch-handle-height: 16px;
+}
+
+/* ======== 二级菜单行 ======== */
+.nm-row--sub {
+  padding-left: 72px;
+}
+
+.nm-row--sub .nm-row__drag {
+  opacity: 0.5;
+}
+
+/* ======== 标签 ======== */
+.nm-tag {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: 0.02em;
+}
+
+.nm-tag--top {
+  background: var(--md-sys-color-primary-container, #eaddff);
+  color: var(--md-sys-color-on-primary-container, #21005d);
+}
+
+.nm-tag--sub {
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
+}
+
+.nm-tag--page {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.nm-tag--list {
+  background: var(--md-sys-color-primary-container, #eaddff);
+  color: var(--md-sys-color-on-primary-container, #21005d);
+}
+
+.nm-tag--custom {
+  background: var(--md-sys-color-surface-container-high, #e6e0e9);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+
+/* ======== 空状态 ======== */
+.nm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  gap: 8px;
+}
+
+.nm-empty .material-symbols-rounded {
+  font-size: 48px;
+  opacity: 0.3;
+}
+
+.nm-empty p {
+  font-size: 14px;
+  margin: 0;
+}
+
+/* ======== 提示栏 ======== */
+.nm-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  margin-top: 16px;
+  background: var(--md-sys-color-primary-container, #eaddff);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--md-sys-color-on-primary-container, #21005d);
+}
+
+.nm-tip .material-symbols-rounded {
+  font-size: 18px;
+  flex-shrink: 0;
+  color: var(--md-sys-color-primary, #635bff);
+}
+
+/* ======== 右面板：编辑侧栏 ======== */
+.nm-edit-panel {
+  flex: 3;
+  min-width: 320px;
+  max-width: 400px;
+  background: var(--md-sys-color-surface, #fffbfe);
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  padding: 24px;
+  position: sticky;
+  top: 24px;
+}
+
+.nm-edit-panel--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  gap: 8px;
+}
+
+.nm-edit-panel--empty .material-symbols-rounded {
+  font-size: 48px;
+  opacity: 0.3;
+}
+
+.nm-edit-panel--empty p {
+  font-size: 14px;
+  margin: 0;
+}
+
+.nm-edit-panel--skeleton {
+  min-height: 400px;
+}
+
+/* ======== 编辑面板头部 ======== */
+.nm-edit-header {
+  display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 24px;
 }
 
-.section-title h2 {
-  font-family: var(--md-sys-typescale-headline-m-font-family);
-  font-size: var(--md-sys-typescale-headline-m-font-size);
-  font-weight: var(--md-sys-typescale-headline-m-font-weight);
-  letter-spacing: var(--md-sys-typescale-headline-m-letter-spacing);
-  line-height: var(--md-sys-typescale-headline-m-line-height);
-  font-variation-settings: "GRAD" var(--md-sys-typescale-headline-m-font-variation-GRAD), "opsz" var(--md-sys-typescale-headline-m-font-variation-opsz);
+.nm-edit-header__left {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.nm-edit-header__icon {
+  font-size: 20px;
+  color: var(--md-sys-color-primary, #635bff);
+  margin-top: 2px;
+}
+
+.nm-edit-header h3 {
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
   color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0;
 }
 
-.nav-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.nav-card {
-  border: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
-  border-radius: 16px;
-  padding: 16px;
-  background: var(--md-sys-color-surface-container-low, #f8f1f6);
-}
-
-.nav-card--skeleton {
-  border-color: transparent;
-}
-
-.nav-card__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.nav-card__icon {
-  font-size: 24px;
-  color: var(--md-sys-color-primary, #6750a4);
-}
-
-.nav-card__info {
-  flex: 1;
-  min-width: 0;
-}
-
-.nav-card__label {
-  display: block;
-  font-family: var(--md-sys-typescale-title-m-font-family);
-  font-size: var(--md-sys-typescale-title-m-font-size);
-  font-weight: var(--md-sys-typescale-title-m-font-weight);
-  letter-spacing: var(--md-sys-typescale-title-m-letter-spacing);
-  color: var(--md-sys-color-on-surface, #1c1b1f);
-}
-
-.nav-card__route {
-  display: block;
-  font-family: var(--md-sys-typescale-body-m-font-family);
-  font-size: var(--md-sys-typescale-body-m-font-size);
-  font-weight: var(--md-sys-typescale-body-m-font-weight);
-  letter-spacing: var(--md-sys-typescale-body-m-letter-spacing);
+.nm-edit-header__subtitle {
+  font-size: 12px;
   color: var(--md-sys-color-on-surface-variant, #49454f);
+  font-weight: 500;
 }
 
-.nav-card__sort {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.nav-card__sort--skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.nav-card__actions {
-  display: flex;
-  gap: 4px;
-}
-
-.nav-card__actions--skeleton {
-  display: flex;
-  gap: 4px;
-}
-
-.sub-list {
-  margin: 12px 0 8px 36px;
-  padding-left: 12px;
-  border-left: 2px solid var(--md-sys-color-outline-variant, #cac4d0);
-}
-
-.sub-list--skeleton {
-  border-left: 2px solid var(--md-sys-color-outline-variant, #cac4d0);
-}
-
-.sub-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-}
-
-.sub-item--skeleton {
-  gap: 8px;
-}
-
-.sub-item__label {
-  font-family: var(--md-sys-typescale-body-m-font-family);
-  font-size: var(--md-sys-typescale-body-m-font-size);
-  font-weight: var(--md-sys-typescale-body-m-font-weight);
-  color: var(--md-sys-color-on-surface, #1c1b1f);
-  min-width: 60px;
-}
-
-.sub-item__route {
-  font-family: var(--md-sys-typescale-label-m-font-family);
-  font-size: var(--md-sys-typescale-label-m-font-size);
-  font-weight: var(--md-sys-typescale-label-m-font-weight);
-  letter-spacing: var(--md-sys-typescale-label-m-letter-spacing);
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-  flex: 1;
-}
-
-.sub-item__sort {
+.nm-edit-header__right {
   display: flex;
   gap: 0;
 }
 
-.sub-item__sort--skeleton {
-  display: flex;
-  gap: 2px;
-}
-
-.sub-item__actions {
-  display: flex;
-  gap: 2px;
-}
-
-.sub-item__actions--skeleton {
-  display: flex;
-  gap: 2px;
-}
-
-.add-sub-btn {
-  margin-left: 36px;
-  margin-top: 4px;
-}
-
-.empty-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 48px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-  font-family: var(--md-sys-typescale-body-m-font-family);
-  font-size: var(--md-sys-typescale-body-m-font-size);
-}
-
-.dialog-form {
+/* ======== 编辑表单 ======== */
+.nm-edit-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-width: 320px;
+  gap: 20px;
 }
 
-.icon-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.nm-field {
+  width: 100%;
 }
 
-.icon-field__label {
+.nm-field--small {
+  max-width: 120px;
+}
+
+.nm-field-label {
   font-size: 13px;
   font-weight: 500;
   color: var(--md-sys-color-on-surface-variant, #49454f);
   display: block;
+  margin-bottom: 6px;
 }
 
-.icon-field__preview {
+.nm-field-hint {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant, #667085);
+  margin-top: 4px;
+  display: block;
+}
+
+.nm-field-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ======== 自定义 Select ======== */
+.nm-select {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-family: var(--md-sys-typescale-body-large-font-family);
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  background: transparent;
+  border: 1px solid var(--md-sys-color-outline, #79747e);
+  border-radius: 8px;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 120ms;
+  outline: none;
+}
+
+.nm-select:focus {
+  border-color: var(--md-sys-color-primary, #635bff);
+  border-width: 2px;
+  padding: 0 15px;
+}
+
+/* ======== 图标字段 ======== */
+.nm-icon-field {
+  display: flex;
+  flex-direction: column;
+}
+
+.nm-icon-field__row {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.icon-field__preview .material-symbols-rounded {
+.nm-icon-preview {
   font-size: 24px;
-  color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-primary, #635bff);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--md-sys-color-primary-container, #eaddff);
 }
 
-/* persistent 开关 */
-.switch-field {
+.nm-icon-picker {
+  margin-top: 12px;
+}
+
+/* ======== 开关字段 ======== */
+.nm-switch-field {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 12px 0;
   cursor: pointer;
 }
 
-.switch-field__label {
-  font-family: var(--md-sys-typescale-body-m-font-family);
-  font-size: var(--md-sys-typescale-body-m-font-size);
-  font-weight: var(--md-sys-typescale-body-m-font-weight);
+.nm-switch-field span {
+  font-size: 14px;
   color: var(--md-sys-color-on-surface, #1c1b1f);
 }
 
-.switch-field__hint {
-  font-family: var(--md-sys-typescale-label-m-font-family);
-  font-size: var(--md-sys-typescale-label-m-font-size);
-  font-weight: var(--md-sys-typescale-label-m-font-weight);
-  letter-spacing: var(--md-sys-typescale-label-m-letter-spacing);
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-  line-height: 1.4;
-  margin-top: -8px;
+/* ======== 二级菜单列表 ======== */
+.nm-edit-subs {
+  border-top: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
+  padding-top: 16px;
 }
 
-/* 状态提示 */
+.nm-edit-subs-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.nm-edit-subs-header h4 {
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  margin: 0;
+}
+
+.nm-badge {
+  background: var(--md-sys-color-primary, #635bff);
+  color: white;
+  font-size: 11px;
+  font-weight: 500;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+}
+
+.nm-edit-subs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nm-sub-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  transition: background 120ms;
+}
+
+.nm-sub-row:hover {
+  background: var(--md-sys-color-surface-container, #ece6f0);
+}
+
+.nm-sub-row__drag {
+  font-size: 16px;
+  color: var(--md-sys-color-outline, #79747e);
+  cursor: grab;
+}
+
+.nm-sub-row__name {
+  flex: 1;
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+}
+
+.nm-add-sub-btn {
+  margin-top: 12px;
+  width: 100%;
+}
+
+/* ======== 操作提示 ======== */
 .operation-notice {
   display: flex;
   align-items: center;
@@ -794,7 +1555,7 @@ async function doRemoveSub(p, s) {
   padding: 8px 16px;
   border-radius: 8px;
   background: var(--md-sys-color-tertiary-container, #ffd8e4);
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   animation: fadeIn 200ms ease;
 }
 
@@ -812,9 +1573,7 @@ async function doRemoveSub(p, s) {
 }
 
 .operation-notice__text {
-  font-family: var(--md-sys-typescale-body-m-font-family);
-  font-size: var(--md-sys-typescale-body-m-font-size);
-  font-weight: var(--md-sys-typescale-body-m-font-weight);
+  font-size: 14px;
   color: var(--md-sys-color-on-tertiary-container, #31111d);
 }
 
@@ -822,23 +1581,132 @@ async function doRemoveSub(p, s) {
   color: var(--md-sys-color-on-error-container, #410e0b);
 }
 
+/* ======== 右键菜单 ======== */
+.nm-context-menu {
+  position: fixed;
+  z-index: 1000;
+  background: var(--md-sys-color-surface-container, #ece6f0);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  padding: 4px 0;
+  min-width: 160px;
+}
+
+.nm-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 16px;
+  background: none;
+  border: none;
+  font-size: 14px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--md-sys-typescale-body-large-font-family);
+}
+
+.nm-ctx-item:hover {
+  background: var(--md-sys-color-surface-container-high, #e6e0e9);
+}
+
+.nm-ctx-item .material-symbols-rounded {
+  font-size: 18px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+
+.nm-ctx-item--danger {
+  color: var(--md-sys-color-error, #b3261e);
+}
+
+.nm-ctx-item--danger:hover {
+  background: var(--md-sys-color-error-container, #f9dedc);
+}
+
+.nm-ctx-item--danger .material-symbols-rounded {
+  color: var(--md-sys-color-error, #b3261e);
+}
+
+/* ======== 骨架屏额外样式 ======== */
+.nm-list-panel .skeleton {
+  border-radius: 8px;
+}
+
 /* ======== fadeIn 动画 ======== */
-/* 仅用纯 opacity，不用 translateY 避免布局抖动 */
 .content-fadein {
   animation: admin-fadein 200ms linear 200ms both;
 }
 
 @keyframes admin-fadein {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+/* ======== 暗色主题 ======== */
+:global([data-theme="dark"] .nm-list-panel) {
+  background: var(--md-sys-color-surface-container-low, #1e1b20);
+}
+
+:global([data-theme="dark"] .nm-edit-panel) {
+  background: var(--md-sys-color-surface, #1c1b1f);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+:global([data-theme="dark"] .nm-row:hover) {
+  background: var(--md-sys-color-surface-container, #2b2930);
+}
+
+:global([data-theme="dark"] .nm-row--selected) {
+  background: var(--md-sys-color-primary-container, #4a4458) !important;
+}
+
+:global([data-theme="dark"] .nm-tag--page) {
+  background: #064e3b;
+  color: #a7f3d0;
+}
+
+:global([data-theme="dark"] .nm-tag--list) {
+  background: var(--md-sys-color-primary-container, #4a4458);
+  color: var(--md-sys-color-on-primary-container, #eaddff);
+}
+
+:global([data-theme="dark"] .nm-ctx-item:hover) {
+  background: var(--md-sys-color-surface-container-high, #2b2930);
+}
+
+:global([data-theme="dark"] .nm-sub-row:hover) {
+  background: var(--md-sys-color-surface-container, #2b2930);
+}
+
+:global([data-theme="dark"] .nm-tip) {
+  background: var(--md-sys-color-primary-container, #4a4458);
+  color: var(--md-sys-color-on-primary-container, #eaddff);
+}
+
+:global([data-theme="dark"] .operation-notice) {
+  background: var(--md-sys-color-tertiary-container, #633b48);
+}
+
+:global([data-theme="dark"] .operation-notice--error) {
+  background: var(--md-sys-color-error-container, #410e0b);
+}
+
+/* ======== 响应式：≤1024px ======== */
+@media screen and (max-width: 1024px) {
+  .nm-body {
+    flex-direction: column;
+  }
+
+  .nm-edit-panel {
+    max-width: none;
+    width: 100%;
+    position: static;
+  }
 }
 </style>
