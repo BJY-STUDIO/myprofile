@@ -103,15 +103,6 @@
                 @click="selectTop(i)"
               >
                 <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
-                <!-- 展开/折叠箭头（仅有子菜单时显示） -->
-                <button
-                  v-if="item.children?.length"
-                  class="nm-row__expand"
-                  @click.stop="toggleExpand(item.id)"
-                >
-                  <span class="material-symbols-rounded">{{ expandedItems.has(item.id) ? 'expand_more' : 'chevron_right' }}</span>
-                </button>
-                <span v-else class="nm-row__expand-placeholder"></span>
                 <span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span>
                 <span class="nm-row__name">{{ item.label }}</span>
                 <span class="nm-tag nm-tag--top">Top Level</span>
@@ -122,8 +113,8 @@
                   <span class="material-symbols-rounded">more_vert</span>
                 </md-icon-button>
               </div>
-              <!-- 二级菜单行 -->
-              <template v-if="item.children?.length && expandedItems.has(item.id)">
+              <!-- 二级菜单行（始终显示在父级下方） -->
+              <template v-if="item.children?.length">
                 <div
                   v-for="(sub, j) in item.children"
                   :key="sub.id"
@@ -291,14 +282,14 @@
             </div>
 
             <!-- Add Sub Menu（仅一级菜单） -->
-            <md-outlined-button
+            <md-filled-button
               v-if="!editTarget.isSub"
               class="nm-add-sub-btn"
               @click="addSubFromEdit"
             >
               <span class="material-symbols-rounded" slot="icon">add</span>
               Add Sub Menu
-            </md-outlined-button>
+            </md-filled-button>
           </form>
         </div>
 
@@ -429,7 +420,7 @@ function toggleExpand(id) {
 }
 
 function collapseAll() {
-  expandedItems.value = new Set()
+  // 当前子菜单始终显示，未来可添加折叠功能
 }
 
 // 默认展开所有有子菜单的项
@@ -998,7 +989,7 @@ function selectSubFromEdit(j) {
 .nm-list-panel {
   flex: 7;
   min-width: 0;
-  background: var(--md-sys-color-surface-container-low, #f7f2fa);
+  background: #f8f7ff;
   border-radius: 16px;
   padding: 24px;
 }
@@ -1125,36 +1116,6 @@ function selectSubFromEdit(j) {
   font-size: 20px;
   color: var(--md-sys-color-outline, #79747e);
   cursor: grab;
-  flex-shrink: 0;
-}
-
-/* 展开箭头 */
-.nm-row__expand {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-  border-radius: 50%;
-  transition: background 120ms;
-}
-
-.nm-row__expand:hover {
-  background: var(--md-sys-color-surface-container-highest, #e6e0e9);
-}
-
-.nm-row__expand .material-symbols-rounded {
-  font-size: 20px;
-}
-
-.nm-row__expand-placeholder {
-  width: 24px;
   flex-shrink: 0;
 }
 
@@ -1352,9 +1313,16 @@ function selectSubFromEdit(j) {
 }
 
 .nm-edit-header__icon {
-  font-size: 20px;
-  color: var(--md-sys-color-primary, #635bff);
+  font-size: 18px;
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
   margin-top: 2px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--md-sys-color-tertiary-container, #ffd8e4);
 }
 
 .nm-edit-header h3 {
@@ -1650,7 +1618,7 @@ function selectSubFromEdit(j) {
 
 /* ======== 暗色主题 ======== */
 :global([data-theme="dark"] .nm-list-panel) {
-  background: var(--md-sys-color-surface-container-low, #1e1b20);
+  background: #1e1b24;
 }
 
 :global([data-theme="dark"] .nm-edit-panel) {
