@@ -57,7 +57,6 @@
             <button class="ed-btn ed-btn--filled" @click="onSavePublish" :disabled="saving">
               <span class="material-symbols-rounded">upload</span>
               {{ saving ? 'Publishing...' : 'Publish' }}
-              <span class="material-symbols-rounded ed-btn__arrow">expand_more</span>
             </button>
           </div>
         </header>
@@ -1563,7 +1562,6 @@ function getReadTime(content) {
 
 .skeleton--topbar {
   height: 56px;
-  border-radius: 0;
 }
 
 .skeleton--page-title {
@@ -2239,7 +2237,7 @@ function getReadTime(content) {
   color: #ef4444;
 }
 
-.am-bottom-bar__btn--danger:hover {
+.am-bottom-bar__btn--danger:not(:disabled):hover {
   background-color: #fef2f2;
   border-color: #fecaca;
 }
@@ -2558,8 +2556,9 @@ function getReadTime(content) {
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 
-.ed-btn__arrow {
-  font-size: 14px;
+.ed-btn--filled:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .ed-btn--sm {
@@ -3777,6 +3776,17 @@ function getReadTime(content) {
 
 [data-theme="dark"] .ed-btn--filled {
   background: var(--md-sys-color-primary, #7c6fff);
+  color: var(--md-sys-color-on-primary, #fff);
+}
+
+[data-theme="dark"] .ed-btn--filled:hover {
+  background: var(--md-sys-color-primary, #9580ff);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+[data-theme="dark"] .ed-btn--filled:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 [data-theme="dark"] .ed-settings__section--collapsible {

@@ -358,7 +358,7 @@ function getVisibleTags(tags) {
   gap: 24px;
   padding: 32px 48px;
 }
-.skeleton--topbar { width: 100%; height: 64px; border-radius: 0; }
+.skeleton--topbar { width: 100%; height: 64px; }
 .skeleton--title { width: 50%; height: 32px; }
 .skeleton--subtitle { width: 65%; height: 16px; margin-top: 8px; }
 .skeleton--section-title { width: 30%; height: 22px; margin-bottom: 12px; }
