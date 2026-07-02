@@ -362,9 +362,9 @@ function getVisibleTags(tags) {
 .skeleton--title { width: 50%; height: 32px; }
 .skeleton--subtitle { width: 65%; height: 16px; margin-top: 8px; }
 .skeleton--section-title { width: 30%; height: 22px; margin-bottom: 12px; }
-.skeleton--card-wide { width: 100%; height: 160px; }
-.skeleton--list-item { width: 100%; height: 72px; }
-.skeleton--action-card { height: 88px; }
+.skeleton--card-wide { width: 100%; height: 160px; border-radius: 12px; }
+.skeleton--list-item { width: 100%; height: 72px; border-radius: 12px; }
+.skeleton--action-card { height: 88px; border-radius: 12px; }
 
 /* ===== 内容区统一 padding ===== */
 .dashboard-body {
