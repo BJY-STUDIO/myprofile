@@ -1735,7 +1735,7 @@ function getReadTime(content) {
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 100ms;
-  font-family: inherit;
+  font-family: 'Google Sans Text', 'Google Sans', 'Noto Sans SC', sans-serif;
   padding: 0;
 }
 

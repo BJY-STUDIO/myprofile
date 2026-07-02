@@ -496,3 +496,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+/* button/input 默认不继承 body 的 font-family（Chrome 等），需显式声明 */
+button,
+input,
+select,
+textarea {
+  font-family: var(--md-sys-typescale-article-body-font-family);
+}
