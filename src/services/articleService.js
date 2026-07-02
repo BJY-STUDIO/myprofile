@@ -919,6 +919,7 @@ let _navItemsCache = null
  *   icon         → icon      Material Symbols 图标名
  *   route        → route     前端路由路径
  *   persistent   → persistent 宽度足够时二级菜单是否常驻
+ *   linkedPage   → linkedPage 关联页面标识
  *   _documentId  → _documentId Strapi document ID（写操作用）
  *   children     → children  子菜单列表
  */
@@ -929,13 +930,17 @@ function mapStrapiNavItem(strapiItem) {
     icon: strapiItem.icon || 'article',
     route: strapiItem.route || '/',
     persistent: strapiItem.persistent ?? false,
+    linkedPage: strapiItem.linkedPage || '',
     _documentId: strapiItem.documentId,
     children: (strapiItem.children || [])
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
       .map(child => ({
         id: child.navId || child.documentId,
         label: child.title,
+        icon: child.icon || 'article',
         route: child.route || '/',
+        linkedPage: child.linkedPage || '',
+        persistent: child.persistent ?? false,
         _documentId: child.documentId,
       })),
   }
@@ -1075,7 +1080,7 @@ export async function strapiAdminMe(token) {
  * 通过 Strapi content-manager API 创建 NavItem
  * Strapi v5 content-manager 响应格式: { data: { documentId, id, ... }, meta: {} }
  * @param {string} token - Admin JWT
- * @param {object} data - { title, icon, route, navId, sortOrder, parent? }
+ * @param {object} data - { title, icon, route, navId, sortOrder, persistent, linkedPage?, parent? }
  * @returns {Promise<object>} 解包后的 data 对象，包含 documentId
  */
 export async function createNavItem(token, data) {

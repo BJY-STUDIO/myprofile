@@ -107,7 +107,7 @@
                 <span class="nm-row__name">{{ item.label }}</span>
                 <span class="nm-tag nm-tag--top">Top Level</span>
                 <span class="nm-row__path">{{ item.route }}</span>
-                <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.route)">{{ getPageLabel(item.route) }}</span>
+                <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
                 <span class="nm-row__spacer"></span>
                 <md-icon-button class="nm-row__more" @click.stop="showNavActions(i, $event)">
                   <span class="material-symbols-rounded">more_vert</span>
@@ -126,7 +126,7 @@
                   <span class="nm-row__name">{{ sub.label }}</span>
                   <span class="nm-tag nm-tag--sub">Sub Menu</span>
                   <span class="nm-row__path">{{ sub.route }}</span>
-                  <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.route)">{{ getPageLabel(sub.route) }}</span>
+                  <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
                   <span class="nm-row__spacer"></span>
                   <!-- 二级菜单可见性开关 -->
                   <md-switch
@@ -219,7 +219,7 @@
             <!-- Linked Page -->
             <div class="nm-field-group">
               <label class="nm-field-label">Linked Page *</label>
-              <select class="nm-select" :value="editForm.linkedPage" @change="editForm.linkedPage = $event.target.value">
+              <select class="nm-select" :value="editForm.linkedPage" @change="onLinkedPageChange($event.target.value)">
                 <option value="" disabled>Select the page this menu links to</option>
                 <option value="Home Page">Home Page</option>
                 <option value="Posts List Page">Posts List Page</option>
@@ -466,7 +466,7 @@ function selectTop(i) {
     label: item.label,
     icon: item.icon,
     route: item.route,
-    linkedPage: deriveLinkedPage(item.route),
+    linkedPage: item.linkedPage || deriveLinkedPage(item.route),
     sortOrder: i,
     persistent: item.persistent || false,
     subMenus: [...(item.children || [])],
@@ -482,7 +482,7 @@ function selectSub(i, j) {
     label: sub.label,
     icon: sub.icon || '',
     route: sub.route,
-    linkedPage: deriveLinkedPage(sub.route),
+    linkedPage: sub.linkedPage || deriveLinkedPage(sub.route),
     sortOrder: j,
     persistent: sub.persistent || false,
     subMenus: [],
@@ -512,8 +512,9 @@ function getPageLabel(route) {
   return 'Custom Page'
 }
 
-function getPageTagClass(route) {
-  const label = getPageLabel(route)
+function getPageTagClass(linkedPageOrRoute) {
+  // linkedPageOrRoute 可能是存储的 linkedPage 标签（如 "Home Page"）或 route 路径
+  const label = linkedPageOrRoute.includes(' ') ? linkedPageOrRoute : getPageLabel(linkedPageOrRoute)
   if (label.includes('List Page')) return 'nm-tag--list'
   if (label === 'Custom Page') return 'nm-tag--custom'
   return 'nm-tag--green'
@@ -521,6 +522,24 @@ function getPageTagClass(route) {
 
 function deriveLinkedPage(route) {
   return getPageLabel(route)
+}
+
+// linkedPage → route 反向映射（选择关联页面时自动填充路径）
+const REVERSE_ROUTE_MAP = {
+  'Home Page': '/',
+  'About Page': '/about',
+  'Blog Archive Page': '/blog',
+  'Projects Page': '/projects',
+  'Contact Page': '/contact',
+}
+
+function onLinkedPageChange(value) {
+  editForm.linkedPage = value
+  // 选择已知页面时自动更新路径
+  if (REVERSE_ROUTE_MAP[value]) {
+    editForm.route = REVERSE_ROUTE_MAP[value]
+  }
+  // 'Custom Page'、'Posts List Page'、'Projects List Page' 不自动更新路径
 }
 
 // ===== 图标选择 =====
@@ -562,6 +581,7 @@ async function doSaveEditForm() {
           route: editForm.route,
           navId: item.id,
           persistent: editForm.persistent,
+          linkedPage: editForm.linkedPage,
           sortOrder: editForm.sortOrder,
         })
         optimisticUpdate(editTarget.value.p, {
@@ -570,6 +590,7 @@ async function doSaveEditForm() {
           route: editForm.route,
           id: item.id,
           persistent: editForm.persistent,
+          linkedPage: editForm.linkedPage,
         })
       }
     } else if (editTarget.value.type === 'sub') {
@@ -584,12 +605,14 @@ async function doSaveEditForm() {
           route: editForm.route,
           navId: subItem.id,
           persistent: editForm.persistent,
+          linkedPage: editForm.linkedPage,
         })
         optimisticUpdateSub(pIdx, sIdx, {
           label: editForm.label,
           route: editForm.route,
           id: subItem.id,
           persistent: editForm.persistent,
+          linkedPage: editForm.linkedPage,
         })
       }
     }
@@ -781,8 +804,9 @@ function onAddNav() {
     navId: newId,
     sortOrder,
     persistent: false,
+    linkedPage: '',
   }).then(result => {
-    optimisticAdd({ id: newId, label: defaultLabel, icon: defaultIcon, route: defaultRoute, persistent: false, _documentId: result.documentId })
+    optimisticAdd({ id: newId, label: defaultLabel, icon: defaultIcon, route: defaultRoute, persistent: false, linkedPage: '', _documentId: result.documentId })
     return reloadNavData()
   }).then(() => {
     // 自动选中新添加的项
@@ -830,9 +854,10 @@ async function addSubToParent(pIdx) {
       route: '/',
       navId: subNavId,
       sortOrder,
+      linkedPage: '',
       parent: { connect: [parentItem._documentId] },
     })
-    optimisticAddSub(pIdx, { id: subNavId, label: 'New Sub Menu', route: '/', _documentId: result.documentId })
+    optimisticAddSub(pIdx, { id: subNavId, label: 'New Sub Menu', route: '/', linkedPage: '', _documentId: result.documentId })
     await reloadNavData()
     // 确保展开
     const s = new Set(expandedItems.value)

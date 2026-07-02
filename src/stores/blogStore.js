@@ -18,18 +18,18 @@ const NAV_CACHE_KEY = 'm3-nav-cache'
 // ===== 默认导航数据 =====
 function createDefaultNavItems() {
   return [
-    { id: 'home', label: '首页', icon: 'home', route: '/', persistent: false, children: [] },
-    { id: 'about', label: '关于', icon: 'person_outline', route: '/about', persistent: false, children: [] },
-    { id: 'blog', label: '博客', icon: 'description', route: '/blog', persistent: false, children: [] },
+    { id: 'home', label: '首页', icon: 'home', route: '/', persistent: false, linkedPage: 'Home Page', children: [] },
+    { id: 'about', label: '关于', icon: 'person_outline', route: '/about', persistent: false, linkedPage: 'About Page', children: [] },
+    { id: 'blog', label: '博客', icon: 'description', route: '/blog', persistent: false, linkedPage: 'Blog Archive Page', children: [] },
     {
-      id: 'projects', label: '项目', icon: 'code', route: '/projects', persistent: true,
+      id: 'projects', label: '项目', icon: 'code', route: '/projects', persistent: true, linkedPage: 'Projects Page',
       children: [
-        { id: 'projects-overview', label: '全部项目', route: '/projects' },
-        { id: 'projects-web', label: 'Web 应用', route: '/projects/web' },
-        { id: 'projects-tools', label: '工具', route: '/projects/tools' },
+        { id: 'projects-overview', label: '全部项目', route: '/projects', linkedPage: 'Projects List Page' },
+        { id: 'projects-web', label: 'Web 应用', route: '/projects/web', linkedPage: 'Projects List Page' },
+        { id: 'projects-tools', label: '工具', route: '/projects/tools', linkedPage: 'Projects List Page' },
       ],
     },
-    { id: 'contact', label: '联系', icon: 'mail_outline', route: '/contact', persistent: false, children: [] },
+    { id: 'contact', label: '联系', icon: 'mail_outline', route: '/contact', persistent: false, linkedPage: 'Contact Page', children: [] },
   ]
 }
 
@@ -155,6 +155,7 @@ export function useNavItems() {
       icon: item.icon || 'article',
       route: item.route || `/${item.id || Date.now()}`,
       persistent: item.persistent ?? false,
+      linkedPage: item.linkedPage || '',
       children: item.children || [],
       ...(item._documentId ? { _documentId: item._documentId } : {}),
     })
@@ -176,6 +177,7 @@ export function useNavItems() {
       id: item.id || `sub-${Date.now()}`,
       label: item.label || '子页面',
       route: item.route || `/sub/${Date.now()}`,
+      linkedPage: item.linkedPage || '',
       ...(item._documentId ? { _documentId: item._documentId } : {}),
     })
   }
