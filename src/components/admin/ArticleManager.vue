@@ -12,13 +12,11 @@
     <!-- ======== 骨架屏 ======== -->
     <div v-if="!loader.dataLoaded.value" class="skeleton-container">
       <div class="skeleton skeleton--topbar"></div>
-      <div class="skeleton-body">
-        <div class="skeleton skeleton--page-title"></div>
-        <div class="skeleton skeleton--subtitle"></div>
-        <div class="skeleton skeleton--filter-bar"></div>
-        <div class="skeleton skeleton--row" v-for="n in 5" :key="n"></div>
-        <div class="skeleton skeleton--bottom-bar"></div>
-      </div>
+      <div class="skeleton skeleton--page-title"></div>
+      <div class="skeleton skeleton--subtitle"></div>
+      <div class="skeleton skeleton--filter-bar"></div>
+      <div class="skeleton skeleton--row" v-for="n in 5" :key="n"></div>
+      <div class="skeleton skeleton--bottom-bar"></div>
     </div>
 
     <!-- ======== 真实内容 ======== -->
@@ -1550,18 +1548,14 @@ function getReadTime(content) {
 
 /* ======== 骨架屏 ======== */
 .skeleton-container {
-  padding: 0;
-}
-
-.skeleton-body {
-  padding: 24px 32px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 24px;
+  padding: 32px 48px;
 }
 
 .skeleton--topbar {
-  height: 56px;
+  height: 64px;
 }
 
 .skeleton--page-title {
