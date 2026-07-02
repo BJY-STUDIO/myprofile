@@ -10,12 +10,79 @@
     ></md-linear-progress>
 
     <!-- ======== 骨架屏 ======== -->
-    <div v-if="!loader.dataLoaded.value" class="skeleton-container">
-      <div class="skeleton skeleton--topbar"></div>
-      <div class="skeleton-body">
-        <div class="skeleton skeleton--page-title"></div>
-        <div class="skeleton skeleton--filter-bar"></div>
-        <div class="skeleton skeleton--row" v-for="n in 5" :key="n"></div>
+    <div v-if="!loader.dataLoaded.value" class="sk-container">
+      <!-- 顶部栏 -->
+      <div class="skeleton sk--topbar"></div>
+
+      <!-- 两栏布局 -->
+      <div class="sk-layout">
+        <!-- 左侧子导航 -->
+        <aside class="sk-subnav">
+          <div class="sk-subnav__group-header skeleton"></div>
+          <div class="sk-subnav__item" v-for="n in 3" :key="'sn-a-'+n">
+            <span class="skeleton sk-subnav__item-label"></span>
+            <span class="skeleton sk-subnav__item-count"></span>
+          </div>
+          <div class="sk-subnav__divider"></div>
+          <div class="sk-subnav__group-header skeleton"></div>
+          <div class="sk-subnav__item" v-for="n in 5" :key="'sn-c-'+n">
+            <span class="skeleton sk-subnav__cat-dot"></span>
+            <span class="skeleton sk-subnav__item-label"></span>
+            <span class="skeleton sk-subnav__item-count"></span>
+          </div>
+        </aside>
+
+        <!-- 右侧主内容 -->
+        <div class="sk-main">
+          <!-- 页面标题 -->
+          <div class="sk-page-header">
+            <div class="skeleton sk-page-header__title"></div>
+            <div class="skeleton sk-page-header__subtitle"></div>
+          </div>
+
+          <!-- 筛选栏 -->
+          <div class="sk-filter-bar">
+            <div class="skeleton sk-filter-bar__search"></div>
+            <div class="skeleton sk-filter-bar__dropdown"></div>
+            <div class="skeleton sk-filter-bar__dropdown"></div>
+            <div class="skeleton sk-filter-bar__dropdown"></div>
+            <div class="skeleton sk-filter-bar__sort"></div>
+            <div class="sk-filter-bar__spacer"></div>
+            <div class="skeleton sk-filter-bar__view-toggle"></div>
+          </div>
+
+          <!-- 文章行 -->
+          <div class="sk-rows">
+            <div class="sk-row" v-for="n in 5" :key="n">
+              <!-- checkbox -->
+              <div class="skeleton sk-row__checkbox"></div>
+              <!-- article col: thumb + info -->
+              <div class="sk-row__article">
+                <div class="skeleton sk-row__thumb"></div>
+                <div class="sk-row__info">
+                  <span class="skeleton sk-row__title"></span>
+                  <span class="skeleton sk-row__desc"></span>
+                </div>
+              </div>
+              <!-- status -->
+              <div class="skeleton sk-row__status"></div>
+              <!-- date -->
+              <div class="skeleton sk-row__date"></div>
+              <!-- readtime -->
+              <div class="skeleton sk-row__readtime"></div>
+              <!-- tags -->
+              <div class="sk-row__tags">
+                <span class="skeleton sk-row__tag"></span>
+                <span class="skeleton sk-row__tag"></span>
+              </div>
+              <!-- menu -->
+              <div class="skeleton sk-row__menu"></div>
+            </div>
+          </div>
+
+          <!-- 底部栏 -->
+          <div class="skeleton sk-bottom-bar"></div>
+        </div>
       </div>
     </div>
 
@@ -1548,53 +1615,246 @@ function getReadTime(content) {
 }
 
 /* ======== 骨架屏 ======== */
-.skeleton-container {
+.sk-container {
   padding: 0;
 }
 
+/* 基础骨架元素 — 使用全局 .skeleton 类的 shimmer 效果 */
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--md-sys-color-surface-container-high, #ece7e9) 0%,
-    var(--md-sys-color-surface-container-highest, #e6e0e9) 50%,
-    var(--md-sys-color-surface-container-high, #ece7e9) 100%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.5s ease-in-out infinite;
   border-radius: 8px;
 }
 
-@keyframes skeleton-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-.skeleton--topbar {
+/* 顶部栏 */
+.sk--topbar {
   height: 56px;
-  margin-bottom: 0;
   border-radius: 0;
 }
 
-.skeleton-body {
-  padding: 24px 32px;
+/* 两栏布局 */
+.sk-layout {
+  display: flex;
+  flex: 1;
+  min-height: calc(100dvh - 56px);
 }
 
-.skeleton--page-title {
-  height: 28px;
-  width: 200px;
-  margin-bottom: 24px;
+/* ======== 左侧子导航骨架 ======== */
+.sk-subnav {
+  width: 240px;
+  flex-shrink: 0;
+  background-color: var(--md-sys-color-surface-container-lowest, #fff);
+  border-radius: 12px;
+  margin: 16px 0 16px 16px;
+  padding: 16px 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  align-self: flex-start;
+  position: sticky;
+  top: 0;
 }
 
-.skeleton--filter-bar {
-  height: 40px;
-  width: 100%;
+.sk-subnav__group-header {
+  height: 24px;
+  width: 90px;
+  margin: 0 16px 8px;
+  border-radius: 6px;
+}
+
+.sk-subnav__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  height: 36px;
+}
+
+.sk-subnav__cat-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.sk-subnav__item-label {
+  flex: 1;
+  height: 16px;
+  border-radius: 4px;
+}
+
+.sk-subnav__item-count {
+  width: 20px;
+  height: 14px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.sk-subnav__divider {
+  height: 1px;
+  margin: 8px 16px;
+  background: var(--md-sys-color-outline-variant, #e5e7eb);
+}
+
+/* ======== 右侧主内容骨架 ======== */
+.sk-main {
+  flex: 1;
+  padding: 16px 24px;
+  min-width: 0;
+}
+
+/* 页面标题 */
+.sk-page-header {
   margin-bottom: 16px;
 }
 
-.skeleton--row {
-  height: 72px;
+.sk-page-header__title {
+  height: 28px;
+  width: 200px;
+  margin-bottom: 4px;
+}
+
+.sk-page-header__subtitle {
+  height: 18px;
+  width: 130px;
+}
+
+/* 筛选栏 */
+.sk-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sk-filter-bar__search {
+  height: 40px;
+  width: 220px;
+  border-radius: 8px;
+}
+
+.sk-filter-bar__dropdown {
+  height: 40px;
+  width: 100px;
+  border-radius: 8px;
+}
+
+.sk-filter-bar__sort {
+  height: 40px;
+  width: 120px;
+  border-radius: 8px;
+}
+
+.sk-filter-bar__spacer {
+  flex: 1;
+}
+
+.sk-filter-bar__view-toggle {
+  height: 40px;
+  width: 80px;
+  border-radius: 8px;
+}
+
+/* ======== 文章行骨架 ======== */
+.sk-rows {
+  background-color: var(--md-sys-color-surface-container-lowest, #fff);
+  border: 1px solid var(--md-sys-color-outline-variant, #f3f4f6);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+.sk-row {
+  display: grid;
+  grid-template-columns: 40px 1fr 110px 110px 90px 180px 40px;
+  align-items: center;
+  height: 88px;
+  padding: 0 16px;
+  gap: 12px;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant, #f3f4f6);
+}
+
+.sk-row:last-child {
+  border-bottom: none;
+}
+
+.sk-row__checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.sk-row__article {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sk-row__thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.sk-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sk-row__title {
+  height: 18px;
+  width: 70%;
+  border-radius: 4px;
+}
+
+.sk-row__desc {
+  height: 14px;
+  width: 50%;
+  border-radius: 4px;
+}
+
+.sk-row__status {
+  height: 24px;
+  width: 80px;
+  border-radius: 8px;
+}
+
+.sk-row__date {
+  height: 16px;
+  width: 80px;
+  border-radius: 4px;
+}
+
+.sk-row__readtime {
+  height: 16px;
+  width: 60px;
+  border-radius: 4px;
+}
+
+.sk-row__tags {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.sk-row__tag {
+  height: 24px;
+  width: 56px;
+  border-radius: 20px;
+}
+
+.sk-row__menu {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+/* 底部栏 */
+.sk-bottom-bar {
+  height: 48px;
   width: 100%;
-  margin-bottom: 8px;
+  margin-top: 12px;
+  border-radius: 12px;
 }
 
 /* ======== 两栏布局 ======== */
@@ -3443,6 +3703,16 @@ function getReadTime(content) {
     grid-template-columns: 40px 1fr 100px 100px 80px 150px 40px;
     gap: 8px;
   }
+
+  /* 骨架屏响应式 */
+  .sk-subnav {
+    width: 200px;
+  }
+
+  .sk-row {
+    grid-template-columns: 40px 1fr 100px 100px 80px 150px 40px;
+    gap: 8px;
+  }
 }
 
 @media (max-width: 1024px) {
@@ -3460,6 +3730,24 @@ function getReadTime(content) {
   }
 
   .am-main {
+    padding: 16px;
+  }
+
+  /* 骨架屏响应式 */
+  .sk-subnav {
+    display: none;
+  }
+
+  .sk-row {
+    grid-template-columns: 40px 1fr 90px 80px 40px;
+  }
+
+  .sk-row__readtime,
+  .sk-row__tags {
+    display: none;
+  }
+
+  .sk-main {
     padding: 16px;
   }
 }
@@ -3495,6 +3783,32 @@ function getReadTime(content) {
     height: auto;
     padding: 8px 12px;
     gap: 8px;
+  }
+
+  /* 骨架屏响应式 */
+  .sk-row {
+    grid-template-columns: 32px 1fr 70px 40px;
+    height: 64px;
+    gap: 8px;
+  }
+
+  .sk-row__status,
+  .sk-row__readtime,
+  .sk-row__tags {
+    display: none;
+  }
+
+  .sk-row__thumb {
+    width: 36px;
+    height: 36px;
+  }
+
+  .sk-filter-bar {
+    flex-wrap: wrap;
+  }
+
+  .sk-bottom-bar {
+    height: auto;
   }
 }
 
@@ -4777,5 +5091,29 @@ function getReadTime(content) {
 [data-theme="dark"] .ed-preview-blog-content .tooltip {
   background: #fefbff;
   color: #1f1f1f;
+}
+
+/* ======== 暗色主题：骨架屏 ======== */
+[data-theme="dark"] .sk-subnav {
+  background-color: var(--md-sys-color-surface-container-lowest, #141218);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="dark"] .sk-subnav__divider {
+  background: var(--md-sys-color-outline-variant, #49454f);
+}
+
+[data-theme="dark"] .sk-rows {
+  background-color: var(--md-sys-color-surface-container-lowest, #141218);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="dark"] .sk-row {
+  border-bottom-color: var(--md-sys-color-outline-variant, #49454f);
+}
+
+[data-theme="dark"] .sk-bottom-bar {
+  background: var(--md-sys-color-surface-container, #2b292b);
 }
 </style>
