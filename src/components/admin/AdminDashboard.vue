@@ -332,8 +332,8 @@ function getVisibleTags(tags) {
   left: 80px;
   z-index: 100;
   width: calc(100% - 80px);
-  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #635bff);
-  --md-linear-progress-track-color: var(--md-sys-color-primary-container, #eaddff);
+  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6750a4);
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #e6e0e9);
   transition: opacity 400ms ease-out;
 }
 .loading-progress--fading { opacity: 0; }
@@ -358,11 +358,6 @@ function getVisibleTags(tags) {
   gap: 24px;
   padding: 32px 48px;
 }
-.skeleton {
-  border-radius: 12px;
-  background: var(--md-sys-color-primary-container, #eaddff);
-  animation: skeleton-pulse 1.5s ease-in-out infinite;
-}
 .skeleton--topbar { width: 100%; height: 64px; border-radius: 0; }
 .skeleton--title { width: 50%; height: 32px; }
 .skeleton--subtitle { width: 65%; height: 16px; margin-top: 8px; }
@@ -370,10 +365,6 @@ function getVisibleTags(tags) {
 .skeleton--card-wide { width: 100%; height: 160px; }
 .skeleton--list-item { width: 100%; height: 72px; }
 .skeleton--action-card { height: 88px; }
-@keyframes skeleton-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
 
 /* ===== 内容区统一 padding ===== */
 .dashboard-body {
@@ -897,10 +888,9 @@ function getVisibleTags(tags) {
 [data-theme="dark"] .quick-action-card__icon--blue { background: #1e3a5f; }
 [data-theme="dark"] .quick-action-card__icon--blue .material-symbols-rounded { color: #60a5fa; }
 
-/* ---- 骨架屏/进度条 ---- */
-[data-theme="dark"] .skeleton { background: var(--md-sys-color-surface-container-high, #2b2930); }
+/* ---- 进度条 ---- */
 [data-theme="dark"] .loading-progress {
   --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #d0bcff);
-  --md-linear-progress-track-color: var(--md-sys-color-surface-container-high, #2b2930);
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #2b2930);
 }
 </style>
