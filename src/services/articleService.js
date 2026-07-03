@@ -441,13 +441,13 @@ function mapStrapiArticle(strapiArticle, includeContent = false) {
 
 // 首次请求超时：15s（API 热启动 1-3s 足够）
 const API_FETCH_TIMEOUT = 15000
-// 重试超时：60s（覆盖 Render 冷启动 30-50s）
-const API_RETRY_TIMEOUT = 60000
-// 最大重试次数（覆盖冷启动 30-50s 场景）
-const MAX_RETRY_ATTEMPTS = 5
-// 指数退避基础延迟（ms）：3s → 6s → 12s → 24s → 30s（cap）
-const RETRY_BASE_DELAY = 3000
-const RETRY_MAX_DELAY = 30000
+// 重试超时：30s（避免多个并发重试长时间占住连接）
+const API_RETRY_TIMEOUT = 30000
+// 最大重试次数（降低到 3 以减少 429 风险）
+const MAX_RETRY_ATTEMPTS = 3
+// 指数退避基础延迟（ms）：5s → 10s → 20s（cap）
+const RETRY_BASE_DELAY = 5000
+const RETRY_MAX_DELAY = 20000
 
 let _apiAvailable = null  // null=未检测, true=已确认可用。永远不缓存 false
 let _apiCache = { list: null, detail: {} }
@@ -455,12 +455,15 @@ let _apiListPromise = null
 
 /**
  * 带超时的 fetch 封装
+ * @param {string} url
+ * @param {number} timeoutMs
+ * @param {object} [init] - fetch options（method, headers, body 等）
  */
-async function fetchWithTimeout(url, timeoutMs) {
+async function fetchWithTimeout(url, timeoutMs, init) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const res = await fetch(url, { signal: controller.signal })
+    const res = await fetch(url, { ...init, signal: controller.signal })
     clearTimeout(timer)
     return res
   } catch (e) {
@@ -1047,7 +1050,7 @@ const ADMIN_API_BASE = API_BASE_URL.replace(/\/api$/, '')
  * @returns {Promise<string>} JWT token
  */
 export async function strapiAdminLogin(email, password) {
-  const res = await fetch(`${ADMIN_API_BASE}/admin/login`, {
+  const res = await fetchWithTimeout(`${ADMIN_API_BASE}/admin/login`, 15000, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
@@ -1068,7 +1071,7 @@ export async function strapiAdminLogin(email, password) {
  * @returns {Promise<object>} 用户信息对象
  */
 export async function strapiAdminMe(token) {
-  const res = await fetch(`${ADMIN_API_BASE}/admin/users/me`, {
+  const res = await fetchWithTimeout(`${ADMIN_API_BASE}/admin/users/me`, 15000, {
     headers: { 'Authorization': `Bearer ${token}` },
   })
   if (!res.ok) throw new Error(`Failed to fetch user: ${res.status}`)

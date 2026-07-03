@@ -109,9 +109,9 @@ const retryStatus = ref('')
 const loader = useAdminLoader()
 
 // 冷启动重试常量
-const RETRY_BASE_DELAY = 3000
-const RETRY_MAX_DELAY = 30000
-const MAX_RETRY_ATTEMPTS = 5
+const RETRY_BASE_DELAY = 5000
+const RETRY_MAX_DELAY = 20000
+const MAX_RETRY_ATTEMPTS = 3
 
 async function onLogin() {
   loginLoading.value = true
