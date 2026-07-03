@@ -124,12 +124,6 @@
                   <span class="nm-row__path">{{ sub.route }}</span>
                   <span class="nm-row__page-cell">
                     <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
-                    <button
-                      type="button"
-                      class="nm-toggle"
-                      :class="{ 'nm-toggle--on': sub.persistent !== false }"
-                      @click.stop="toggleSubPersistent(i, j)"
-                    ><span class="nm-toggle__handle"></span></button>
                   </span>
                   <button type="button" class="nm-icon-btn" @click.stop="showSubActions(i, j, $event)">
                     <span class="material-symbols-rounded">more_vert</span>
@@ -219,17 +213,24 @@
             <!-- Linked Page -->
             <div class="nm-field-group">
               <label class="nm-field-label">Linked Page *</label>
-              <select class="nm-select" :value="editForm.linkedPage" @change="onLinkedPageChange($event.target.value)">
-                <option value="" disabled>Select the page this menu links to</option>
-                <option value="Home Page">Home Page</option>
-                <option value="Posts List Page">Posts List Page</option>
-                <option value="Projects Page">Projects Page</option>
-                <option value="Projects List Page">Projects List Page</option>
-                <option value="About Page">About Page</option>
-                <option value="Blog Archive Page">Blog Archive Page</option>
-                <option value="Contact Page">Contact Page</option>
-                <option value="Custom Page">Custom Page</option>
-              </select>
+              <div class="nm-select-wrapper">
+                <button type="button" class="nm-select" :class="{ 'nm-select--open': linkedPageOpen }" @click="linkedPageOpen = !linkedPageOpen">
+                  <span :class="{ 'nm-select__placeholder': !editForm.linkedPage }">{{ editForm.linkedPage || 'Select the page this menu links to' }}</span>
+                  <span class="material-symbols-rounded nm-select__arrow">expand_more</span>
+                </button>
+                <Transition name="nm-dropdown">
+                  <div v-if="linkedPageOpen" class="nm-dropdown">
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Home Page' }" @click="onLinkedPageChange('Home Page'); linkedPageOpen = false">Home Page</button>
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Posts List Page' }" @click="onLinkedPageChange('Posts List Page'); linkedPageOpen = false">Posts List Page</button>
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Projects Page' }" @click="onLinkedPageChange('Projects Page'); linkedPageOpen = false">Projects Page</button>
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Projects List Page' }" @click="onLinkedPageChange('Projects List Page'); linkedPageOpen = false">Projects List Page</button>
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'About Page' }" @click="onLinkedPageChange('About Page'); linkedPageOpen = false">About Page</button>
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Blog Archive Page' }" @click="onLinkedPageChange('Blog Archive Page'); linkedPageOpen = false">Blog Archive Page</button>
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Contact Page' }" @click="onLinkedPageChange('Contact Page'); linkedPageOpen = false">Contact Page</button>
+                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Custom Page' }" @click="onLinkedPageChange('Custom Page'); linkedPageOpen = false">Custom Page</button>
+                  </div>
+                </Transition>
+              </div>
               <span class="nm-field-hint">Select the page this menu links to</span>
             </div>
 
@@ -549,6 +550,9 @@ function onLinkedPageChange(value) {
   // 'Custom Page'、'Posts List Page'、'Projects List Page' 不自动更新路径
 }
 
+// ===== 自定义 Linked Page 下拉 =====
+const linkedPageOpen = ref(false)
+
 // ===== 图标选择 =====
 const showIconPicker = ref(false)
 
@@ -704,10 +708,13 @@ function hideContextMenu() {
   contextMenu.visible = false
 }
 
-// 点击外部关闭菜单
+// 点击外部关闭菜单和下拉
 function onDocumentClick(e) {
   if (contextMenu.visible && !e.target.closest('.nm-context-menu')) {
     hideContextMenu()
+  }
+  if (linkedPageOpen.value && !e.target.closest('.nm-select-wrapper')) {
+    linkedPageOpen.value = false
   }
 }
 onMounted(() => document.addEventListener('click', onDocumentClick))
@@ -1223,7 +1230,7 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* name 2fr + path 2fr 均分弹性空间，贴近效果图比例 */
+/* 所有行统一 indent=24px（top 行隐藏内容），确保列宽一致 */
 .nm-row {
   display: grid;
   grid-template-columns: 24px 40px 40px 2fr 80px 2fr 140px 32px;
@@ -1237,19 +1244,7 @@ function showSubActionsFromEdit(j, event) {
   min-height: 48px;
 }
 
-/* 一级菜单行：indent=0 */
-.nm-row--top {
-  grid-template-columns: 0px 40px 40px 2fr 80px 2fr 140px 32px;
-}
-
-/* pageTag+toggle 共存容器 */
-.nm-row__page-cell {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-/* 一级菜单行 indent 不占空间 */
+/* 一级菜单行：indent 隐藏但保留空间 */
 .nm-row--top .nm-row__indent {
   visibility: hidden;
 }
@@ -1629,7 +1624,11 @@ function showSubActionsFromEdit(j, event) {
   flex-direction: column;
 }
 
-/* ======== 自定义 Select ======== */
+/* ======== 自定义 Select 触发器 ======== */
+.nm-select-wrapper {
+  position: relative;
+}
+
 .nm-select {
   width: 100%;
   height: 36px;
@@ -1637,19 +1636,98 @@ function showSubActionsFromEdit(j, event) {
   font-size: 14px;
   font-family: var(--md-sys-typescale-body-large-font-family);
   color: #101828;
-  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23667085' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+  background: #ffffff;
   border: 1px solid #D0D5DD;
   border-radius: 8px;
-  appearance: none;
   cursor: pointer;
-  transition: border-color 120ms;
+  transition: border-color 120ms, box-shadow 120ms;
   outline: none;
   box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
 }
 
-.nm-select:focus {
+.nm-select:focus,
+.nm-select--open {
   border-color: #635BFF;
   box-shadow: 0 0 0 3px rgba(99,91,255,0.1);
+}
+
+.nm-select__placeholder {
+  color: #98A2B3;
+}
+
+.nm-select__arrow {
+  font-size: 20px;
+  color: #667085;
+  transition: transform 200ms;
+  flex-shrink: 0;
+}
+
+.nm-select--open .nm-select__arrow {
+  transform: rotate(180deg);
+}
+
+/* ======== 自定义下拉面板 ======== */
+.nm-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: #ffffff;
+  border: 1px solid #E4E7EC;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(16,24,40,0.12);
+  padding: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.nm-dropdown__item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-family: var(--md-sys-typescale-body-large-font-family);
+  color: #344054;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 120ms;
+}
+
+.nm-dropdown__item:hover {
+  background: #F9FAFB;
+}
+
+.nm-dropdown__item--active {
+  background: #F4F3FF;
+  color: #5925DC;
+  font-weight: 500;
+}
+
+/* 下拉过渡动画 */
+.nm-dropdown-enter-active {
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nm-dropdown-leave-active {
+  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1), transform 100ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nm-dropdown-enter-from {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.nm-dropdown-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 
 /* ======== 图标字段 ======== */
@@ -2031,6 +2109,33 @@ function showSubActionsFromEdit(j, event) {
   color: #e5e7eb;
 }
 
+:global([data-theme="dark"] .nm-select__placeholder) {
+  color: #6b7280;
+}
+
+:global([data-theme="dark"] .nm-select__arrow) {
+  color: #9ca3af;
+}
+
+:global([data-theme="dark"] .nm-dropdown) {
+  background: #1c1b1f;
+  border-color: #302d42;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+:global([data-theme="dark"] .nm-dropdown__item) {
+  color: #e5e7eb;
+}
+
+:global([data-theme="dark"] .nm-dropdown__item:hover) {
+  background: #2b2930;
+}
+
+:global([data-theme="dark"] .nm-dropdown__item--active) {
+  background: #302d42;
+  color: #c4b5fd;
+}
+
 :global([data-theme="dark"] .nm-input) {
   background: #1c1b1f;
   border-color: #374151;
@@ -2174,10 +2279,6 @@ function showSubActionsFromEdit(j, event) {
     padding: 6px 12px;
   }
 
-  .nm-row--top {
-    grid-template-columns: 0px 32px 32px 2fr 70px 2fr 120px 28px;
-  }
-
   .nm-row__icon {
     width: 32px;
     height: 32px;
@@ -2209,10 +2310,6 @@ function showSubActionsFromEdit(j, event) {
     min-height: 40px;
     gap: 4px;
     padding: 4px 8px;
-  }
-
-  .nm-row--top {
-    grid-template-columns: 0px 24px 24px 1fr auto auto;
   }
 
   /* 隐藏路径、type tag */
