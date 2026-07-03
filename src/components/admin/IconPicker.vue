@@ -38,44 +38,42 @@ defineEmits(['update:modelValue'])
 
 const search = ref('')
 
-// 常用 Material Symbols 图标子集
+// 常用 Material Symbols 图标子集（已去除视觉近似重复）
 const icons = [
-  'home', 'person', 'person_outline', 'description', 'article', 'code',
-  'mail', 'mail_outline', 'search', 'settings', 'dashboard', 'favorite',
-  'favorite_border', 'star', 'star_border', 'bookmark', 'bookmark_border',
-  'folder', 'folder_open', 'cloud', 'download', 'upload', 'share',
-  'link', 'public', 'language', 'web', 'wifi', 'bluetooth',
-  'phone', 'camera', 'photo', 'image', 'videocam', 'mic',
-  'volume_up', 'headphones', 'music_note', 'movie', 'play_arrow',
-  'pause', 'stop', 'skip_next', 'skip_previous', 'fast_forward',
-  'undo', 'redo', 'refresh', 'sync', 'cached', 'schedule',
-  'access_time', 'event', 'today', 'calendar_month', 'notifications',
-  'notifications_none', 'chat', 'forum', 'comment', 'feedback',
-  'info', 'help', 'help_outline', 'error', 'warning', 'check_circle',
-  'cancel', 'close', 'done', 'add', 'remove', 'edit', 'delete',
-  'visibility', 'visibility_off', 'lock', 'lock_open', 'security',
+  'home', 'person_outline', 'description', 'article', 'code',
+  'mail_outline', 'search', 'settings', 'dashboard', 'favorite_border',
+  'star_border', 'bookmark_border', 'folder', 'cloud', 'download',
+  'upload', 'share', 'link', 'public', 'language', 'web', 'wifi',
+  'phone', 'camera', 'image', 'videocam', 'mic',
+  'headphones', 'music_note', 'movie', 'play_arrow',
+  'pause', 'stop', 'skip_next', 'skip_previous',
+  'undo', 'redo', 'refresh', 'sync', 'schedule',
+  'event', 'calendar_month', 'notifications_none',
+  'chat', 'comment', 'feedback',
+  'info', 'help_outline', 'warning', 'check_circle',
+  'close', 'add', 'remove', 'edit', 'delete',
+  'visibility', 'lock', 'lock_open', 'security',
   'admin_panel_settings', 'verified_user', 'key', 'login', 'logout',
   'menu', 'more_vert', 'more_horiz', 'arrow_back', 'arrow_forward',
   'arrow_upward', 'arrow_downward', 'expand_more', 'expand_less',
-  'chevron_right', 'chevron_left', 'first_page', 'last_page',
-  'list', 'grid_view', 'view_list', 'view_module', 'apps',
-  'palette', 'brush', 'format_paint', 'color_lens', 'style',
-  'school', 'science', 'biotech', 'psychology', 'lightbulb',
-  'analytics', 'bar_chart', 'pie_chart', 'trending_up', 'assessment',
-  'storage', 'database', 'dns', 'memory', 'developer_board',
-  'terminal', 'data_object', 'integration_instructions', 'source',
+  'chevron_right', 'chevron_left',
+  'list', 'grid_view', 'view_module', 'apps',
+  'palette', 'brush', 'color_lens', 'style',
+  'school', 'science', 'psychology', 'lightbulb',
+  'analytics', 'bar_chart', 'pie_chart', 'trending_up',
+  'storage', 'database', 'dns', 'memory',
+  'terminal', 'data_object', 'integration_instructions',
   'smart_toy', 'extension', 'api', 'hub',
-  'flag', 'outlined_flag', 'label', 'label_outline', 'category',
-  'tag', 'local_offer', 'sell', 'shopping_cart', 'store',
-  'inventory', 'work', 'business', 'apartment', 'domain',
-  'groups', 'group', 'person_add', 'contact_page', 'contacts',
-  'location_on', 'map', 'explore', 'navigation', 'near_me',
-  'flight', 'directions_car', 'train', 'directions_bus', 'sailing',
-  'sports_esports', 'sports_soccer', 'sports_basketball', 'fitness_center',
-  'restaurant', 'coffee', 'local_pizza', 'local_bar',
-  'medical_services', 'health_and_safety', 'vaccines',
-  'eco', 'nature', 'forest', 'water_drop', 'thermostat',
-  'sunny', 'dark_mode', 'bedtime', 'wb_twilight',
+  'flag', 'label', 'category', 'tag', 'local_offer',
+  'shopping_cart', 'store', 'inventory', 'work',
+  'groups', 'person_add', 'contacts',
+  'location_on', 'map', 'explore', 'navigation',
+  'flight', 'directions_car', 'train',
+  'sports_esports', 'fitness_center',
+  'restaurant', 'coffee',
+  'medical_services', 'health_and_safety',
+  'eco', 'water_drop', 'thermostat',
+  'sunny', 'dark_mode',
 ]
 
 const filteredIcons = computed(() => {
@@ -157,8 +155,8 @@ const filteredIcons = computed(() => {
 
 /* 图标项：非 M3 */
 .icon-picker__item {
-  width: 36px;
-  height: 36px;
+  width: 100%;
+  aspect-ratio: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
