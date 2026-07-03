@@ -1700,6 +1700,7 @@ function showSubActionsFromEdit(j, event) {
   padding: 8px 12px;
   font-size: 14px;
   font-family: var(--md-sys-typescale-body-large-font-family);
+  font-weight: 500;
   color: #344054;
   background: none;
   border: none;
@@ -1716,7 +1717,6 @@ function showSubActionsFromEdit(j, event) {
 .nm-dropdown__item--active {
   background: #F4F3FF;
   color: #5925DC;
-  font-weight: 500;
 }
 
 /* 下拉过渡动画 */
