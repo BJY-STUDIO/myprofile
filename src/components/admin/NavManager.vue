@@ -1072,6 +1072,7 @@ function showSubActionsFromEdit(j, event) {
   background: #ffffff;
   border-radius: 16px;
   padding: 24px;
+  align-self: stretch;
 }
 
 .nm-section-header {
@@ -1220,7 +1221,7 @@ function showSubActionsFromEdit(j, event) {
   display: grid;
   grid-template-columns: 40px 40px 120px 80px minmax(40px, auto) 120px 48px 32px;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
@@ -1341,6 +1342,8 @@ function showSubActionsFromEdit(j, event) {
   flex-shrink: 0;
   background: #f4f3ff;
   color: #5925dc;
+  height: 18px;
+  line-height: 14px;
 }
 
 /* 页面标签：pill全圆角药丸 */
@@ -1353,6 +1356,8 @@ function showSubActionsFromEdit(j, event) {
   flex-shrink: 0;
   background: #ecfdf3;
   color: #027a48;
+  height: 18px;
+  line-height: 14px;
 }
 
 .nm-tag--list {
@@ -1364,6 +1369,8 @@ function showSubActionsFromEdit(j, event) {
   flex-shrink: 0;
   background: #f4f3ff;
   color: #5925dc;
+  height: 18px;
+  line-height: 14px;
 }
 
 .nm-tag--custom {
@@ -1375,6 +1382,8 @@ function showSubActionsFromEdit(j, event) {
   flex-shrink: 0;
   background: #f3f4f6;
   color: #374151;
+  height: 18px;
+  line-height: 14px;
 }
 
 /* ======== 空状态 ======== */
@@ -1436,7 +1445,8 @@ function showSubActionsFromEdit(j, event) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 600px;
+  position: static;
+  align-self: stretch;
 }
 
 .nm-empty-state {
