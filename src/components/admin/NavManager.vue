@@ -93,12 +93,12 @@
                 @click="selectTop(i)"
               >
                 <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
-                <span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span>
+                <span class="nm-row__icon-cell"><span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span></span>
                 <span class="nm-row__name">{{ item.label }}</span>
                 <span class="nm-tag nm-tag--top">Top Level</span>
                 <span class="nm-row__path">{{ item.route }}</span>
                 <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
-                <span class="nm-row__spacer"></span>
+                <span class="nm-row__toggle-cell"></span>
                 <md-icon-button class="nm-row__more" @click.stop="showNavActions(i, $event)">
                   <span class="material-symbols-rounded">more_vert</span>
                 </md-icon-button>
@@ -113,12 +113,11 @@
                   @click="selectSub(i, j)"
                 >
                   <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
-                  <span class="nm-row__name">{{ sub.label }}</span>
+                  <span class="nm-row__icon-cell nm-row__icon-cell--sub"><span class="material-symbols-rounded nm-row__icon">{{ sub.icon || 'article' }}</span></span>
+                  <span class="nm-row__name nm-row__name--sub">{{ sub.label }}</span>
                   <span class="nm-tag nm-tag--sub">Sub Menu</span>
                   <span class="nm-row__path">{{ sub.route }}</span>
                   <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
-                  <span class="nm-row__spacer"></span>
-                  <!-- 二级菜单可见性开关 -->
                   <md-switch
                     :selected="sub.persistent !== false"
                     @click.stop="toggleSubPersistent(i, j)"
@@ -285,8 +284,11 @@
 
         <!-- 无选中项时的占位面板 -->
         <div v-else class="nm-edit-panel nm-edit-panel--empty">
-          <span class="material-symbols-rounded">menu</span>
-          <p>Select a menu item to edit</p>
+          <div class="nm-empty-state">
+            <span class="material-symbols-rounded nm-empty-state__icon">edit_note</span>
+            <p class="nm-empty-state__title">No item selected</p>
+            <p class="nm-empty-state__desc">Select a menu item from the list to edit its properties</p>
+          </div>
         </div>
       </div>
     </div>
@@ -1010,7 +1012,7 @@ function showSubActionsFromEdit(j, event) {
 .nm-list-panel {
   flex: 7;
   min-width: 0;
-  background: #f8f7ff;
+  background: #ffffff;
   border-radius: 16px;
   padding: 24px;
 }
@@ -1110,11 +1112,12 @@ function showSubActionsFromEdit(j, event) {
   gap: 2px;
 }
 
-/* ======== 菜单行（一级 + 二级共用基础） ======== */
+/* ======== 菜单行（一级 + 二级共用基础，CSS Grid 列式对齐） ======== */
 .nm-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px 28px minmax(60px, 1fr) auto auto auto 36px 32px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 8px 16px;
   border-radius: 8px;
   cursor: pointer;
@@ -1128,7 +1131,7 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-row--selected {
-  background: #ede9fe !important;
+  background: #f5f3ff !important;
 }
 
 /* 拖拽手柄 */
@@ -1136,14 +1139,20 @@ function showSubActionsFromEdit(j, event) {
   font-size: 20px;
   color: var(--md-sys-color-outline, #79747e);
   cursor: grab;
-  flex-shrink: 0;
+  justify-self: center;
+}
+
+/* 图标容器（包裹层） */
+.nm-row__icon-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* 菜单图标 */
 .nm-row__icon {
-  font-size: 18px;
+  font-size: 16px;
   color: var(--md-sys-color-primary, #635bff);
-  flex-shrink: 0;
   width: 28px;
   height: 28px;
   display: flex;
@@ -1162,7 +1171,7 @@ function showSubActionsFromEdit(j, event) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  min-width: 60px;
+  min-width: 0;
 }
 
 /* 路径 */
@@ -1175,20 +1184,20 @@ function showSubActionsFromEdit(j, event) {
   text-overflow: ellipsis;
 }
 
-/* 弹性间隔 */
-.nm-row__spacer {
-  flex: 1;
+/* 开关占位（一级菜单行无开关，用空单元格占位） */
+.nm-row__toggle-cell {
+  justify-self: center;
 }
 
 /* 操作按钮 */
 .nm-row__more {
   --md-icon-button-icon-size: 20px;
-  flex-shrink: 0;
+  justify-self: center;
 }
 
 /* 开关 */
 .nm-row__toggle {
-  flex-shrink: 0;
+  justify-self: center;
   --md-switch-track-height: 20px;
   --md-switch-track-width: 36px;
   --md-switch-track-shape: 10px;
@@ -1197,12 +1206,18 @@ function showSubActionsFromEdit(j, event) {
 }
 
 /* ======== 二级菜单行 ======== */
-.nm-row--sub {
-  padding-left: 48px;
-}
-
 .nm-row--sub .nm-row__drag {
   opacity: 0.5;
+}
+
+/* 二级菜单图标缩进（仅图标和名称列缩进，其余列对齐） */
+.nm-row__icon-cell--sub {
+  padding-left: 20px;
+}
+
+/* 二级菜单名称缩进 */
+.nm-row__name--sub {
+  padding-left: 4px;
 }
 
 /* ======== 标签 ======== */
@@ -1217,13 +1232,13 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-tag--top {
-  background: #ede9fe;
-  color: #6344f5;
+  background: #ede9ff;
+  color: #6e56cf;
 }
 
 .nm-tag--sub {
-  background: #ede9fe;
-  color: #6344f5;
+  background: #ede9ff;
+  color: #6e56cf;
 }
 
 .nm-tag--page {
@@ -1269,16 +1284,16 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  background: #eef2ff;
+  background: #f4f2ff;
   border-radius: 8px;
   font-size: 13px;
-  color: #4b5563;
+  color: #374151;
 }
 
 .nm-tip .material-symbols-rounded {
   font-size: 18px;
   flex-shrink: 0;
-  color: var(--md-sys-color-primary, #635bff);
+  color: #3b82f6;
 }
 
 /* ======== 右面板：编辑侧栏 ======== */
@@ -1287,9 +1302,9 @@ function showSubActionsFromEdit(j, event) {
   min-width: 320px;
   max-width: 400px;
   background: var(--md-sys-color-surface, #fffbfe);
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
-  padding: 24px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  padding: 20px;
   position: sticky;
   top: 24px;
 }
@@ -1299,19 +1314,38 @@ function showSubActionsFromEdit(j, event) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 300px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  min-height: 400px;
+}
+
+.nm-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
+  max-width: 200px;
+  text-align: center;
 }
 
-.nm-edit-panel--empty .material-symbols-rounded {
+.nm-empty-state__icon {
   font-size: 48px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   opacity: 0.3;
+  margin-bottom: 4px;
 }
 
-.nm-edit-panel--empty p {
-  font-size: 14px;
+.nm-empty-state__title {
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0;
+}
+
+.nm-empty-state__desc {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  margin: 0;
+  line-height: 1.5;
 }
 
 .nm-edit-panel--skeleton {
@@ -1638,7 +1672,7 @@ function showSubActionsFromEdit(j, event) {
 
 /* ======== 暗色主题 ======== */
 :global([data-theme="dark"] .nm-list-panel) {
-  background: #1e1b24;
+  background: #1c1b1f;
 }
 
 :global([data-theme="dark"] .nm-edit-panel) {
@@ -1651,12 +1685,12 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-row--selected) {
-  background: #3b3650 !important;
+  background: #302d42 !important;
 }
 
 :global([data-theme="dark"] .nm-tag--top),
 :global([data-theme="dark"] .nm-tag--sub) {
-  background: #3b3650;
+  background: #302d42;
   color: #c4b5fd;
 }
 
@@ -1679,8 +1713,12 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-tip) {
-  background: #312e81;
-  color: #c7d2fe;
+  background: #302d42;
+  color: #d1d5db;
+}
+
+:global([data-theme="dark"] .nm-tip .material-symbols-rounded) {
+  color: #60a5fa;
 }
 
 :global([data-theme="dark"] .operation-notice) {
