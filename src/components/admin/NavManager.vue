@@ -1632,7 +1632,7 @@ function showSubActionsFromEdit(j, event) {
 .nm-select {
   width: 100%;
   height: 36px;
-  padding: 0 32px 0 12px;
+  padding: 0 36px 0 12px;
   font-size: 14px;
   font-family: var(--md-sys-typescale-body-large-font-family);
   color: #101828;
@@ -1645,8 +1645,8 @@ function showSubActionsFromEdit(j, event) {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   text-align: left;
+  position: relative;
 }
 
 .nm-select:focus,
@@ -1660,14 +1660,19 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-select__arrow {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
   font-size: 20px;
   color: #667085;
   transition: transform 200ms;
-  flex-shrink: 0;
+  pointer-events: none;
+  line-height: 1;
 }
 
 .nm-select--open .nm-select__arrow {
-  transform: rotate(180deg);
+  transform: translateY(-50%) rotate(180deg);
 }
 
 /* ======== 自定义下拉面板 ======== */
