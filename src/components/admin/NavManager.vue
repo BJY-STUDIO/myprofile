@@ -53,21 +53,12 @@
         <div class="nm-list-panel">
           <!-- 区域标题 -->
           <div class="nm-section-header">
-            <div class="nm-section-header__top">
-              <div class="nm-breadcrumb">
-                <span>Settings</span>
-                <span class="material-symbols-rounded nm-breadcrumb__sep">chevron_right</span>
-                <span>Navigation</span>
-                <span class="material-symbols-rounded nm-breadcrumb__sep">chevron_right</span>
-                <span class="nm-breadcrumb__current">Nav Rail</span>
-              </div>
-              <span v-if="lastSavedText" class="nm-last-saved">
-                <span class="material-symbols-rounded">check_circle</span>
-                {{ lastSavedText }}
-              </span>
-            </div>
             <h2>Nav Rail Management</h2>
             <p>Manage the navigation structure displayed in the blog's nav rail.</p>
+            <span v-if="lastSavedText" class="nm-last-saved">
+              <span class="material-symbols-rounded">check_circle</span>
+              {{ lastSavedText }}
+            </span>
           </div>
 
           <!-- 标签页 -->
@@ -1085,31 +1076,6 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-section-header {
   margin-bottom: 16px;
-}
-
-.nm-section-header__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.nm-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 8px;
-}
-
-.nm-breadcrumb__sep {
-  font-size: 16px;
-  color: #d1d5db;
-}
-
-.nm-breadcrumb__current {
-  color: #374151;
-  font-weight: 500;
 }
 
 .nm-last-saved {
