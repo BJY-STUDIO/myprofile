@@ -88,13 +88,17 @@
           <!-- 菜单列表 -->
           <div v-if="navItems.length" class="nm-menu-list">
             <template v-for="(item, i) in navItems" :key="item.id">
-              <!-- 一级菜单行（indent 在 drag 前） -->
+              <!-- 一级菜单行（无缩进） -->
               <div
                 class="nm-row nm-row--top"
                 :class="{ 'nm-row--selected': isTopSelected(i) }"
                 @click="selectTop(i)"
+                draggable="true"
+                @dragstart="onDragStartTop(i, $event)"
+                @dragend="onDragEnd"
+                @dragover="onDragOverTop(i, $event)"
+                @drop="onDropTop(i, $event)"
               >
-                <span class="nm-row__indent"></span>
                 <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                 <span class="nm-row__icon-cell"><span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span></span>
                 <span class="nm-row__name">{{ item.label }}</span>
@@ -107,7 +111,7 @@
                   <span class="material-symbols-rounded">more_vert</span>
                 </button>
               </div>
-              <!-- 二级菜单行（indent 24px 使 drag 也缩进） -->
+              <!-- 二级菜单行（indent 24px 缩进） -->
               <template v-if="item.children?.length">
                 <div
                   v-for="(sub, j) in item.children"
@@ -115,6 +119,11 @@
                   class="nm-row nm-row--sub"
                   :class="{ 'nm-row--selected': isSubSelected(i, j) }"
                   @click="selectSub(i, j)"
+                  draggable="true"
+                  @dragstart="onDragStartSub(i, j, $event)"
+                  @dragend="onDragEnd"
+                  @dragover="onDragOverSub(i, j, $event)"
+                  @drop="onDropSub(i, j, $event)"
                 >
                   <span class="nm-row__indent"></span>
                   <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
@@ -240,8 +249,9 @@
               <input
                 type="number"
                 class="nm-input nm-input--small"
+                min="0"
                 :value="editForm.sortOrder"
-                @input="editForm.sortOrder = parseInt($event.target.value) || 0"
+                @input="editForm.sortOrder = Math.max(0, parseInt($event.target.value) || 0)"
               />
               <span class="nm-field-hint">Lower numbers appear higher</span>
             </div>
@@ -411,6 +421,23 @@ async function reloadNavData() {
 
 onMounted(loadNavData)
 
+// ===== API 错误解析（翻译为中文友好提示） =====
+function parseApiError(e) {
+  const msg = e.message || ''
+  try {
+    const parsed = JSON.parse(msg)
+    if (parsed.error?.status === 401 || parsed.error?.name === 'UnauthorizedError') {
+      return '登录已过期，请重新登录'
+    }
+    if (parsed.error?.message) return parsed.error.message
+  } catch { /* not JSON */ }
+  if (msg.includes('401') || msg.includes('Unauthorized')) return '登录已过期，请重新登录'
+  if (msg.includes('429') || msg.includes('Too Many')) return '请求过于频繁，请稍后重试'
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return '网络连接失败，请检查网络'
+  if (msg.includes('timeout')) return '请求超时，请稍后重试'
+  return '操作失败，请稍后重试'
+}
+
 // ===== 操作提示 =====
 let noticeTimer = null
 function showNotice(msg, isError = false) {
@@ -566,6 +593,76 @@ function onPickIcon(icon) {
   autoSaveEditForm()
 }
 
+// ===== 拖拽排序 =====
+const dragState = reactive({ dragging: false, type: '', fromP: -1, fromS: -1 })
+
+function onDragStartTop(i, e) {
+  dragState.dragging = true
+  dragState.type = 'top'
+  dragState.fromP = i
+  dragState.fromS = -1
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', `top-${i}`)
+  e.currentTarget.style.opacity = '0.5'
+}
+
+function onDragStartSub(i, j, e) {
+  dragState.dragging = true
+  dragState.type = 'sub'
+  dragState.fromP = i
+  dragState.fromS = j
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', `sub-${i}-${j}`)
+  e.currentTarget.style.opacity = '0.5'
+}
+
+function onDragEnd(e) {
+  e.currentTarget.style.opacity = ''
+  dragState.dragging = false
+  dragState.type = ''
+  dragState.fromP = -1
+  dragState.fromS = -1
+}
+
+function onDragOverTop(i, e) {
+  if (!dragState.dragging || dragState.type !== 'top') return
+  e.preventDefault()
+  e.dataTransfer.dropEffect = 'move'
+}
+
+function onDragOverSub(i, j, e) {
+  if (!dragState.dragging || dragState.type !== 'sub') return
+  e.preventDefault()
+  e.dataTransfer.dropEffect = 'move'
+}
+
+async function onDropTop(i, e) {
+  e.preventDefault()
+  if (dragState.type !== 'top' || dragState.fromP === i) return
+  const from = dragState.fromP
+  await onMoveNav(from, i)
+  // 更新编辑面板索引
+  if (editTarget.value?.type === 'nav') {
+    if (editTarget.value.p === from) editTarget.value.p = i
+    else if (editTarget.value.p === i) editTarget.value.p = from
+  }
+}
+
+async function onDropSub(i, j, e) {
+  e.preventDefault()
+  if (dragState.type !== 'sub') return
+  // 二级菜单只能在同一个父级下拖拽
+  if (dragState.fromP !== i) return
+  const from = dragState.fromS
+  if (from === j) return
+  await onMoveSub(i, from, j)
+  // 更新编辑面板索引
+  if (editTarget.value?.type === 'sub' && editTarget.value.p === i) {
+    if (editTarget.value.s === from) editTarget.value.s = j
+    else if (editTarget.value.s === j) editTarget.value.s = from
+  }
+}
+
 // ===== 自动保存 =====
 let saveTimer = null
 
@@ -629,7 +726,7 @@ async function doSaveEditForm() {
     }
     await reloadNavData()
   } catch (e) {
-    showNotice('Auto-save failed: ' + (e.message || 'Unknown error'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -653,8 +750,7 @@ async function toggleSubPersistent(i, j) {
     await updateNavItemApi(token, sub._documentId, { persistent: newVal })
     await reloadNavData()
   } catch (e) {
-    showNotice('Toggle failed: ' + (e.message || ''), true)
-    await reloadNavData()
+    showNotice('切换失败', true)
   }
 }
 
@@ -674,7 +770,7 @@ async function toggleSubInEdit(j) {
       await updateNavItemApi(token, sub._documentId, { persistent: newVal })
       await reloadNavData()
     } catch (e) {
-      showNotice('Toggle failed', true)
+      showNotice('切换失败', true)
     }
   }
 }
@@ -772,7 +868,7 @@ async function onMoveSubDown() {
 
 async function onMoveNav(from, to) {
   const token = props.token
-  if (!token) { showNotice('Not authenticated', true); return }
+  if (!token) { showNotice('未登录，请先登录', true); return }
   optimisticMoveNav(from, to)
   try {
     const items = navItems.value
@@ -781,14 +877,14 @@ async function onMoveNav(from, to) {
       if (item._documentId) await updateNavItemApi(token, item._documentId, { sortOrder: idx })
     }
   } catch (e) {
-    showNotice('Reorder failed: ' + (e.message || ''), true)
+    showNotice('排序失败', true)
     await reloadNavData()
   }
 }
 
 async function onMoveSub(parentIdx, from, to) {
   const token = props.token
-  if (!token) { showNotice('Not authenticated', true); return }
+  if (!token) { showNotice('未登录，请先登录', true); return }
   optimisticMoveSub(parentIdx, from, to)
   try {
     const children = navItems.value[parentIdx]?.children || []
@@ -797,7 +893,7 @@ async function onMoveSub(parentIdx, from, to) {
       if (child._documentId) await updateNavItemApi(token, child._documentId, { sortOrder: idx })
     }
   } catch (e) {
-    showNotice('Reorder failed: ' + (e.message || ''), true)
+    showNotice('排序失败', true)
     await reloadNavData()
   }
 }
@@ -805,7 +901,7 @@ async function onMoveSub(parentIdx, from, to) {
 // ===== 添加一级菜单 =====
 function onAddNav() {
   const token = props.token
-  if (!token) { showNotice('Not authenticated', true); return }
+  if (!token) { showNotice('未登录，请先登录', true); return }
 
   const newId = `nav-${Date.now()}`
   const sortOrder = navItems.value.length
@@ -828,9 +924,9 @@ function onAddNav() {
   }).then(() => {
     // 自动选中新添加的项
     nextTick(() => selectTop(navItems.value.length - 1))
-    showNotice('Menu created')
+    showNotice('菜单已创建')
   }).catch(e => {
-    showNotice('Create failed: ' + (e.message || ''), true)
+    showNotice(parseApiError(e), true)
   }).finally(() => {
     saving.value = false
   })
@@ -840,7 +936,7 @@ function onAddNav() {
 function collapseAll() {
   // 将所有二级菜单的 persistent 设为 false
   const token = props.token
-  if (!token) { showNotice('Not authenticated', true); return }
+  if (!token) { showNotice('未登录，请先登录', true); return }
   const updates = []
   for (let i = 0; i < navItems.value.length; i++) {
     const item = navItems.value[i]
@@ -855,20 +951,20 @@ function collapseAll() {
     }
   }
   if (updates.length === 0) {
-    showNotice('All sub-menus already collapsed')
+    showNotice('所有子菜单已折叠')
     return
   }
   Promise.all(updates)
     .then(() => reloadNavData())
-    .then(() => showNotice('All sub-menus collapsed'))
-    .catch(() => showNotice('Collapse failed', true))
+    .then(() => showNotice('所有子菜单已折叠'))
+    .catch(() => showNotice('折叠失败', true))
 }
 
 // ===== 添加二级菜单 =====
 function onAddSubMenu() {
   // 如果有选中的一级菜单，添加到其下；否则提示先选择
   if (!editTarget.value || editTarget.value.isSub) {
-    showNotice('Select a top-level menu first', true)
+    showNotice('请先选择一个一级菜单', true)
     return
   }
   addSubToParent(editTarget.value.p)
@@ -881,10 +977,10 @@ function addSubFromEdit() {
 
 async function addSubToParent(pIdx) {
   const token = props.token
-  if (!token) { showNotice('Not authenticated', true); return }
+  if (!token) { showNotice('未登录，请先登录', true); return }
   const parentItem = navItems.value[pIdx]
   if (!parentItem?._documentId) {
-    showNotice('Parent menu not synced, please edit parent first', true)
+    showNotice('父菜单尚未同步，请先编辑父菜单', true)
     return
   }
 
@@ -910,9 +1006,9 @@ async function addSubToParent(pIdx) {
     expandedItems.value = s
     // 刷新编辑面板
     selectTop(pIdx)
-    showNotice('Sub menu created')
+    showNotice('子菜单已创建')
   } catch (e) {
-    showNotice('Create failed: ' + (e.message || ''), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -969,7 +1065,7 @@ function onConfirmDelete() {
 async function doRemoveNav(i) {
   const item = navItems.value[i]
   const token = props.token
-  if (!token) { showNotice('Not authenticated', true); return }
+  if (!token) { showNotice('未登录，请先登录', true); return }
 
   try {
     const docId = item._documentId
@@ -984,15 +1080,15 @@ async function doRemoveNav(i) {
     optimisticRemove(i)
     if (editTarget.value?.type === 'nav' && editTarget.value.p === i) closeEditPanel()
     await reloadNavData()
-    showNotice('Menu deleted')
+    showNotice('菜单已删除')
   } catch (e) {
-    showNotice('Delete failed: ' + (e.message || ''), true)
+    showNotice(parseApiError(e), true)
   }
 }
 
 async function doRemoveSub(p, s) {
   const token = props.token
-  if (!token) { showNotice('Not authenticated', true); return }
+  if (!token) { showNotice('未登录，请先登录', true); return }
 
   try {
     const subItem = navItems.value[p]?.children?.[s]
@@ -1007,9 +1103,9 @@ async function doRemoveSub(p, s) {
       selectTop(p)
     }
     await reloadNavData()
-    showNotice('Sub menu deleted')
+    showNotice('子菜单已删除')
   } catch (e) {
-    showNotice('Delete failed: ' + (e.message || ''), true)
+    showNotice(parseApiError(e), true)
   }
 }
 
@@ -1032,6 +1128,7 @@ function showSubActionsFromEdit(j, event) {
   min-height: 100%;
   padding: 32px 48px;
   box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 /* ======== 骨架屏容器 ======== */
@@ -1100,7 +1197,6 @@ function showSubActionsFromEdit(j, event) {
   display: flex;
   gap: 24px;
   align-items: flex-start;
-  max-width: 1320px;
 }
 
 /* ======== 左面板：菜单列表（独立卡片） ======== */
@@ -1233,8 +1329,22 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* 所有行统一 indent=24px（top 行隐藏内容），确保列宽一致 */
-.nm-row {
+/* 一级菜单行：无缩进，7 列 */
+.nm-row--top {
+  display: grid;
+  grid-template-columns: 40px 40px 2fr 80px 2fr 140px 32px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 120ms;
+  position: relative;
+  min-height: 48px;
+}
+
+/* 二级菜单行：24px 缩进 + 7 列 = 8 列 */
+.nm-row--sub {
   display: grid;
   grid-template-columns: 24px 40px 40px 2fr 80px 2fr 140px 32px;
   align-items: center;
@@ -1247,9 +1357,12 @@ function showSubActionsFromEdit(j, event) {
   min-height: 48px;
 }
 
-/* 一级菜单行：indent 隐藏但保留空间 */
-.nm-row--top .nm-row__indent {
-  visibility: hidden;
+/* 所有行共享样式 */
+.nm-row {
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 120ms;
+  position: relative;
 }
 
 /* 二级菜单行拖拽手柄半透明 */
@@ -1263,6 +1376,15 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-row--selected {
   background: #F4F3FF !important;
+}
+
+/* 二级菜单缩进指示符 */
+.nm-row__indent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #D0D5DD;
+  font-size: 16px;
 }
 
 /* 拖拽手柄 */
@@ -1468,9 +1590,9 @@ function showSubActionsFromEdit(j, event) {
 
 /* ======== 右面板：编辑侧栏（独立卡片，高度自适应） ======== */
 .nm-edit-panel {
-  flex: 0 0 360px;
-  min-width: 320px;
-  max-width: 400px;
+  flex: 0 0 320px;
+  min-width: 280px;
+  max-width: 360px;
   background: #ffffff;
   border: 1px solid #E4E7EC;
   border-radius: 12px;
@@ -2295,7 +2417,14 @@ function showSubActionsFromEdit(j, event) {
     max-height: none;
   }
 
-  .nm-row {
+  .nm-row--top {
+    grid-template-columns: 32px 32px 2fr 70px 2fr 120px 28px;
+    min-height: 44px;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+
+  .nm-row--sub {
     grid-template-columns: 16px 32px 32px 2fr 70px 2fr 120px 28px;
     min-height: 44px;
     gap: 8px;
@@ -2328,7 +2457,14 @@ function showSubActionsFromEdit(j, event) {
     padding: 16px;
   }
 
-  .nm-row {
+  .nm-row--top {
+    grid-template-columns: 24px 24px 1fr auto auto;
+    min-height: 40px;
+    gap: 4px;
+    padding: 4px 8px;
+  }
+
+  .nm-row--sub {
     grid-template-columns: 16px 24px 24px 1fr auto auto;
     min-height: 40px;
     gap: 4px;
