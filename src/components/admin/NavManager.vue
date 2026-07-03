@@ -65,34 +65,20 @@
       <div class="nm-body">
         <!-- ======== 左面板：菜单列表（独立卡片） ======== -->
         <div class="nm-list-panel">
-          <!-- 标签页 -->
-          <div class="nm-tabs">
-            <button
-              class="nm-tab"
-              :class="{ 'nm-tab--active': activeTab === 'structure' }"
-              @click="activeTab = 'structure'"
-            >Structure</button>
-            <button
-              class="nm-tab"
-              :class="{ 'nm-tab--active': activeTab === 'settings' }"
-              @click="activeTab = 'settings'"
-            >Global Settings</button>
-          </div>
-
           <!-- 操作按钮行 -->
           <div class="nm-action-row">
-            <md-filled-button class="nm-action-btn" @click="onAddNav">
-              <span class="material-symbols-rounded" slot="icon">add</span>
+            <button class="nm-btn nm-btn--primary" @click="onAddNav">
+              <span class="material-symbols-rounded">add</span>
               Add Top Level Menu
-            </md-filled-button>
-            <md-outlined-button class="nm-action-btn nm-action-btn--sub" @click="onAddSubMenu">
-              <span class="material-symbols-rounded" slot="icon">add</span>
+            </button>
+            <button class="nm-btn nm-btn--outlined" @click="onAddSubMenu">
+              <span class="material-symbols-rounded">add</span>
               Add Sub Menu
-            </md-outlined-button>
-            <md-outlined-button class="nm-action-btn nm-action-btn--collapse" @click="collapseAll">
-              <span class="material-symbols-rounded" slot="icon">compress</span>
+            </button>
+            <button class="nm-btn nm-btn--outlined" @click="collapseAll">
+              <span class="material-symbols-rounded">compress</span>
               Collapse All
-            </md-outlined-button>
+            </button>
             <span class="nm-reorder-hint">
               <span class="material-symbols-rounded">help</span>
               <span>Drag to reorder</span>
@@ -117,9 +103,9 @@
                 <span class="nm-row__page-cell">
                   <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
                 </span>
-                <md-icon-button class="nm-row__more" @click.stop="showNavActions(i, $event)">
+                <button type="button" class="nm-icon-btn" @click.stop="showNavActions(i, $event)">
                   <span class="material-symbols-rounded">more_vert</span>
-                </md-icon-button>
+                </button>
               </div>
               <!-- 二级菜单行（indent 24px 使 drag 也缩进） -->
               <template v-if="item.children?.length">
@@ -145,9 +131,9 @@
                       @click.stop="toggleSubPersistent(i, j)"
                     ><span class="nm-toggle__handle"></span></button>
                   </span>
-                  <md-icon-button class="nm-row__more" @click.stop="showSubActions(i, j, $event)">
+                  <button type="button" class="nm-icon-btn" @click.stop="showSubActions(i, j, $event)">
                     <span class="material-symbols-rounded">more_vert</span>
-                  </md-icon-button>
+                  </button>
                 </div>
               </template>
             </template>
@@ -178,12 +164,12 @@
               </div>
             </div>
             <div class="nm-edit-header__right">
-              <md-icon-button @click="onDeleteEditTarget" title="Delete">
+              <button type="button" class="nm-icon-btn" @click="onDeleteEditTarget" title="Delete">
                 <span class="material-symbols-rounded">delete</span>
-              </md-icon-button>
-              <md-icon-button @click="closeEditPanel" title="Close">
+              </button>
+              <button type="button" class="nm-icon-btn" @click="closeEditPanel" title="Close">
                 <span class="material-symbols-rounded">close</span>
-              </md-icon-button>
+              </button>
             </div>
           </div>
 
@@ -205,10 +191,10 @@
               <label class="nm-field-label">Icon</label>
               <div class="nm-icon-field__row">
                 <span class="material-symbols-rounded nm-icon-preview">{{ editForm.icon }}</span>
-                <md-outlined-button @click="toggleIconPicker" type="button" class="nm-icon-btn">
-                  <span class="material-symbols-rounded" slot="icon">image</span>
+                <button type="button" class="nm-btn nm-btn--outlined nm-btn--sm" @click="toggleIconPicker">
+                  <span class="material-symbols-rounded">image</span>
                   Change Icon
-                </md-outlined-button>
+                </button>
               </div>
               <IconPicker
                 v-if="showIconPicker"
@@ -290,22 +276,22 @@
                     :class="{ 'nm-toggle--on': sub.persistent !== false }"
                     @click.stop="toggleSubInEdit(j)"
                   ><span class="nm-toggle__handle"></span></button>
-                  <md-icon-button @click.stop="showSubActionsFromEdit(j, $event)">
+                  <button type="button" class="nm-icon-btn" @click.stop="showSubActionsFromEdit(j, $event)">
                     <span class="material-symbols-rounded">more_vert</span>
-                  </md-icon-button>
+                  </button>
                 </div>
               </div>
             </div>
 
             <!-- Add Sub Menu（仅一级菜单） -->
-            <md-filled-button
+            <button
               v-if="!editTarget.isSub"
-              class="nm-add-sub-btn"
+              class="nm-btn nm-btn--primary nm-add-sub-btn"
               @click="addSubFromEdit"
             >
-              <span class="material-symbols-rounded" slot="icon">add</span>
+              <span class="material-symbols-rounded">add</span>
               Add Sub Menu
-            </md-filled-button>
+            </button>
           </form>
         </div>
 
@@ -321,14 +307,16 @@
     </div>
 
     <!-- ======== 删除确认对话框 ======== -->
-    <md-dialog :open="showDeleteConfirm" @close="showDeleteConfirm = false">
-      <div slot="headline">Confirm Delete</div>
-      <div slot="content">{{ deleteConfirmMessage }}</div>
-      <div slot="actions">
-        <md-text-button @click="showDeleteConfirm = false">Cancel</md-text-button>
-        <md-filled-button @click="onConfirmDelete" :disabled="saving">Delete</md-filled-button>
+    <div v-if="showDeleteConfirm" class="nm-dialog-overlay" @click.self="showDeleteConfirm = false">
+      <div class="nm-dialog">
+        <h3 class="nm-dialog__title">Confirm Delete</h3>
+        <p class="nm-dialog__body">{{ deleteConfirmMessage }}</p>
+        <div class="nm-dialog__actions">
+          <button class="nm-btn nm-btn--outlined" @click="showDeleteConfirm = false">Cancel</button>
+          <button class="nm-btn nm-btn--danger" @click="onConfirmDelete" :disabled="saving">Delete</button>
+        </div>
       </div>
-    </md-dialog>
+    </div>
 
     <!-- ======== 操作菜单（弹出层） ======== -->
     <div
@@ -366,12 +354,6 @@ import {
 } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import IconPicker from './IconPicker.vue'
-import '@material/web/button/filled-button'
-import '@material/web/button/filled-tonal-button'
-import '@material/web/button/text-button'
-import '@material/web/button/outlined-button'
-import '@material/web/iconbutton/icon-button'
-import '@material/web/dialog/dialog'
 import '@material/web/progress/linear-progress'
 
 const props = defineProps({ token: { type: String, required: true } })
@@ -1038,6 +1020,8 @@ function showSubActionsFromEdit(j, event) {
 /* ======== 根容器 ======== */
 .nav-manager {
   min-height: 100%;
+  padding: 32px 48px;
+  box-sizing: border-box;
 }
 
 /* ======== 骨架屏容器 ======== */
@@ -1119,47 +1103,6 @@ function showSubActionsFromEdit(j, event) {
   box-shadow: 0 1px 3px rgba(16,24,40,0.05);
 }
 
-/* ======== 标签页 ======== */
-.nm-tabs {
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid #E4E7EC;
-  margin-bottom: 20px;
-}
-
-.nm-tab {
-  font-family: var(--md-sys-typescale-label-large-font-family);
-  font-size: 14px;
-  font-weight: 500;
-  color: #667085;
-  background: none;
-  border: none;
-  padding: 12px 20px 12px 0;
-  cursor: pointer;
-  position: relative;
-  margin-right: 24px;
-  transition: color 200ms;
-}
-
-.nm-tab:hover {
-  color: #101828;
-}
-
-.nm-tab--active {
-  color: #635BFF;
-}
-
-.nm-tab--active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: #635BFF;
-  border-radius: 3px 3px 0 0;
-}
-
 /* ======== 操作按钮行 ======== */
 .nm-action-row {
   display: flex;
@@ -1169,8 +1112,91 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
 }
 
-.nm-action-btn {
-  --md-outlined-button-outline-color: #D0D5DD;
+/* 原生按钮（非 M3）—— 效果图 32px 高, 6px 圆角 */
+.nm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background 120ms, border-color 120ms, box-shadow 120ms;
+  white-space: nowrap;
+  font-family: var(--md-sys-typescale-label-large-font-family, 'Google Sans', sans-serif);
+}
+
+.nm-btn .material-symbols-rounded {
+  font-size: 16px;
+}
+
+.nm-btn--primary {
+  background: #635BFF;
+  color: #ffffff;
+  border-color: #635BFF;
+}
+
+.nm-btn--primary:hover {
+  background: #5249e0;
+}
+
+.nm-btn--outlined {
+  background: #ffffff;
+  color: #344054;
+  border-color: #D0D5DD;
+}
+
+.nm-btn--outlined:hover {
+  background: #F9FAFB;
+}
+
+.nm-btn--sm {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.nm-btn--danger {
+  background: #B42318;
+  color: #ffffff;
+  border-color: #B42318;
+}
+
+.nm-btn--danger:hover {
+  background: #9a1d14;
+}
+
+.nm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 原生图标按钮（非 M3 md-icon-button）—— 居中图标 */
+.nm-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #667085;
+  transition: background 120ms;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.nm-icon-btn:hover {
+  background: #F2F4F7;
+}
+
+.nm-icon-btn .material-symbols-rounded {
+  font-size: 20px;
 }
 
 /* ======== 拖拽提示 ======== */
@@ -1288,13 +1314,7 @@ function showSubActionsFromEdit(j, event) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-left: 4px;
-}
-
-/* 操作按钮 */
-.nm-row__more {
-  --md-icon-button-icon-size: 20px;
-  justify-self: center;
+  padding-left: 8px;
 }
 
 /* ======== 自定义 Toggle 开关（非 M3） ======== */
@@ -1471,7 +1491,8 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   justify-content: center;
   position: static;
-  min-height: 200px;
+  align-self: stretch;
+  min-height: unset;
   max-height: none;
   overflow: visible;
 }
@@ -1656,13 +1677,6 @@ function showSubActionsFromEdit(j, event) {
   background: #F4F3FF;
 }
 
-/* Change Icon 按钮 */
-.nm-icon-btn {
-  --md-outlined-button-height: 32px;
-  --md-outlined-button-container-shape: 8px;
-  --md-outlined-button-outline-color: #D0D5DD;
-}
-
 .nm-icon-picker {
   margin-top: 12px;
 }
@@ -1752,6 +1766,48 @@ function showSubActionsFromEdit(j, event) {
 .nm-add-sub-btn {
   margin-top: 12px;
   width: 100%;
+  justify-content: center;
+}
+
+/* ======== 自定义对话框 ======== */
+.nm-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(52, 64, 84, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nm-dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 360px;
+  max-width: 420px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+}
+
+.nm-dialog__title {
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #101828;
+  margin: 0 0 8px;
+}
+
+.nm-dialog__body {
+  font-size: 14px;
+  color: #667085;
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.nm-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
 /* ======== 操作提示 ======== */
@@ -2016,26 +2072,63 @@ function showSubActionsFromEdit(j, event) {
   background: #2b2930;
 }
 
-:global([data-theme="dark"] .nm-tabs) {
-  border-bottom-color: #302d42;
+:global([data-theme="dark"] .nm-btn--primary) {
+  background: #635BFF;
+  border-color: #635BFF;
 }
 
-:global([data-theme="dark"] .nm-tab) {
+:global([data-theme="dark"] .nm-btn--outlined) {
+  background: #1c1b1f;
+  color: #e5e7eb;
+  border-color: #374151;
+}
+
+:global([data-theme="dark"] .nm-btn--outlined:hover) {
+  background: #2b2930;
+}
+
+:global([data-theme="dark"] .nm-icon-btn) {
   color: #9ca3af;
 }
 
-:global([data-theme="dark"] .nm-tab--active) {
-  color: #8b7ff5;
+:global([data-theme="dark"] .nm-icon-btn:hover) {
+  background: #2b2930;
 }
 
-:global([data-theme="dark"] .nm-tab--active::after) {
-  background: #8b7ff5;
+:global([data-theme="dark"] .nm-dialog-overlay) {
+  background: rgba(0,0,0,0.5);
+}
+
+:global([data-theme="dark"] .nm-dialog) {
+  background: #1c1b1f;
+  border: 1px solid #302d42;
+}
+
+:global([data-theme="dark"] .nm-dialog__title) {
+  color: #e5e7eb;
+}
+
+:global([data-theme="dark"] .nm-dialog__body) {
+  color: #9ca3af;
 }
 
 /* ======== 响应式 ======== */
 
+/* 小视口高度：禁用 sticky 防止内容不可见 */
+@media screen and (max-height: 600px) {
+  .nm-edit-panel {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
 /* ≤1294px */
 @media screen and (max-width: 1294px) {
+  .nav-manager {
+    padding: 24px 32px;
+  }
+
   .nm-edit-panel {
     flex: 0 0 320px;
   }
@@ -2043,6 +2136,10 @@ function showSubActionsFromEdit(j, event) {
 
 /* ≤1024px */
 @media screen and (max-width: 1024px) {
+  .nav-manager {
+    padding: 20px 24px;
+  }
+
   .nm-body {
     flex-direction: column;
   }
@@ -2084,6 +2181,10 @@ function showSubActionsFromEdit(j, event) {
 
 /* ≤768px */
 @media screen and (max-width: 768px) {
+  .nav-manager {
+    padding: 16px;
+  }
+
   .nm-list-panel {
     padding: 16px;
   }
