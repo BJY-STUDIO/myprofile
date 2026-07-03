@@ -1222,11 +1222,10 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* 子级行（默认）：indent=24px, drag=40px, icon=40px, name=80px, typeTag=80px 固定, path=1fr, pageCell=150px, more=32px */
-/* indent+drag 固定和：24+40=64。顶层 indent+drag=0+40=40，但 name=104 补偿，总固定=264 */
+/* 固定列宽保证上下对齐，name 1fr 吸收剩余 */
 .nm-row {
   display: grid;
-  grid-template-columns: 24px 40px 40px 80px 80px 1fr 150px 32px;
+  grid-template-columns: 24px 40px 40px 1fr 80px 80px 140px 32px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -1237,9 +1236,9 @@ function showSubActionsFromEdit(j, event) {
   min-height: 48px;
 }
 
-/* 一级菜单行：indent=0, name=104px 补偿 */
+/* 一级菜单行：indent=0 */
 .nm-row--top {
-  grid-template-columns: 0px 40px 40px 104px 80px 1fr 150px 32px;
+  grid-template-columns: 0px 40px 40px 1fr 80px 80px 140px 32px;
 }
 
 /* pageTag+toggle 共存容器 */
@@ -1306,7 +1305,7 @@ function showSubActionsFromEdit(j, event) {
   min-width: 0;
 }
 
-/* 路径：增加左内边距加大与前列间距 */
+/* 路径：固定80px列，左对齐，grid gap 控制间距 */
 .nm-row__path {
   font-family: 'Google Sans Mono', monospace;
   font-size: 12px;
@@ -1314,7 +1313,6 @@ function showSubActionsFromEdit(j, event) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-left: 8px;
 }
 
 /* ======== 自定义 Toggle 开关（非 M3） ======== */
@@ -2158,14 +2156,14 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row {
-    grid-template-columns: 16px 32px 32px 60px 70px minmax(30px, 1fr) 120px 28px;
+    grid-template-columns: 16px 32px 32px 1fr 70px 70px 120px 28px;
     min-height: 44px;
     gap: 8px;
     padding: 6px 12px;
   }
 
   .nm-row--top {
-    grid-template-columns: 0px 32px 32px 76px 70px minmax(30px, 1fr) 120px 28px;
+    grid-template-columns: 0px 32px 32px 1fr 70px 70px 120px 28px;
   }
 
   .nm-row__icon {

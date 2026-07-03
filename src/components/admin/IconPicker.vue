@@ -1,14 +1,15 @@
 <template>
   <div class="icon-picker">
-    <md-outlined-text-field
-      class="icon-picker__search"
-      label="搜索图标"
-      type="text"
-      :value="search"
-      @input="search = $event.target.value"
-    >
-      <span class="material-symbols-rounded" slot="leading-icon">search</span>
-    </md-outlined-text-field>
+    <div class="icon-picker__search-wrap">
+      <span class="material-symbols-rounded icon-picker__search-icon">search</span>
+      <input
+        type="text"
+        class="icon-picker__search"
+        placeholder="搜索图标"
+        :value="search"
+        @input="search = $event.target.value"
+      />
+    </div>
     <div class="icon-picker__grid">
       <button
         v-for="icon in filteredIcons"
@@ -29,7 +30,6 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import '@material/web/textfield/outlined-text-field'
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -92,87 +92,149 @@ const filteredIcons = computed(() => {
   gap: 8px;
 }
 
-.icon-picker__search {
-  width: 100%;
+/* 搜索框容器 */
+.icon-picker__search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
+.icon-picker__search-icon {
+  position: absolute;
+  left: 10px;
+  font-size: 18px;
+  color: #98A2B3;
+  pointer-events: none;
+}
+
+/* 原生搜索输入框：非 M3 */
+.icon-picker__search {
+  width: 100%;
+  height: 32px;
+  padding: 0 12px 0 32px;
+  font-size: 13px;
+  color: #101828;
+  background: #ffffff;
+  border: 1px solid #D0D5DD;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 120ms, box-shadow 120ms;
+  box-sizing: border-box;
+}
+
+.icon-picker__search:focus {
+  border-color: #635BFF;
+  box-shadow: 0 0 0 3px rgba(99,91,255,0.1);
+}
+
+.icon-picker__search::placeholder {
+  color: #98A2B3;
+}
+
+/* 图标网格 */
 .icon-picker__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 40px);
+  grid-template-columns: repeat(auto-fill, 36px);
   gap: 4px;
   max-height: 200px;
   overflow-y: auto;
   padding: 4px;
-  /* M3 shape: extra-small */
-  border-radius: 8px;
-  /* 隐藏滚动条，释放宽度并保持对齐 */
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.icon-picker__grid::-webkit-scrollbar {
-  display: none;
+  border-radius: 6px;
+  border: 1px solid #E4E7EC;
+  background: #F9FAFB;
+  scrollbar-width: thin;
+  scrollbar-color: #D0D5DD transparent;
 }
 
+.icon-picker__grid::-webkit-scrollbar {
+  width: 4px;
+}
+
+.icon-picker__grid::-webkit-scrollbar-thumb {
+  background: #D0D5DD;
+  border-radius: 2px;
+}
+
+/* 图标项：非 M3 */
 .icon-picker__item {
-  /* 40px touch target per M3 spec */
-  inline-size: 40px;
-  block-size: 40px;
+  width: 36px;
+  height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 6px;
   background: none;
   cursor: pointer;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+  color: #344054;
+  transition: background 120ms, color 120ms, border-color 120ms;
   padding: 0;
   appearance: none;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .icon-picker__item .material-symbols-rounded {
-  font-size: 24px;
-  line-height: 24px;
+  font-size: 20px;
+  line-height: 20px;
 }
 
-/* Hover */
 .icon-picker__item:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--md-sys-color-on-surface, #1c1b1f) 8%,
-    transparent
-  );
+  background: #F2F4F7;
 }
 
-/* Pressed */
 .icon-picker__item:active {
-  background-color: color-mix(
-    in srgb,
-    var(--md-sys-color-on-surface, #1c1b1f) 12%,
-    transparent
-  );
+  background: #E4E7EC;
 }
 
-/* Selected */
+/* 选中态 */
 .icon-picker__item--selected {
-  background-color: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-on-secondary-container, #1d192b);
-  border-color: transparent;
+  background: #F4F3FF;
+  color: #635BFF;
+  border-color: #635BFF;
 }
 
 .icon-picker__item--selected:hover {
-  background-color: color-mix(
-    in srgb,
-    var(--md-sys-color-on-secondary-container, #1d192b) 8%,
-    var(--md-sys-color-secondary-container, #e8def8)
-  );
+  background: #EDEAFF;
 }
 
 .icon-picker__empty {
   padding: 16px;
   text-align: center;
-  font-size: 14px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  font-size: 13px;
+  color: #667085;
+}
+
+/* 暗色主题 */
+:global([data-theme="dark"] .icon-picker__search) {
+  background: #1c1b1f;
+  border-color: #374151;
+  color: #e5e7eb;
+}
+
+:global([data-theme="dark"] .icon-picker__search:focus) {
+  border-color: #8b7ff5;
+  box-shadow: 0 0 0 3px rgba(139,127,245,0.2);
+}
+
+:global([data-theme="dark"] .icon-picker__grid) {
+  background: #1c1b1f;
+  border-color: #302d42;
+}
+
+:global([data-theme="dark"] .icon-picker__item) {
+  color: #d1d5db;
+}
+
+:global([data-theme="dark"] .icon-picker__item:hover) {
+  background: #2b2930;
+}
+
+:global([data-theme="dark"] .icon-picker__item--selected) {
+  background: #302d42;
+  color: #8b7ff5;
+  border-color: #8b7ff5;
+}
+
+:global([data-theme="dark"] .icon-picker__search-icon) {
+  color: #6b7280;
 }
 </style>
