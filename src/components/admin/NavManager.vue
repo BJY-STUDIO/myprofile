@@ -47,20 +47,24 @@
         <span class="operation-notice__text">{{ operationMessage }}</span>
       </div>
 
-      <!-- 双面板布局 -->
-      <div class="nm-body">
-        <!-- ======== 左面板：菜单列表 ======== -->
-        <div class="nm-list-panel">
-          <!-- 区域标题 -->
-          <div class="nm-section-header">
+      <!-- 页面标题区（独立于卡片） -->
+      <div class="nm-section-header">
+        <div class="nm-section-header__row">
+          <div>
             <h2>Nav Rail Management</h2>
             <p>Manage the navigation structure displayed in the blog's nav rail.</p>
-            <span v-if="lastSavedText" class="nm-last-saved">
-              <span class="material-symbols-rounded">check_circle</span>
-              {{ lastSavedText }}
-            </span>
           </div>
+          <span v-if="lastSavedText" class="nm-last-saved">
+            <span class="material-symbols-rounded">check_circle</span>
+            {{ lastSavedText }}
+          </span>
+        </div>
+      </div>
 
+      <!-- 双面板布局 -->
+      <div class="nm-body">
+        <!-- ======== 左面板：菜单列表（独立卡片） ======== -->
+        <div class="nm-list-panel">
           <!-- 标签页 -->
           <div class="nm-tabs">
             <button
@@ -98,14 +102,14 @@
           <!-- 菜单列表 -->
           <div v-if="navItems.length" class="nm-menu-list">
             <template v-for="(item, i) in navItems" :key="item.id">
-              <!-- 一级菜单行 -->
+              <!-- 一级菜单行（indent 在 drag 前） -->
               <div
                 class="nm-row nm-row--top"
                 :class="{ 'nm-row--selected': isTopSelected(i) }"
                 @click="selectTop(i)"
               >
-                <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                 <span class="nm-row__indent"></span>
+                <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                 <span class="nm-row__icon-cell"><span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span></span>
                 <span class="nm-row__name">{{ item.label }}</span>
                 <span class="nm-tag nm-tag--top">Top Level</span>
@@ -117,7 +121,7 @@
                   <span class="material-symbols-rounded">more_vert</span>
                 </md-icon-button>
               </div>
-              <!-- 二级菜单行（始终显示在父级下方） -->
+              <!-- 二级菜单行（indent 24px 使 drag 也缩进） -->
               <template v-if="item.children?.length">
                 <div
                   v-for="(sub, j) in item.children"
@@ -126,20 +130,20 @@
                   :class="{ 'nm-row--selected': isSubSelected(i, j) }"
                   @click="selectSub(i, j)"
                 >
-                  <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                   <span class="nm-row__indent"></span>
+                  <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                   <span class="nm-row__icon-cell nm-row__icon-cell--sub"><span class="material-symbols-rounded nm-row__icon">{{ sub.icon || 'article' }}</span></span>
                   <span class="nm-row__name nm-row__name--sub">{{ sub.label }}</span>
                   <span class="nm-tag nm-tag--sub">Sub Menu</span>
                   <span class="nm-row__path">{{ sub.route }}</span>
                   <span class="nm-row__page-cell">
                     <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
-                    <md-switch
-                      :selected="sub.persistent !== false"
+                    <button
+                      type="button"
+                      class="nm-toggle"
+                      :class="{ 'nm-toggle--on': sub.persistent !== false }"
                       @click.stop="toggleSubPersistent(i, j)"
-                      touch-target="none"
-                      class="nm-row__toggle"
-                    />
+                    ><span class="nm-toggle__handle"></span></button>
                   </span>
                   <md-icon-button class="nm-row__more" @click.stop="showSubActions(i, j, $event)">
                     <span class="material-symbols-rounded">more_vert</span>
@@ -256,11 +260,13 @@
             </div>
 
             <!-- 二级菜单常驻（仅一级菜单显示） -->
-            <label v-if="!editTarget.isSub" class="nm-switch-field">
-              <md-switch
-                :selected="editForm.persistent"
-                @change="editForm.persistent = $event.target.selected"
-              />
+            <label v-if="!editTarget.isSub" class="nm-switch-field" @click.prevent="editForm.persistent = !editForm.persistent">
+              <button
+                type="button"
+                class="nm-toggle"
+                :class="{ 'nm-toggle--on': editForm.persistent }"
+                @click.stop
+              ><span class="nm-toggle__handle"></span></button>
               <span>Sub-menu stays visible on wide screens</span>
             </label>
 
@@ -278,12 +284,12 @@
                 >
                   <span class="material-symbols-rounded nm-sub-row__drag">drag_indicator</span>
                   <span class="nm-sub-row__name">{{ sub.label }}</span>
-                  <md-switch
-                    :selected="sub.persistent !== false"
+                  <button
+                    type="button"
+                    class="nm-toggle"
+                    :class="{ 'nm-toggle--on': sub.persistent !== false }"
                     @click.stop="toggleSubInEdit(j)"
-                    touch-target="none"
-                    class="nm-row__toggle"
-                  />
+                  ><span class="nm-toggle__handle"></span></button>
                   <md-icon-button @click.stop="showSubActionsFromEdit(j, $event)">
                     <span class="material-symbols-rounded">more_vert</span>
                   </md-icon-button>
@@ -366,7 +372,6 @@ import '@material/web/button/text-button'
 import '@material/web/button/outlined-button'
 import '@material/web/iconbutton/icon-button'
 import '@material/web/dialog/dialog'
-import '@material/web/switch/switch'
 import '@material/web/progress/linear-progress'
 
 const props = defineProps({ token: { type: String, required: true } })
@@ -1057,25 +1062,29 @@ function showSubActionsFromEdit(j, event) {
   opacity: 0;
 }
 
-/* ======== 双面板布局 ======== */
-.nm-body {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-
-/* ======== 左面板：菜单列表 ======== */
-.nm-list-panel {
-  flex: 7;
-  min-width: 0;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 24px;
-  align-self: stretch;
-}
-
+/* ======== 页面标题区（独立于卡片） ======== */
 .nm-section-header {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.nm-section-header__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.nm-section-header h2 {
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: #101828;
+  margin: 0 0 4px;
+}
+
+.nm-section-header p {
+  font-size: 14px;
+  color: #667085;
+  margin: 0;
 }
 
 .nm-last-saved {
@@ -1083,34 +1092,38 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #6b7280;
-  margin-bottom: 8px;
+  color: #667085;
+  white-space: nowrap;
 }
 
 .nm-last-saved .material-symbols-rounded {
   font-size: 14px;
-  color: #10b981;
+  color: #039855;
 }
 
-.nm-section-header h2 {
-  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
-  font-size: 24px;
-  font-weight: 600;
-  color: #111827;
-  margin: 0 0 4px;
+/* ======== 双面板布局 ======== */
+.nm-body {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
 }
 
-.nm-section-header p {
-  font-size: 13px;
-  color: #6b7280;
-  margin: 0;
+/* ======== 左面板：菜单列表（独立卡片） ======== */
+.nm-list-panel {
+  flex: 1 1 0%;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #E4E7EC;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(16,24,40,0.05);
 }
 
 /* ======== 标签页 ======== */
 .nm-tabs {
   display: flex;
   gap: 0;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
+  border-bottom: 1px solid #E4E7EC;
   margin-bottom: 20px;
 }
 
@@ -1118,7 +1131,7 @@ function showSubActionsFromEdit(j, event) {
   font-family: var(--md-sys-typescale-label-large-font-family);
   font-size: 14px;
   font-weight: 500;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #667085;
   background: none;
   border: none;
   padding: 12px 20px 12px 0;
@@ -1129,11 +1142,11 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-tab:hover {
-  color: var(--md-sys-color-on-surface, #1c1b1f);
+  color: #101828;
 }
 
 .nm-tab--active {
-  color: var(--md-sys-color-primary, #635bff);
+  color: #635BFF;
 }
 
 .nm-tab--active::after {
@@ -1143,7 +1156,7 @@ function showSubActionsFromEdit(j, event) {
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--md-sys-color-primary, #635bff);
+  background: #635BFF;
   border-radius: 3px 3px 0 0;
 }
 
@@ -1157,7 +1170,7 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-action-btn {
-  --md-outlined-button-outline-color: var(--md-sys-color-outline, #79747e);
+  --md-outlined-button-outline-color: #D0D5DD;
 }
 
 /* ======== 拖拽提示 ======== */
@@ -1166,14 +1179,14 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #667085;
   margin-left: auto;
   white-space: nowrap;
 }
 
 .nm-reorder-hint .material-symbols-rounded {
   font-size: 16px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #667085;
 }
 
 /* ======== 菜单列表 ======== */
@@ -1183,35 +1196,34 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* 默认（子级行）：indent=24px, name=80px（收窄24px补偿indent），typeTag=80px 固定 */
-/* 固定列之和：40+24+40+80+80 = 264，与顶层一致，确保 path(1fr) 起点对齐 */
+/* 子级行（默认）：indent=24px, drag=40px, icon=40px, name=80px, typeTag=80px 固定, path=1fr, pageCell=150px, more=32px */
+/* indent+drag 固定和：24+40=64。顶层 indent+drag=0+40=40，但 name=104 补偿，总固定=264 */
 .nm-row {
   display: grid;
-  grid-template-columns: 40px 24px 40px 80px 80px 1fr 150px 32px;
+  grid-template-columns: 24px 40px 40px 80px 80px 1fr 150px 32px;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px;
+  padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
   transition: background 120ms;
   position: relative;
-  min-height: 56px;
+  min-height: 48px;
 }
 
-/* 一级菜单行：indent=0, name=104px（比子级多24px,补偿无indent）, typeTag=80px 固定 */
-/* 固定列之和：40+0+40+104+80 = 264，与子级一致 */
+/* 一级菜单行：indent=0, name=104px 补偿 */
 .nm-row--top {
-  grid-template-columns: 40px 0px 40px 104px 80px 1fr 150px 32px;
+  grid-template-columns: 0px 40px 40px 104px 80px 1fr 150px 32px;
 }
 
-/* pageTag+toggle 共存容器：flex-start 保证 pageTag 左对齐，上下行对齐 */
+/* pageTag+toggle 共存容器 */
 .nm-row__page-cell {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
-/* 一级菜单行indent不显示 */
+/* 一级菜单行 indent 不占空间 */
 .nm-row--top .nm-row__indent {
   visibility: hidden;
 }
@@ -1222,22 +1234,22 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-row:hover {
-  background: var(--md-sys-color-surface-container, #ece6f0);
+  background: #F9FAFB;
 }
 
 .nm-row--selected {
-  background: #f5f3ff !important;
+  background: #F4F3FF !important;
 }
 
 /* 拖拽手柄 */
 .nm-row__drag {
   font-size: 20px;
-  color: #9ca3af;
+  color: #D0D5DD;
   cursor: grab;
   justify-self: center;
 }
 
-/* 图标容器（包裹层） */
+/* 图标容器 */
 .nm-row__icon-cell {
   display: flex;
   align-items: center;
@@ -1247,36 +1259,36 @@ function showSubActionsFromEdit(j, event) {
 /* 菜单图标 */
 .nm-row__icon {
   font-size: 18px;
-  color: var(--md-sys-color-primary, #635bff);
+  color: #635BFF;
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: var(--md-sys-color-primary-container, #eaddff);
+  background: #F4F3FF;
 }
 
 /* 菜单名称 */
 .nm-row__name {
-  font-family: var(--md-sys-typescale-body-large-font-family);
   font-size: 14px;
   font-weight: 500;
-  color: var(--md-sys-color-on-surface, #1c1b1f);
+  color: #101828;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
 
-/* 路径 */
+/* 路径：增加左内边距加大与前列间距 */
 .nm-row__path {
   font-family: 'Google Sans Mono', monospace;
   font-size: 12px;
-  color: #94a3b8;
+  color: #98A2B3;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding-left: 4px;
 }
 
 /* 操作按钮 */
@@ -1285,31 +1297,43 @@ function showSubActionsFromEdit(j, event) {
   justify-self: center;
 }
 
-/* 开关：效果图规格 40×20px, 圆角10px, off=#E4E7EC, on=#635BFF */
-.nm-row__toggle {
-  justify-self: center;
-  --md-switch-track-height: 20px;
-  --md-switch-track-width: 40px;
-  --md-switch-track-shape: 10px;
-  --md-switch-handle-width: 16px;
-  --md-switch-handle-height: 16px;
-  --md-switch-track-on-color: #635BFF;
-  --md-switch-track-off-color: #E4E7EC;
-  --md-switch-handle-on-color: #ffffff;
-  --md-switch-handle-off-color: #ffffff;
+/* ======== 自定义 Toggle 开关（非 M3） ======== */
+/* 效果图规格：40×20px 轨道, 圆角 10px, off=#E4E7EC, on=#635BFF, 把手 16px 白色圆 */
+.nm-toggle {
+  position: relative;
+  width: 40px;
+  height: 20px;
+  border-radius: 10px;
+  background: #E4E7EC;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  transition: background 200ms;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.nm-toggle--on {
+  background: #635BFF;
+}
+
+.nm-toggle__handle {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 200ms;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+.nm-toggle--on .nm-toggle__handle {
+  transform: translateX(20px);
 }
 
 /* ======== 二级菜单行 ======== */
 .nm-row--sub .nm-row__drag {
   opacity: 0.5;
-}
-
-/* 二级菜单图标容器 */
-.nm-row__icon-cell--sub {
-}
-
-/* 二级菜单名称 */
-.nm-row__name--sub {
 }
 
 /* ======== 标签 ======== */
@@ -1322,8 +1346,8 @@ function showSubActionsFromEdit(j, event) {
   border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: #f4f3ff;
-  color: #5925dc;
+  background: #F4F3FF;
+  color: #5925DC;
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1332,7 +1356,7 @@ function showSubActionsFromEdit(j, event) {
   width: fit-content;
 }
 
-/* 页面标签：pill全圆角药丸 */
+/* 页面标签：pill 药丸 */
 .nm-tag--page {
   font-size: 11px;
   font-weight: 500;
@@ -1340,8 +1364,8 @@ function showSubActionsFromEdit(j, event) {
   border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: #ecfdf3;
-  color: #027a48;
+  background: #ECFDF3;
+  color: #027A48;
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1357,8 +1381,8 @@ function showSubActionsFromEdit(j, event) {
   border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: #f4f3ff;
-  color: #5925dc;
+  background: #F4F3FF;
+  color: #5925DC;
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1374,7 +1398,7 @@ function showSubActionsFromEdit(j, event) {
   border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: #f3f4f6;
+  background: #F3F4F6;
   color: #374151;
   height: 20px;
   line-height: 16px;
@@ -1391,7 +1415,7 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   justify-content: center;
   padding: 48px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #667085;
   gap: 8px;
 }
 
@@ -1412,30 +1436,33 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  background: #f5f3ff;
-  border-radius: 6px;
+  background: #F9FAFB;
+  border: 1px solid #E4E7EC;
+  border-radius: 8px;
   font-size: 13px;
-  color: #374151;
+  color: #667085;
 }
 
 .nm-tip .material-symbols-rounded {
   font-size: 16px;
   flex-shrink: 0;
-  color: #554aff;
+  color: #635BFF;
 }
 
-/* ======== 右面板：编辑侧栏 ======== */
+/* ======== 右面板：编辑侧栏（独立卡片，高度自适应） ======== */
 .nm-edit-panel {
   flex: 0 0 360px;
   min-width: 320px;
   max-width: 400px;
   background: #ffffff;
-  border: 1px solid #f0f0f5;
+  border: 1px solid #E4E7EC;
   border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  box-shadow: 0 1px 3px rgba(16,24,40,0.05);
   padding: 20px;
   position: sticky;
   top: 24px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
 }
 
 .nm-edit-panel--empty {
@@ -1444,9 +1471,9 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   justify-content: center;
   position: static;
-  align-self: stretch;
-  padding: 48px 24px;
-  flex: 0 0 auto;
+  min-height: 200px;
+  max-height: none;
+  overflow: visible;
 }
 
 .nm-empty-state {
@@ -1460,7 +1487,7 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-empty-state__icon {
   font-size: 48px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #667085;
   opacity: 0.3;
   margin-bottom: 4px;
 }
@@ -1469,13 +1496,13 @@ function showSubActionsFromEdit(j, event) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 16px;
   font-weight: 500;
-  color: var(--md-sys-color-on-surface, #1c1b1f);
+  color: #101828;
   margin: 0;
 }
 
 .nm-empty-state__desc {
   font-size: 13px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #667085;
   margin: 0;
   line-height: 1.5;
 }
@@ -1500,7 +1527,7 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-edit-header__icon {
   font-size: 16px;
-  color: #d92d20;
+  color: #635BFF;
   margin-top: 2px;
   width: 28px;
   height: 28px;
@@ -1508,26 +1535,26 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   justify-content: center;
   border-radius: 6px;
-  background: #fee2e2;
+  background: #F4F3FF;
 }
 
 .nm-edit-header h3 {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 14px;
   font-weight: 600;
-  color: #111827;
+  color: #101828;
   margin: 0;
 }
 
 .nm-edit-header__subtitle {
   font-size: 12px;
-  color: #6b7280;
+  color: #667085;
   font-weight: 400;
 }
 
 .nm-edit-header__right {
   display: flex;
-  gap: 0;
+  gap: 4px;
 }
 
 /* ======== 编辑表单 ======== */
@@ -1537,7 +1564,7 @@ function showSubActionsFromEdit(j, event) {
   gap: 20px;
 }
 
-/* 原生输入框：效果图规格 36px高、6px圆角、#e5e7eb边框 */
+/* 原生输入框 */
 .nm-input {
   width: 100%;
   height: 36px;
@@ -1546,17 +1573,16 @@ function showSubActionsFromEdit(j, event) {
   font-family: var(--md-sys-typescale-body-large-font-family);
   color: #101828;
   background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  border: 1px solid #D0D5DD;
+  border-radius: 8px;
   outline: none;
-  transition: border-color 120ms;
+  transition: border-color 120ms, box-shadow 120ms;
   box-sizing: border-box;
 }
 
 .nm-input:focus {
   border-color: #635BFF;
-  border-width: 2px;
-  padding: 0 11px;
+  box-shadow: 0 0 0 3px rgba(99,91,255,0.1);
 }
 
 .nm-input--small {
@@ -1566,15 +1592,15 @@ function showSubActionsFromEdit(j, event) {
 .nm-field-label {
   font-size: 12px;
   font-weight: 500;
-  color: #101828;
+  color: #344054;
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .nm-field-hint {
   font-size: 12px;
   color: #98A2B3;
-  margin-top: 4px;
+  margin-top: 6px;
   display: block;
 }
 
@@ -1592,8 +1618,8 @@ function showSubActionsFromEdit(j, event) {
   font-family: var(--md-sys-typescale-body-large-font-family);
   color: #101828;
   background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23667085' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  border: 1px solid #D0D5DD;
+  border-radius: 8px;
   appearance: none;
   cursor: pointer;
   transition: border-color 120ms;
@@ -1603,8 +1629,7 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-select:focus {
   border-color: #635BFF;
-  border-width: 2px;
-  padding-left: 11px;
+  box-shadow: 0 0 0 3px rgba(99,91,255,0.1);
 }
 
 /* ======== 图标字段 ======== */
@@ -1621,21 +1646,21 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-icon-preview {
   font-size: 20px;
-  color: #d92d20;
+  color: #635BFF;
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: #fee2e2;
+  background: #F4F3FF;
 }
 
-/* Change Icon 按钮：效果图 32px 高 */
+/* Change Icon 按钮 */
 .nm-icon-btn {
   --md-outlined-button-height: 32px;
-  --md-outlined-button-container-shape: 6px;
-  --md-outlined-button-outline-color: #e5e7eb;
+  --md-outlined-button-container-shape: 8px;
+  --md-outlined-button-outline-color: #D0D5DD;
 }
 
 .nm-icon-picker {
@@ -1653,12 +1678,12 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-switch-field span {
   font-size: 14px;
-  color: var(--md-sys-color-on-surface, #1c1b1f);
+  color: #344054;
 }
 
 /* ======== 二级菜单列表 ======== */
 .nm-edit-subs {
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid #E4E7EC;
   padding-top: 16px;
 }
 
@@ -1673,12 +1698,12 @@ function showSubActionsFromEdit(j, event) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 12px;
   font-weight: 500;
-  color: #111827;
+  color: #344054;
   margin: 0;
 }
 
 .nm-badge {
-  background: #554aff;
+  background: #635BFF;
   color: white;
   font-size: 11px;
   font-weight: 500;
@@ -1702,26 +1727,26 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  height: 44px;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  height: 40px;
+  border: 1px solid #E4E7EC;
+  border-radius: 8px;
   transition: background 120ms;
 }
 
 .nm-sub-row:hover {
-  background: #f9fafb;
+  background: #F9FAFB;
 }
 
 .nm-sub-row__drag {
   font-size: 16px;
-  color: #9ca3af;
+  color: #D0D5DD;
   cursor: grab;
 }
 
 .nm-sub-row__name {
   flex: 1;
   font-size: 14px;
-  color: #111827;
+  color: #344054;
 }
 
 .nm-add-sub-btn {
@@ -1729,14 +1754,14 @@ function showSubActionsFromEdit(j, event) {
   width: 100%;
 }
 
-/* ======== 操作提示（浮动条，不挤占布局空间） ======== */
+/* ======== 操作提示 ======== */
 .operation-notice {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
   border-radius: 6px;
-  background: #f5f3ff;
+  background: #F4F3FF;
   margin-bottom: 0;
   position: fixed;
   top: 16px;
@@ -1747,12 +1772,12 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .operation-notice--error {
-  background: #fef2f2;
+  background: #FEF2F2;
 }
 
 .operation-notice__icon {
   font-size: 16px;
-  color: #554aff;
+  color: #635BFF;
 }
 
 .operation-notice--error .operation-notice__icon {
@@ -1761,7 +1786,7 @@ function showSubActionsFromEdit(j, event) {
 
 .operation-notice__text {
   font-size: 13px;
-  color: #374151;
+  color: #344054;
 }
 
 .operation-notice--error .operation-notice__text {
@@ -1772,7 +1797,8 @@ function showSubActionsFromEdit(j, event) {
 .nm-context-menu {
   position: fixed;
   z-index: 1000;
-  background: var(--md-sys-color-surface-container, #ece6f0);
+  background: #ffffff;
+  border: 1px solid #E4E7EC;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.12);
   padding: 4px 0;
@@ -1788,31 +1814,31 @@ function showSubActionsFromEdit(j, event) {
   background: none;
   border: none;
   font-size: 14px;
-  color: var(--md-sys-color-on-surface, #1c1b1f);
+  color: #344054;
   cursor: pointer;
   text-align: left;
   font-family: var(--md-sys-typescale-body-large-font-family);
 }
 
 .nm-ctx-item:hover {
-  background: var(--md-sys-color-surface-container-high, #e6e0e9);
+  background: #F9FAFB;
 }
 
 .nm-ctx-item .material-symbols-rounded {
   font-size: 18px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #667085;
 }
 
 .nm-ctx-item--danger {
-  color: var(--md-sys-color-error, #b3261e);
+  color: #B42318;
 }
 
 .nm-ctx-item--danger:hover {
-  background: var(--md-sys-color-error-container, #f9dedc);
+  background: #FEF2F2;
 }
 
 .nm-ctx-item--danger .material-symbols-rounded {
-  color: var(--md-sys-color-error, #b3261e);
+  color: #B42318;
 }
 
 /* ======== 骨架屏额外样式 ======== */
@@ -1830,11 +1856,6 @@ function showSubActionsFromEdit(j, event) {
   to { opacity: 1; }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @keyframes noticeSlideIn {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1843,12 +1864,21 @@ function showSubActionsFromEdit(j, event) {
 /* ======== 暗色主题 ======== */
 :global([data-theme="dark"] .nm-list-panel) {
   background: #1c1b1f;
+  border-color: #302d42;
 }
 
 :global([data-theme="dark"] .nm-edit-panel) {
   background: #1c1b1f;
   border-color: #302d42;
   box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+}
+
+:global([data-theme="dark"] .nm-section-header h2) {
+  color: #e5e7eb;
+}
+
+:global([data-theme="dark"] .nm-section-header p) {
+  color: #9ca3af;
 }
 
 :global([data-theme="dark"] .nm-row:hover) {
@@ -1884,6 +1914,18 @@ function showSubActionsFromEdit(j, event) {
   color: #9ca3af;
 }
 
+:global([data-theme="dark"] .nm-row__name) {
+  color: #e5e7eb;
+}
+
+:global([data-theme="dark"] .nm-toggle) {
+  background: #374151;
+}
+
+:global([data-theme="dark"] .nm-toggle--on) {
+  background: #635BFF;
+}
+
 :global([data-theme="dark"] .nm-ctx-item:hover) {
   background: #2b2930;
 }
@@ -1902,6 +1944,7 @@ function showSubActionsFromEdit(j, event) {
 
 :global([data-theme="dark"] .nm-tip) {
   background: #302d42;
+  border-color: #302d42;
   color: #d1d5db;
 }
 
@@ -1941,6 +1984,7 @@ function showSubActionsFromEdit(j, event) {
 
 :global([data-theme="dark"] .nm-input:focus) {
   border-color: #8b7ff5;
+  box-shadow: 0 0 0 3px rgba(139,127,245,0.2);
 }
 
 :global([data-theme="dark"] .nm-edit-subs) {
@@ -1955,19 +1999,57 @@ function showSubActionsFromEdit(j, event) {
   color: #6b7280;
 }
 
+:global([data-theme="dark"] .nm-row__drag) {
+  color: #4b5563;
+}
+
+:global([data-theme="dark"] .nm-context-menu) {
+  background: #1c1b1f;
+  border-color: #302d42;
+}
+
+:global([data-theme="dark"] .nm-ctx-item) {
+  color: #e5e7eb;
+}
+
+:global([data-theme="dark"] .nm-ctx-item:hover) {
+  background: #2b2930;
+}
+
+:global([data-theme="dark"] .nm-tabs) {
+  border-bottom-color: #302d42;
+}
+
+:global([data-theme="dark"] .nm-tab) {
+  color: #9ca3af;
+}
+
+:global([data-theme="dark"] .nm-tab--active) {
+  color: #8b7ff5;
+}
+
+:global([data-theme="dark"] .nm-tab--active::after) {
+  background: #8b7ff5;
+}
+
 /* ======== 响应式 ======== */
 
-/* ≤1294px: 编辑面板收窄 */
+/* ≤1294px */
 @media screen and (max-width: 1294px) {
   .nm-edit-panel {
     flex: 0 0 320px;
   }
 }
 
-/* ≤1024px: 双列变单列，编辑面板在下方 */
+/* ≤1024px */
 @media screen and (max-width: 1024px) {
   .nm-body {
     flex-direction: column;
+  }
+
+  .nm-list-panel {
+    flex: none;
+    width: 100%;
   }
 
   .nm-edit-panel {
@@ -1975,17 +2057,18 @@ function showSubActionsFromEdit(j, event) {
     max-width: none;
     width: 100%;
     position: static;
+    max-height: none;
   }
 
   .nm-row {
-    grid-template-columns: 32px 16px 32px 60px 70px minmax(30px, 1fr) 120px 28px;
-    min-height: 48px;
+    grid-template-columns: 16px 32px 32px 60px 70px minmax(30px, 1fr) 120px 28px;
+    min-height: 44px;
     gap: 8px;
     padding: 6px 12px;
   }
 
   .nm-row--top {
-    grid-template-columns: 32px 0px 32px 84px 70px minmax(30px, 1fr) 120px 28px;
+    grid-template-columns: 0px 32px 32px 76px 70px minmax(30px, 1fr) 120px 28px;
   }
 
   .nm-row__icon {
@@ -1999,26 +2082,25 @@ function showSubActionsFromEdit(j, event) {
   }
 }
 
-/* ≤768px: 更紧凑布局 */
+/* ≤768px */
 @media screen and (max-width: 768px) {
   .nm-list-panel {
     padding: 16px;
   }
 
   .nm-row {
-    grid-template-columns: 28px 16px 28px 1fr auto auto;
+    grid-template-columns: 16px 24px 24px 1fr auto auto;
     min-height: 40px;
     gap: 4px;
     padding: 4px 8px;
   }
 
   .nm-row--top {
-    grid-template-columns: 28px 0px 28px 1fr auto auto;
+    grid-template-columns: 0px 24px 24px 1fr auto auto;
   }
 
-  /* 隐藏路径、type tag、toggle列 */
+  /* 隐藏路径、type tag */
   .nm-row__path,
-  .nm-row__toggle,
   .nm-tag--top,
   .nm-tag--sub {
     display: none;
