@@ -114,9 +114,9 @@ const filteredIcons = computed(() => {
   padding: 0 12px 0 32px;
   font-size: 13px;
   color: #101828;
-  background: #ffffff;
-  border: 1px solid #D0D5DD;
-  border-radius: 6px;
+  background: #F9FAFB;
+  border: 1px solid #E4E7EC;
+  border-radius: 8px;
   outline: none;
   transition: border-color 120ms, box-shadow 120ms;
   box-sizing: border-box;
@@ -134,12 +134,12 @@ const filteredIcons = computed(() => {
 /* 图标网格 */
 .icon-picker__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 36px);
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
   gap: 4px;
   max-height: 200px;
   overflow-y: auto;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: 1px solid #E4E7EC;
   background: #F9FAFB;
   scrollbar-width: thin;

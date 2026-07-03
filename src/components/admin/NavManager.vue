@@ -716,6 +716,9 @@ function onDocumentClick(e) {
   if (linkedPageOpen.value && !e.target.closest('.nm-select-wrapper')) {
     linkedPageOpen.value = false
   }
+  if (showIconPicker.value && !e.target.closest('.nm-icon-field')) {
+    showIconPicker.value = false
+  }
 }
 onMounted(() => document.addEventListener('click', onDocumentClick))
 onUnmounted(() => document.removeEventListener('click', onDocumentClick))
@@ -1739,6 +1742,7 @@ function showSubActionsFromEdit(j, event) {
 .nm-icon-field {
   display: flex;
   flex-direction: column;
+  position: relative;
 }
 
 .nm-icon-field__row {
@@ -1760,7 +1764,16 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-icon-picker {
-  margin-top: 12px;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: #ffffff;
+  border: 1px solid #E4E7EC;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(16,24,40,0.12);
+  padding: 8px;
 }
 
 /* ======== 开关字段 ======== */
@@ -2066,6 +2079,11 @@ function showSubActionsFromEdit(j, event) {
 
 :global([data-theme="dark"] .nm-ctx-item:hover) {
   background: #2b2930;
+}
+
+:global([data-theme="dark"] .nm-icon-picker) {
+  background: #1c1b1f;
+  border-color: #302d42;
 }
 
 :global([data-theme="dark"] .nm-sub-row) {
