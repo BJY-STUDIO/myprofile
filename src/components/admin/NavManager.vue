@@ -73,24 +73,14 @@
 
           <!-- 操作按钮行 -->
           <div class="nm-action-row">
-            <md-outlined-button class="nm-action-btn" @click="onAddNav">
+            <md-filled-button class="nm-action-btn" @click="onAddNav">
               <span class="material-symbols-rounded" slot="icon">add</span>
               Add Top Level Menu
-            </md-outlined-button>
-            <md-outlined-button class="nm-action-btn" @click="onAddSubMenu">
-              <span class="material-symbols-rounded" slot="icon">add</span>
-              Add Sub Menu
-            </md-outlined-button>
-            <md-text-button class="nm-action-btn nm-action-btn--collapse" @click="collapseAll">
-              <span class="material-symbols-rounded" slot="icon">unfold_less</span>
-              Collapse All
-            </md-text-button>
-          </div>
-
-          <!-- 拖拽提示 -->
-          <div class="nm-reorder-hint">
-            <span class="material-symbols-rounded">info</span>
-            <span>Drag to reorder</span>
+            </md-filled-button>
+            <span class="nm-reorder-hint">
+              <span class="material-symbols-rounded">help</span>
+              <span>Drag to reorder</span>
+            </span>
           </div>
 
           <!-- 菜单列表 -->
@@ -274,7 +264,7 @@
                     touch-target="none"
                     class="nm-row__toggle"
                   />
-                  <md-icon-button @click.stop="selectSubFromEdit(j)">
+                  <md-icon-button @click.stop="showSubActionsFromEdit(j, $event)">
                     <span class="material-symbols-rounded">more_vert</span>
                   </md-icon-button>
                 </div>
@@ -973,6 +963,12 @@ function selectSubFromEdit(j) {
   if (!editTarget.value) return
   selectSub(editTarget.value.p, j)
 }
+
+// 编辑面板内二级菜单 more_vert → 弹出 context menu
+function showSubActionsFromEdit(j, event) {
+  if (!editTarget.value) return
+  showSubActions(editTarget.value.p, j, event)
+}
 </script>
 
 <style scoped>
@@ -1084,24 +1080,22 @@ function selectSubFromEdit(j) {
   gap: 12px;
   margin-bottom: 16px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .nm-action-btn {
   --md-outlined-button-outline-color: var(--md-sys-color-outline, #79747e);
 }
 
-.nm-action-btn--collapse {
-  margin-left: auto;
-}
-
 /* ======== 拖拽提示 ======== */
 .nm-reorder-hint {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   font-size: 12px;
   color: var(--md-sys-color-on-surface-variant, #49454f);
-  margin-bottom: 16px;
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .nm-reorder-hint .material-symbols-rounded {
@@ -1274,7 +1268,7 @@ function selectSubFromEdit(j) {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  background: var(--md-sys-color-primary-container, #eaddff);
+  background: #f0eeff;
   border-radius: 8px;
   font-size: 13px;
   color: var(--md-sys-color-on-primary-container, #21005d);
@@ -1441,14 +1435,14 @@ function selectSubFromEdit(j) {
 
 .nm-icon-preview {
   font-size: 24px;
-  color: var(--md-sys-color-primary, #635bff);
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: var(--md-sys-color-primary-container, #eaddff);
+  background: var(--md-sys-color-tertiary-container, #ffd8e4);
 }
 
 .nm-icon-picker {
@@ -1678,7 +1672,7 @@ function selectSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-tip) {
-  background: var(--md-sys-color-primary-container, #4a4458);
+  background: #2a2440;
   color: var(--md-sys-color-on-primary-container, #eaddff);
 }
 
