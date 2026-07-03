@@ -1022,14 +1022,14 @@ function showSubActionsFromEdit(j, event) {
 .nm-section-header h2 {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0 0 4px;
 }
 
 .nm-section-header p {
-  font-size: 14px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  font-size: 13px;
+  color: #6b7280;
   margin: 0;
 }
 
@@ -1069,9 +1069,9 @@ function showSubActionsFromEdit(j, event) {
   bottom: -1px;
   left: 0;
   right: 0;
-  height: 2px;
+  height: 3px;
   background: var(--md-sys-color-primary, #635bff);
-  border-radius: 2px 2px 0 0;
+  border-radius: 3px 3px 0 0;
 }
 
 /* ======== 操作按钮行 ======== */
@@ -1107,7 +1107,7 @@ function showSubActionsFromEdit(j, event) {
 .nm-menu-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 /* ======== 菜单行（一级 + 二级共用基础） ======== */
@@ -1115,11 +1115,12 @@ function showSubActionsFromEdit(j, event) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
-  border-radius: 12px;
+  padding: 8px 16px;
+  border-radius: 8px;
   cursor: pointer;
   transition: background 120ms;
   position: relative;
+  min-height: 44px;
 }
 
 .nm-row:hover {
@@ -1127,7 +1128,7 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-row--selected {
-  background: var(--md-sys-color-primary-container, #eaddff) !important;
+  background: #ede9fe !important;
 }
 
 /* 拖拽手柄 */
@@ -1143,12 +1144,12 @@ function showSubActionsFromEdit(j, event) {
   font-size: 18px;
   color: var(--md-sys-color-primary, #635bff);
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--md-sys-color-primary-container, #eaddff);
 }
 
@@ -1168,7 +1169,7 @@ function showSubActionsFromEdit(j, event) {
 .nm-row__path {
   font-family: 'Google Sans Mono', monospace;
   font-size: 12px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
+  color: #94a3b8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1197,7 +1198,7 @@ function showSubActionsFromEdit(j, event) {
 
 /* ======== 二级菜单行 ======== */
 .nm-row--sub {
-  padding-left: 72px;
+  padding-left: 48px;
 }
 
 .nm-row--sub .nm-row__drag {
@@ -1216,23 +1217,23 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-tag--top {
-  background: var(--md-sys-color-primary-container, #eaddff);
-  color: var(--md-sys-color-on-primary-container, #21005d);
+  background: #ede9fe;
+  color: #6344f5;
 }
 
 .nm-tag--sub {
-  background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-on-secondary-container, #1d192b);
+  background: #ede9fe;
+  color: #6344f5;
 }
 
 .nm-tag--page {
   background: #ecfdf5;
-  color: #065f46;
+  color: #059669;
 }
 
 .nm-tag--list {
-  background: var(--md-sys-color-primary-container, #eaddff);
-  color: var(--md-sys-color-on-primary-container, #21005d);
+  background: #eef2ff;
+  color: #4338ca;
 }
 
 .nm-tag--custom {
@@ -1268,10 +1269,10 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  background: #f0eeff;
+  background: #eef2ff;
   border-radius: 8px;
   font-size: 13px;
-  color: var(--md-sys-color-on-primary-container, #21005d);
+  color: #4b5563;
 }
 
 .nm-tip .material-symbols-rounded {
@@ -1650,17 +1651,23 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-row--selected) {
-  background: var(--md-sys-color-primary-container, #4a4458) !important;
+  background: #3b3650 !important;
+}
+
+:global([data-theme="dark"] .nm-tag--top),
+:global([data-theme="dark"] .nm-tag--sub) {
+  background: #3b3650;
+  color: #c4b5fd;
 }
 
 :global([data-theme="dark"] .nm-tag--page) {
   background: #064e3b;
-  color: #a7f3d0;
+  color: #6ee7b7;
 }
 
 :global([data-theme="dark"] .nm-tag--list) {
-  background: var(--md-sys-color-primary-container, #4a4458);
-  color: var(--md-sys-color-on-primary-container, #eaddff);
+  background: #312e81;
+  color: #c7d2fe;
 }
 
 :global([data-theme="dark"] .nm-ctx-item:hover) {
@@ -1672,8 +1679,8 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-tip) {
-  background: #2a2440;
-  color: var(--md-sys-color-on-primary-container, #eaddff);
+  background: #312e81;
+  color: #c7d2fe;
 }
 
 :global([data-theme="dark"] .operation-notice) {
