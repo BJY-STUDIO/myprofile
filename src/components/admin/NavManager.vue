@@ -1035,8 +1035,8 @@ function showSubActionsFromEdit(j, event) {
   position: sticky;
   top: 0;
   z-index: 10;
-  width: calc(100% + 48px);
-  margin: -24px -24px 24px -24px;
+  width: calc(100% + 96px);
+  margin: -32px -48px 32px -48px;
   --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6750a4);
   --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #e6e0e9);
   transition: opacity 400ms ease-out;
@@ -1090,6 +1090,7 @@ function showSubActionsFromEdit(j, event) {
   display: flex;
   gap: 24px;
   align-items: flex-start;
+  max-width: 1320px;
 }
 
 /* ======== 左面板：菜单列表（独立卡片） ======== */
@@ -1222,10 +1223,10 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* 固定列宽保证上下对齐，name 1fr 吸收剩余 */
+/* name 2fr + path 2fr 均分弹性空间，贴近效果图比例 */
 .nm-row {
   display: grid;
-  grid-template-columns: 24px 40px 40px 1fr 80px 80px 140px 32px;
+  grid-template-columns: 24px 40px 40px 2fr 80px 2fr 140px 32px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -1238,7 +1239,7 @@ function showSubActionsFromEdit(j, event) {
 
 /* 一级菜单行：indent=0 */
 .nm-row--top {
-  grid-template-columns: 0px 40px 40px 1fr 80px 80px 140px 32px;
+  grid-template-columns: 0px 40px 40px 2fr 80px 2fr 140px 32px;
 }
 
 /* pageTag+toggle 共存容器 */
@@ -2127,6 +2128,11 @@ function showSubActionsFromEdit(j, event) {
     padding: 24px 32px;
   }
 
+  .loading-progress {
+    width: calc(100% + 64px);
+    margin: -24px -32px 24px -32px;
+  }
+
   .nm-edit-panel {
     flex: 0 0 320px;
   }
@@ -2138,8 +2144,14 @@ function showSubActionsFromEdit(j, event) {
     padding: 20px 24px;
   }
 
+  .loading-progress {
+    width: calc(100% + 48px);
+    margin: -20px -24px 20px -24px;
+  }
+
   .nm-body {
     flex-direction: column;
+    max-width: none;
   }
 
   .nm-list-panel {
@@ -2156,14 +2168,14 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row {
-    grid-template-columns: 16px 32px 32px 1fr 70px 70px 120px 28px;
+    grid-template-columns: 16px 32px 32px 2fr 70px 2fr 120px 28px;
     min-height: 44px;
     gap: 8px;
     padding: 6px 12px;
   }
 
   .nm-row--top {
-    grid-template-columns: 0px 32px 32px 1fr 70px 70px 120px 28px;
+    grid-template-columns: 0px 32px 32px 2fr 70px 2fr 120px 28px;
   }
 
   .nm-row__icon {
@@ -2181,6 +2193,11 @@ function showSubActionsFromEdit(j, event) {
 @media screen and (max-width: 768px) {
   .nav-manager {
     padding: 16px;
+  }
+
+  .loading-progress {
+    width: calc(100% + 32px);
+    margin: -16px -16px 16px -16px;
   }
 
   .nm-list-panel {

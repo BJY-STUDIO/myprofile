@@ -390,6 +390,7 @@ watch([authToken, () => route.query.tab], ([token, tab]) => {
 
 /* ===== 已登录内容区 ===== */
 .admin-content {
+  flex: 1;
   min-height: 100%;
 }
 
