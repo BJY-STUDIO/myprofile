@@ -53,6 +53,19 @@
         <div class="nm-list-panel">
           <!-- 区域标题 -->
           <div class="nm-section-header">
+            <div class="nm-section-header__top">
+              <div class="nm-breadcrumb">
+                <span>Settings</span>
+                <span class="material-symbols-rounded nm-breadcrumb__sep">chevron_right</span>
+                <span>Navigation</span>
+                <span class="material-symbols-rounded nm-breadcrumb__sep">chevron_right</span>
+                <span class="nm-breadcrumb__current">Nav Rail</span>
+              </div>
+              <span v-if="lastSavedText" class="nm-last-saved">
+                <span class="material-symbols-rounded">check_circle</span>
+                {{ lastSavedText }}
+              </span>
+            </div>
             <h2>Nav Rail Management</h2>
             <p>Manage the navigation structure displayed in the blog's nav rail.</p>
           </div>
@@ -77,6 +90,14 @@
               <span class="material-symbols-rounded" slot="icon">add</span>
               Add Top Level Menu
             </md-filled-button>
+            <md-outlined-button class="nm-action-btn nm-action-btn--sub" @click="onAddSubMenu">
+              <span class="material-symbols-rounded" slot="icon">add</span>
+              Add Sub Menu
+            </md-outlined-button>
+            <md-outlined-button class="nm-action-btn nm-action-btn--collapse" @click="collapseAll">
+              <span class="material-symbols-rounded" slot="icon">compress</span>
+              Collapse All
+            </md-outlined-button>
             <span class="nm-reorder-hint">
               <span class="material-symbols-rounded">help</span>
               <span>Drag to reorder</span>
@@ -373,6 +394,17 @@ const saving = ref(false)
 const operationMessage = ref('')
 const operationError = ref(false)
 const activeTab = ref('structure')
+const lastSavedAt = ref(null)
+const lastSavedText = computed(() => {
+  if (!lastSavedAt.value) return ''
+  const diff = Math.floor((Date.now() - lastSavedAt.value) / 60000)
+  if (diff < 1) return 'Last saved just now'
+  if (diff < 60) return `Last saved ${diff} min ago`
+  return `Last saved ${Math.floor(diff / 60)} hr ago`
+})
+
+// 定期刷新 last saved 文字
+setInterval(() => { /* trigger reactivity */ lastSavedAt.value = lastSavedAt.value }, 30000)
 
 // ===== 数据加载（带冷启动重试） =====
 function loadNavData() {
@@ -397,6 +429,7 @@ let noticeTimer = null
 function showNotice(msg, isError = false) {
   operationMessage.value = msg
   operationError.value = isError
+  if (!isError) lastSavedAt.value = Date.now()
   clearTimeout(noticeTimer)
   noticeTimer = setTimeout(() => { operationMessage.value = '' }, 4000)
 }
@@ -409,10 +442,6 @@ function toggleExpand(id) {
   if (s.has(id)) s.delete(id)
   else s.add(id)
   expandedItems.value = s
-}
-
-function collapseAll() {
-  // 当前子菜单始终显示，未来可添加折叠功能
 }
 
 // 默认展开所有有子菜单的项
@@ -811,6 +840,34 @@ function onAddNav() {
   })
 }
 
+// ===== Collapse All =====
+function collapseAll() {
+  // 将所有二级菜单的 persistent 设为 false
+  const token = props.token
+  if (!token) { showNotice('Not authenticated', true); return }
+  const updates = []
+  for (let i = 0; i < navItems.value.length; i++) {
+    const item = navItems.value[i]
+    if (item.children?.length) {
+      for (let j = 0; j < item.children.length; j++) {
+        const sub = item.children[j]
+        if (sub.persistent !== false && sub._documentId) {
+          optimisticUpdateSub(i, j, { ...sub, persistent: false })
+          updates.push(updateNavItemApi(token, sub._documentId, { persistent: false }))
+        }
+      }
+    }
+  }
+  if (updates.length === 0) {
+    showNotice('All sub-menus already collapsed')
+    return
+  }
+  Promise.all(updates)
+    .then(() => reloadNavData())
+    .then(() => showNotice('All sub-menus collapsed'))
+    .catch(() => showNotice('Collapse failed', true))
+}
+
 // ===== 添加二级菜单 =====
 function onAddSubMenu() {
   // 如果有选中的一级菜单，添加到其下；否则提示先选择
@@ -1021,11 +1078,50 @@ function showSubActionsFromEdit(j, event) {
   margin-bottom: 16px;
 }
 
+.nm-section-header__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nm-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.nm-breadcrumb__sep {
+  font-size: 16px;
+  color: #d1d5db;
+}
+
+.nm-breadcrumb__current {
+  color: #374151;
+  font-weight: 500;
+}
+
+.nm-last-saved {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.nm-last-saved .material-symbols-rounded {
+  font-size: 14px;
+  color: #10b981;
+}
+
 .nm-section-header h2 {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 24px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface, #1c1b1f);
+  color: #111827;
   margin: 0 0 4px;
 }
 
@@ -1115,7 +1211,7 @@ function showSubActionsFromEdit(j, event) {
 /* ======== 菜单行（一级 + 二级共用基础，CSS Grid 列式对齐） ======== */
 .nm-row {
   display: grid;
-  grid-template-columns: 20px 28px minmax(60px, 1fr) auto auto auto 36px 32px;
+  grid-template-columns: 40px 40px minmax(60px, 1fr) 80px minmax(40px, auto) 110px 48px 32px;
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
@@ -1123,7 +1219,7 @@ function showSubActionsFromEdit(j, event) {
   cursor: pointer;
   transition: background 120ms;
   position: relative;
-  min-height: 44px;
+  min-height: 56px;
 }
 
 .nm-row:hover {
@@ -1137,7 +1233,7 @@ function showSubActionsFromEdit(j, event) {
 /* 拖拽手柄 */
 .nm-row__drag {
   font-size: 20px;
-  color: var(--md-sys-color-outline, #79747e);
+  color: #9ca3af;
   cursor: grab;
   justify-self: center;
 }
@@ -1151,14 +1247,14 @@ function showSubActionsFromEdit(j, event) {
 
 /* 菜单图标 */
 .nm-row__icon {
-  font-size: 16px;
+  font-size: 18px;
   color: var(--md-sys-color-primary, #635bff);
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--md-sys-color-primary-container, #eaddff);
 }
 
@@ -1212,32 +1308,32 @@ function showSubActionsFromEdit(j, event) {
 
 /* 二级菜单图标缩进（仅图标和名称列缩进，其余列对齐） */
 .nm-row__icon-cell--sub {
-  padding-left: 20px;
+  padding-left: 12px;
 }
 
 /* 二级菜单名称缩进 */
 .nm-row__name--sub {
-  padding-left: 4px;
+  padding-left: 0;
 }
 
 /* ======== 标签 ======== */
 .nm-tag {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   padding: 2px 8px;
-  border-radius: 20px;
+  border-radius: 4px;
   white-space: nowrap;
   flex-shrink: 0;
   letter-spacing: 0.02em;
 }
 
 .nm-tag--top {
-  background: #ede9ff;
+  background: #eef2ff;
   color: #6e56cf;
 }
 
 .nm-tag--sub {
-  background: #ede9ff;
+  background: #eef2ff;
   color: #6e56cf;
 }
 
@@ -1302,9 +1398,9 @@ function showSubActionsFromEdit(j, event) {
   min-width: 320px;
   max-width: 400px;
   background: var(--md-sys-color-surface, #fffbfe);
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-  padding: 20px;
+  padding: 24px;
   position: sticky;
   top: 24px;
 }
@@ -1314,7 +1410,7 @@ function showSubActionsFromEdit(j, event) {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 400px;
+  min-height: 600px;
 }
 
 .nm-empty-state {
