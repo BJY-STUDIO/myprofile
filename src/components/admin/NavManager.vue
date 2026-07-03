@@ -195,19 +195,22 @@
           <!-- 编辑表单 -->
           <form class="nm-edit-form" @submit.prevent>
             <!-- Menu Name -->
-            <md-outlined-text-field
-              label="Menu Name *"
-              :value="editForm.label"
-              @input="editForm.label = $event.target.value"
-              class="nm-field"
-            ></md-outlined-text-field>
+            <div class="nm-field-group">
+              <label class="nm-field-label">Menu Name *</label>
+              <input
+                type="text"
+                class="nm-input"
+                :value="editForm.label"
+                @input="editForm.label = $event.target.value"
+              />
+            </div>
 
             <!-- Icon -->
             <div class="nm-icon-field">
               <label class="nm-field-label">Icon</label>
               <div class="nm-icon-field__row">
                 <span class="material-symbols-rounded nm-icon-preview">{{ editForm.icon }}</span>
-                <md-outlined-button @click="toggleIconPicker" type="button">
+                <md-outlined-button @click="toggleIconPicker" type="button" class="nm-icon-btn">
                   <span class="material-symbols-rounded" slot="icon">image</span>
                   Change Icon
                 </md-outlined-button>
@@ -222,12 +225,13 @@
 
             <!-- Relative Path -->
             <div class="nm-field-group">
-              <md-outlined-text-field
-                label="Relative Path *"
+              <label class="nm-field-label">Relative Path *</label>
+              <input
+                type="text"
+                class="nm-input"
                 :value="editForm.route"
                 @input="editForm.route = $event.target.value"
-                class="nm-field"
-              ></md-outlined-text-field>
+              />
               <span class="nm-field-hint">The relative path on your blog</span>
             </div>
 
@@ -250,13 +254,13 @@
 
             <!-- Order -->
             <div class="nm-field-group">
-              <md-outlined-text-field
-                label="Order"
+              <label class="nm-field-label">Order</label>
+              <input
                 type="number"
+                class="nm-input nm-input--small"
                 :value="editForm.sortOrder"
                 @input="editForm.sortOrder = parseInt($event.target.value) || 0"
-                class="nm-field nm-field--small"
-              ></md-outlined-text-field>
+              />
               <span class="nm-field-hint">Lower numbers appear higher</span>
             </div>
 
@@ -371,7 +375,6 @@ import '@material/web/button/text-button'
 import '@material/web/button/outlined-button'
 import '@material/web/iconbutton/icon-button'
 import '@material/web/dialog/dialog'
-import '@material/web/textfield/outlined-text-field'
 import '@material/web/switch/switch'
 import '@material/web/progress/linear-progress'
 
@@ -1214,10 +1217,11 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* 菜单行（8列Grid：drag, indent, icon, name, typeTag, path, pageCell, more） */
+/* 默认（子级行）：indent=24px, name=80px（收窄24px补偿indent），typeTag=80px 固定 */
+/* 固定列之和：40+24+40+80+80 = 264，与顶层一致，确保 path(1fr) 起点对齐 */
 .nm-row {
   display: grid;
-  grid-template-columns: 40px 24px 40px 104px max-content 1fr 150px 32px;
+  grid-template-columns: 40px 24px 40px 80px 80px 1fr 150px 32px;
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
@@ -1228,9 +1232,10 @@ function showSubActionsFromEdit(j, event) {
   min-height: 56px;
 }
 
-/* 一级菜单行：indent=0，其余列宽与默认相同以确保行列对齐 */
+/* 一级菜单行：indent=0, name=104px（比子级多24px,补偿无indent）, typeTag=80px 固定 */
+/* 固定列之和：40+0+40+104+80 = 264，与子级一致 */
 .nm-row--top {
-  grid-template-columns: 40px 0px 40px 104px max-content 1fr 150px 32px;
+  grid-template-columns: 40px 0px 40px 104px 80px 1fr 150px 32px;
 }
 
 /* pageTag+toggle 共存容器：flex-start 保证 pageTag 左对齐，上下行对齐 */
@@ -1314,16 +1319,16 @@ function showSubActionsFromEdit(j, event) {
   justify-self: center;
 }
 
-/* 开关 */
+/* 开关：效果图规格 40×20px, 圆角10px, off=#E4E7EC, on=#635BFF */
 .nm-row__toggle {
   justify-self: center;
   --md-switch-track-height: 20px;
-  --md-switch-track-width: 36px;
+  --md-switch-track-width: 40px;
   --md-switch-track-shape: 10px;
   --md-switch-handle-width: 16px;
   --md-switch-handle-height: 16px;
-  --md-switch-track-on-color: #554aff;
-  --md-switch-track-off-color: #e5e7eb;
+  --md-switch-track-on-color: #635BFF;
+  --md-switch-track-off-color: #E4E7EC;
   --md-switch-handle-on-color: #ffffff;
   --md-switch-handle-off-color: #ffffff;
 }
@@ -1566,25 +1571,43 @@ function showSubActionsFromEdit(j, event) {
   gap: 20px;
 }
 
-.nm-field {
+/* 原生输入框：效果图规格 36px高、6px圆角、#e5e7eb边框 */
+.nm-input {
   width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-family: var(--md-sys-typescale-body-large-font-family);
+  color: #101828;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 120ms;
+  box-sizing: border-box;
 }
 
-.nm-field--small {
+.nm-input:focus {
+  border-color: #635BFF;
+  border-width: 2px;
+  padding: 0 11px;
+}
+
+.nm-input--small {
   max-width: 120px;
 }
 
 .nm-field-label {
   font-size: 12px;
   font-weight: 500;
-  color: #111827;
+  color: #101828;
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .nm-field-hint {
   font-size: 12px;
-  color: #6b7280;
+  color: #98A2B3;
   margin-top: 4px;
   display: block;
 }
@@ -1597,24 +1620,25 @@ function showSubActionsFromEdit(j, event) {
 /* ======== 自定义 Select ======== */
 .nm-select {
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
+  height: 36px;
+  padding: 0 32px 0 12px;
   font-size: 14px;
   font-family: var(--md-sys-typescale-body-large-font-family);
-  color: #111827;
-  background: #ffffff;
+  color: #101828;
+  background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5L6 7.5L9 4.5' stroke='%23667085' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
   appearance: none;
   cursor: pointer;
   transition: border-color 120ms;
   outline: none;
+  box-sizing: border-box;
 }
 
 .nm-select:focus {
-  border-color: var(--md-sys-color-primary, #635bff);
+  border-color: #635BFF;
   border-width: 2px;
-  padding: 0 15px;
+  padding-left: 11px;
 }
 
 /* ======== 图标字段 ======== */
@@ -1639,6 +1663,13 @@ function showSubActionsFromEdit(j, event) {
   justify-content: center;
   border-radius: 8px;
   background: #fee2e2;
+}
+
+/* Change Icon 按钮：效果图 32px 高 */
+.nm-icon-btn {
+  --md-outlined-button-height: 32px;
+  --md-outlined-button-container-shape: 6px;
+  --md-outlined-button-outline-color: #e5e7eb;
 }
 
 .nm-icon-picker {
@@ -1936,6 +1967,16 @@ function showSubActionsFromEdit(j, event) {
   color: #e5e7eb;
 }
 
+:global([data-theme="dark"] .nm-input) {
+  background: #1c1b1f;
+  border-color: #374151;
+  color: #e5e7eb;
+}
+
+:global([data-theme="dark"] .nm-input:focus) {
+  border-color: #8b7ff5;
+}
+
 :global([data-theme="dark"] .nm-edit-subs) {
   border-top-color: #374151;
 }
@@ -1971,14 +2012,14 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row {
-    grid-template-columns: 32px 16px 32px minmax(40px, 1fr) max-content minmax(30px, 1fr) 130px 28px;
+    grid-template-columns: 32px 16px 32px 60px 70px minmax(30px, 1fr) 120px 28px;
     min-height: 48px;
     gap: 8px;
     padding: 6px 12px;
   }
 
   .nm-row--top {
-    grid-template-columns: 32px 0px 32px minmax(40px, 1fr) max-content minmax(30px, 1fr) 130px 28px;
+    grid-template-columns: 32px 0px 32px 84px 70px minmax(30px, 1fr) 120px 28px;
   }
 
   .nm-row__icon {
