@@ -114,12 +114,14 @@
                 @click="selectTop(i)"
               >
                 <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
+                <span class="nm-row__indent"></span>
                 <span class="nm-row__icon-cell"><span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span></span>
                 <span class="nm-row__name">{{ item.label }}</span>
                 <span class="nm-tag nm-tag--top">Top Level</span>
                 <span class="nm-row__path">{{ item.route }}</span>
-                <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
-                <span class="nm-row__toggle-cell"></span>
+                <span class="nm-row__page-cell">
+                  <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
+                </span>
                 <md-icon-button class="nm-row__more" @click.stop="showNavActions(i, $event)">
                   <span class="material-symbols-rounded">more_vert</span>
                 </md-icon-button>
@@ -134,17 +136,20 @@
                   @click="selectSub(i, j)"
                 >
                   <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
+                  <span class="nm-row__indent"></span>
                   <span class="nm-row__icon-cell nm-row__icon-cell--sub"><span class="material-symbols-rounded nm-row__icon">{{ sub.icon || 'article' }}</span></span>
                   <span class="nm-row__name nm-row__name--sub">{{ sub.label }}</span>
                   <span class="nm-tag nm-tag--sub">Sub Menu</span>
                   <span class="nm-row__path">{{ sub.route }}</span>
-                  <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
-                  <md-switch
-                    :selected="sub.persistent !== false"
-                    @click.stop="toggleSubPersistent(i, j)"
-                    touch-target="none"
-                    class="nm-row__toggle"
-                  />
+                  <span class="nm-row__page-cell">
+                    <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
+                    <md-switch
+                      :selected="sub.persistent !== false"
+                      @click.stop="toggleSubPersistent(i, j)"
+                      touch-target="none"
+                      class="nm-row__toggle"
+                    />
+                  </span>
                   <md-icon-button class="nm-row__more" @click.stop="showSubActions(i, j, $event)">
                     <span class="material-symbols-rounded">more_vert</span>
                   </md-icon-button>
@@ -1206,20 +1211,13 @@ function showSubActionsFromEdit(j, event) {
 .nm-menu-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-/* ======== 菜单行（一级 + 二级共用基础，CSS Grid 列式对齐） ======== */
-.nm-menu-list {
-  display: flex;
-  flex-direction: column;
   gap: 8px;
 }
 
-/* 菜单行（一级 + 二级共用基础，CSS Grid 列式对齐） */
+/* 菜单行（8列Grid：drag, indent, icon, name, typeTag, path, pageCell, more） */
 .nm-row {
   display: grid;
-  grid-template-columns: 40px 40px 120px 80px minmax(40px, auto) 120px 48px 32px;
+  grid-template-columns: 40px 24px 40px 104px max-content 1fr 150px 32px;
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
@@ -1228,6 +1226,28 @@ function showSubActionsFromEdit(j, event) {
   transition: background 120ms;
   position: relative;
   min-height: 56px;
+}
+
+/* 一级菜单行：indent=0，其余列宽与默认相同以确保行列对齐 */
+.nm-row--top {
+  grid-template-columns: 40px 0px 40px 104px max-content 1fr 150px 32px;
+}
+
+/* pageTag+toggle 共存容器：flex-start 保证 pageTag 左对齐，上下行对齐 */
+.nm-row__page-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 一级菜单行indent不显示 */
+.nm-row--top .nm-row__indent {
+  visibility: hidden;
+}
+
+/* 二级菜单行拖拽手柄半透明 */
+.nm-row--sub .nm-row__drag {
+  opacity: 0.5;
 }
 
 .nm-row:hover {
@@ -1288,11 +1308,6 @@ function showSubActionsFromEdit(j, event) {
   text-overflow: ellipsis;
 }
 
-/* 开关占位（一级菜单行无开关，用空单元格占位） */
-.nm-row__toggle-cell {
-  justify-self: center;
-}
-
 /* 操作按钮 */
 .nm-row__more {
   --md-icon-button-icon-size: 20px;
@@ -1318,32 +1333,32 @@ function showSubActionsFromEdit(j, event) {
   opacity: 0.5;
 }
 
-/* 二级菜单图标缩进（仅图标和名称列缩进，其余列对齐） */
+/* 二级菜单图标容器 */
 .nm-row__icon-cell--sub {
-  /* 不使用padding避免压缩图标，改用justify-content: end靠右对齐模拟缩进 */
-  justify-content: flex-end;
-  padding-right: 4px;
 }
 
-/* 二级菜单名称缩进 */
+/* 二级菜单名称 */
 .nm-row__name--sub {
-  padding-left: 0;
 }
 
 /* ======== 标签 ======== */
-/* 类型标签（Top Level / Sub Menu）: 4px小圆角矩形 */
+/* 类型标签（Top Level / Sub Menu）: 药丸形 */
 .nm-tag--top,
 .nm-tag--sub {
   font-size: 11px;
   font-weight: 500;
-  padding: 2px 8px;
-  border-radius: 4px;
+  padding: 2px 10px;
+  border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
   background: #f4f3ff;
   color: #5925dc;
-  height: 18px;
-  line-height: 14px;
+  height: 20px;
+  line-height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
 }
 
 /* 页面标签：pill全圆角药丸 */
@@ -1351,39 +1366,51 @@ function showSubActionsFromEdit(j, event) {
   font-size: 11px;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 9px;
+  border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
   background: #ecfdf3;
   color: #027a48;
-  height: 18px;
-  line-height: 14px;
+  height: 20px;
+  line-height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
 }
 
 .nm-tag--list {
   font-size: 11px;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 9px;
+  border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
   background: #f4f3ff;
   color: #5925dc;
-  height: 18px;
-  line-height: 14px;
+  height: 20px;
+  line-height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
 }
 
 .nm-tag--custom {
   font-size: 11px;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 9px;
+  border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
   background: #f3f4f6;
   color: #374151;
-  height: 18px;
-  line-height: 14px;
+  height: 20px;
+  line-height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
 }
 
 /* ======== 空状态 ======== */
@@ -1428,14 +1455,14 @@ function showSubActionsFromEdit(j, event) {
 
 /* ======== 右面板：编辑侧栏 ======== */
 .nm-edit-panel {
-  flex: 0 0 352px;
+  flex: 0 0 360px;
   min-width: 320px;
   max-width: 400px;
   background: #ffffff;
   border: 1px solid #f0f0f5;
-  border-radius: 8px;
+  border-radius: 12px;
   box-shadow: 0 4px 24px rgba(0,0,0,0.06);
-  padding: 24px;
+  padding: 20px;
   position: sticky;
   top: 24px;
 }
@@ -1447,6 +1474,8 @@ function showSubActionsFromEdit(j, event) {
   justify-content: center;
   position: static;
   align-self: stretch;
+  padding: 48px 24px;
+  flex: 0 0 auto;
 }
 
 .nm-empty-state {
@@ -1942,10 +1971,14 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row {
-    grid-template-columns: 32px 32px minmax(40px, 1fr) 70px minmax(30px, auto) auto 40px 28px;
+    grid-template-columns: 32px 16px 32px minmax(40px, 1fr) max-content minmax(30px, 1fr) 130px 28px;
     min-height: 48px;
-    gap: 6px;
+    gap: 8px;
     padding: 6px 12px;
+  }
+
+  .nm-row--top {
+    grid-template-columns: 32px 0px 32px minmax(40px, 1fr) max-content minmax(30px, 1fr) 130px 28px;
   }
 
   .nm-row__icon {
@@ -1966,15 +1999,18 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row {
-    grid-template-columns: 28px 28px minmax(30px, 1fr) auto auto;
+    grid-template-columns: 28px 16px 28px 1fr auto auto;
     min-height: 40px;
     gap: 4px;
     padding: 4px 8px;
   }
 
-  /* 隐藏路径和toggle列 */
+  .nm-row--top {
+    grid-template-columns: 28px 0px 28px 1fr auto auto;
+  }
+
+  /* 隐藏路径、type tag、toggle列 */
   .nm-row__path,
-  .nm-row__toggle-cell,
   .nm-row__toggle,
   .nm-tag--top,
   .nm-tag--sub {
