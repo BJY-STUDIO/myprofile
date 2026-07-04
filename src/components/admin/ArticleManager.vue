@@ -366,25 +366,6 @@
                 </div>
               </div>
 
-              <!-- SEO -->
-              <div class="ed-settings__section ed-settings__section--collapsible" @click="seoExpanded = !seoExpanded">
-                <h4 class="ed-settings__section-title">
-                  SEO
-                  <span class="material-symbols-rounded ed-settings__section-arrow" :class="{ 'ed-settings__section-arrow--open': seoExpanded }">expand_more</span>
-                </h4>
-              </div>
-              <div v-if="seoExpanded" class="ed-settings__section">
-                <label class="ed-settings__alt-label">Meta title</label>
-                <input class="ed-settings__alt-input" v-model="form.seoTitle" placeholder="Enter meta title for SEO" />
-                <label class="ed-settings__alt-label" style="margin-top:8px">Meta description</label>
-                <textarea class="ed-settings__alt-input ed-settings__textarea-field" v-model="form.seoDescription" rows="2" placeholder="Enter meta description for SEO (recommended 150-160 characters)"></textarea>
-                <label class="ed-settings__alt-label" style="margin-top:8px">Keywords</label>
-                <input class="ed-settings__alt-input" v-model="form.seoKeywords" placeholder="keyword1, keyword2" />
-                <p class="ed-settings__helper" style="margin-top:4px">
-                  {{ form.seoDescription ? form.seoDescription.length : 0 }}/160 characters recommended
-                </p>
-              </div>
-
               <!-- More Options -->
               <div class="ed-settings__section ed-settings__section--collapsible" @click="moreExpanded = !moreExpanded">
                 <h4 class="ed-settings__section-title">
@@ -392,12 +373,12 @@
                   <span class="material-symbols-rounded ed-settings__section-arrow" :class="{ 'ed-settings__section-arrow--open': moreExpanded }">expand_more</span>
                 </h4>
               </div>
-              <div v-if="moreExpanded" class="ed-settings__section">
-                <label class="ed-settings__alt-label">Slug (URL identifier)</label>
-                <input class="ed-settings__alt-input" v-model="form.slug" placeholder="auto-generated from title" />
-                <p class="ed-settings__helper">Leave empty to auto-generate from title</p>
-                <label class="ed-settings__alt-label" style="margin-top:8px">Sort order</label>
-                <input class="ed-settings__alt-input" type="number" v-model.number="form.sortOrder" placeholder="0" />
+              <div class="ed-settings__collapsible-body" :class="{ 'ed-settings__collapsible-body--open': moreExpanded }">
+                <div class="ed-settings__section">
+                  <label class="ed-settings__alt-label">Slug (URL identifier)</label>
+                  <input class="ed-settings__alt-input" v-model="form.slug" placeholder="auto-generated from title" />
+                  <p class="ed-settings__helper">Leave empty to auto-generate from title</p>
+                </div>
               </div>
 
               <!-- Delete -->
@@ -780,7 +761,6 @@ const textareaRef = ref(null)
 const settingsTab = ref('document')
 const statusDropdownEditorOpen = ref(false)
 const categoryEditorOpen = ref(false)
-const seoExpanded = ref(false)
 const moreExpanded = ref(false)
 const featuredImageExpanded = ref(false)
 const showTagInput = ref(false)
@@ -915,9 +895,6 @@ const form = ref({
   isPublished: false,
   featuredImage: '',
   featuredImageAlt: '',
-  seoTitle: '',
-  seoDescription: '',
-  seoKeywords: '',
 })
 
 // ===== Markdown 渲染 =====
@@ -1219,9 +1196,6 @@ function onCreate() {
     isPublished: false,
     featuredImage: '',
     featuredImageAlt: '',
-    seoTitle: '',
-    seoDescription: '',
-    seoKeywords: '',
   }
   markdownTab.value = 'edit'
   lastSavedAt.value = ''
@@ -1245,9 +1219,6 @@ function onEdit(i) {
     isPublished: isArticlePublished(art),
     featuredImage: art.featuredImage || '',
     featuredImageAlt: art.featuredImageAlt || '',
-    seoTitle: art.seoTitle || '',
-    seoDescription: art.seoDescription || '',
-    seoKeywords: art.seoKeywords || '',
   }
   markdownTab.value = 'edit'
   lastSavedAt.value = ''
@@ -3434,6 +3405,17 @@ function getReadTime(content) {
 
 .ed-settings__section--collapsible:hover .ed-settings__section-title {
   color: #6366F1;
+}
+
+/* Collapsible body — smooth expand/collapse animation */
+.ed-settings__collapsible-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.25s ease;
+}
+
+.ed-settings__collapsible-body--open {
+  max-height: 200px;
 }
 
 .ed-settings__section--danger {
