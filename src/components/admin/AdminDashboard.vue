@@ -56,7 +56,7 @@
           <div class="continue-card">
             <div class="continue-card__thumb">
               <span class="material-symbols-rounded continue-card__thumb-icon">
-                {{ continueArticle.publishedAt ? 'article' : 'edit_note' }}
+                {{ continueArticle.status === 'published' ? 'article' : 'edit_note' }}
               </span>
             </div>
             <div class="continue-card__body">
@@ -94,7 +94,7 @@
             >
               <!-- 封面图占位 -->
               <div class="recent-item__thumb" :class="getArticleThumbClass(art)">
-                <span class="material-symbols-rounded">{{ art.publishedAt ? 'article' : 'edit_note' }}</span>
+                <span class="material-symbols-rounded">{{ art.status === 'published' ? 'article' : 'edit_note' }}</span>
               </div>
               <!-- 标题+描述 -->
               <div class="recent-item__body">
@@ -104,12 +104,12 @@
               <!-- 状态 -->
               <span
                 class="recent-item__status"
-                :class="art.publishedAt ? 'recent-item__status--published' : 'recent-item__status--draft'"
+                :class="art.status === 'published' ? 'recent-item__status--published' : 'recent-item__status--draft'"
               >
-                {{ art.publishedAt ? 'Published' : 'Draft' }}
+                {{ art.status === 'published' ? 'Published' : 'Draft' }}
               </span>
               <!-- 日期 -->
-              <span class="recent-item__date">{{ formatDate(art.publishedAt || art.createdAt) }}</span>
+              <span class="recent-item__date">{{ formatDate(art.date || art.createdAt) }}</span>
               <!-- 分类标签 -->
               <div class="recent-item__tags" v-if="art.tags && art.tags.length">
                 <AdminTag
@@ -220,7 +220,7 @@ const continueArticle = computed(() => {
   const sorted = [...articles.value]
     .sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt))
   // 优先草稿
-  const draft = sorted.find(a => !a.publishedAt)
+  const draft = sorted.find(a => a.status !== 'published')
   if (draft) return draft
   // 无草稿则取最近编辑的文章
   return sorted[0] || null
@@ -308,7 +308,7 @@ function formatRelativeTime(isoStr) {
 }
 
 function getArticleThumbClass(art) {
-  if (art.publishedAt) return 'recent-item__thumb--purple'
+  if (art.status === 'published') return 'recent-item__thumb--purple'
   return 'recent-item__thumb--orange'
 }
 

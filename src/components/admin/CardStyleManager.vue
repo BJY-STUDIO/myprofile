@@ -685,7 +685,7 @@
                       <button
                         type="button"
                         class="csm-toggle"
-                        :class="{ 'csm-toggle--on': !!art.publishedAt }"
+                        :class="{ 'csm-toggle--on': art.status === 'published' }"
                         @click.stop="toggleArticleStatus(art)"
                       ><span class="csm-toggle__handle"></span></button>
                     </td>
@@ -1249,15 +1249,15 @@ async function updateArticleOrder(art, val) {
 }
 
 async function toggleArticleStatus(art) {
-  const isPublished = !!art.publishedAt
+  const isPublished = art.status === 'published'
   try {
     if (isPublished) {
       await cmUnpublish(props.token, ART_UID, art.documentId)
-      art.publishedAt = null
+      art.status = 'draft'
       showNotice('Article unpublished')
     } else {
       await cmPublish(props.token, ART_UID, art.documentId)
-      art.publishedAt = new Date().toISOString()
+      art.status = 'published'
       showNotice('Article published')
     }
   } catch (e) {

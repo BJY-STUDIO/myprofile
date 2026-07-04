@@ -43,11 +43,23 @@
                 <span class="material-symbols-rounded">save</span>
                 {{ saving ? 'Saving...' : 'Save' }}
               </button>
-              <button class="ed-btn ed-btn--filled" @click="onSavePublish" :disabled="saving">
-                <span class="material-symbols-rounded">upload</span>
-                {{ saving ? 'Publishing...' : 'Publish' }}
-                <span class="material-symbols-rounded ed-btn__chevron">expand_more</span>
-              </button>
+              <div class="ed-topbar__publish-wrap">
+                <button class="ed-btn ed-btn--filled" @click="publishMenuOpen = !publishMenuOpen" :disabled="saving">
+                  <span class="material-symbols-rounded">upload</span>
+                  {{ saving ? 'Publishing...' : 'Publish' }}
+                  <span class="material-symbols-rounded ed-btn__chevron" :class="{ 'ed-btn__chevron--open': publishMenuOpen }">expand_more</span>
+                </button>
+                <div class="ed-topbar__publish-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': publishMenuOpen }">
+                  <button class="ed-topbar__publish-option ed-topbar__publish-option--primary" @click="publishMenuOpen = false; onSavePublish()">
+                    <span class="material-symbols-rounded">upload</span>
+                    Publish
+                  </button>
+                  <button class="ed-topbar__publish-option" @click="publishMenuOpen = false; onSaveDraft()">
+                    <span class="material-symbols-rounded">save</span>
+                    Save as Draft
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
           <!-- Row 2: Breadcrumb + Save status -->
@@ -106,7 +118,7 @@
             <!-- 格式化工具栏 -->
             <div class="ed-toolbar">
               <div class="ed-toolbar__left">
-                <div class="ed-toolbar__heading-wrap" @mouseenter="headingMenuOpen = true" @mouseleave="headingMenuOpen = false">
+                <div class="ed-toolbar__heading-wrap">
                   <button class="ed-toolbar__btn ed-toolbar__heading-btn" @click="headingMenuOpen = !headingMenuOpen">
                     {{ headingLabel }} <span class="material-symbols-rounded">expand_more</span>
                   </button>
@@ -237,20 +249,22 @@
             <!-- Document Tab Content -->
             <div v-if="settingsTab === 'document'" class="ed-settings__content">
               <!-- Status -->
-              <div class="ed-settings__section ed-settings__dropdown-wrap" @mouseenter="statusDropdownEditorOpen = true" @mouseleave="statusDropdownEditorOpen = false">
+              <div class="ed-settings__section ed-settings__status-section">
                 <h4 class="ed-settings__section-title">Status</h4>
-                <button class="ed-settings__dropdown" @click="statusDropdownEditorOpen = !statusDropdownEditorOpen">
-                  <span class="ed-settings__status-dot" :class="form.isPublished ? 'ed-settings__status-dot--published' : 'ed-settings__status-dot--draft'"></span>
-                  {{ form.isPublished ? 'Published' : 'Draft' }}
-                  <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
-                </button>
-                <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': statusDropdownEditorOpen }">
-                  <button @click="form.isPublished = false; statusDropdownEditorOpen = false">
-                    <span class="ed-settings__status-dot ed-settings__status-dot--draft"></span> Draft
+                <div class="ed-settings__dropdown-wrap">
+                  <button class="ed-settings__dropdown" @click="statusDropdownEditorOpen = !statusDropdownEditorOpen">
+                    <span class="ed-settings__status-dot" :class="form.isPublished ? 'ed-settings__status-dot--published' : 'ed-settings__status-dot--draft'"></span>
+                    {{ form.isPublished ? 'Published' : 'Draft' }}
+                    <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
                   </button>
-                  <button @click="form.isPublished = true; statusDropdownEditorOpen = false">
-                    <span class="ed-settings__status-dot ed-settings__status-dot--published"></span> Published
-                  </button>
+                  <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': statusDropdownEditorOpen }">
+                    <button @click="form.isPublished = false; statusDropdownEditorOpen = false">
+                      <span class="ed-settings__status-dot ed-settings__status-dot--draft"></span> Draft
+                    </button>
+                    <button @click="form.isPublished = true; statusDropdownEditorOpen = false">
+                      <span class="ed-settings__status-dot ed-settings__status-dot--published"></span> Published
+                    </button>
+                  </div>
                 </div>
                 <p class="ed-settings__helper">
                   {{ form.isPublished ? 'This article is published and visible to readers.' : 'This article is in draft mode and not visible to readers.' }}
@@ -258,21 +272,36 @@
               </div>
 
               <!-- Category -->
-              <div class="ed-settings__section ed-settings__category-dropdown" @mouseenter="categoryEditorOpen = true" @mouseleave="categoryEditorOpen = false">
+              <div class="ed-settings__section ed-settings__category-section">
                 <h4 class="ed-settings__section-title">Category</h4>
-                <button class="ed-settings__dropdown" @click="categoryEditorOpen = !categoryEditorOpen">
-                  <span class="material-symbols-rounded">folder</span>
-                  {{ form.tagsDisplay ? formTags[0] : 'Select category' }}
-                  <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
-                </button>
-                <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': categoryEditorOpen }">
-                  <button v-for="cat in editorCategoryOptions" :key="cat" @click="setCategory(cat); categoryEditorOpen = false">
-                    <span class="material-symbols-rounded">folder</span> {{ cat }}
+                <div class="ed-settings__dropdown-wrap">
+                  <button class="ed-settings__dropdown" @click="categoryEditorOpen = !categoryEditorOpen">
+                    <span class="material-symbols-rounded">folder</span>
+                    {{ form.tagsDisplay ? formTags[0] : 'Select category' }}
+                    <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
                   </button>
-                  <button v-if="!editorCategoryOptions.length" disabled class="ed-settings__dropdown-empty">
-                    No categories available
+                  <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': categoryEditorOpen }">
+                    <button v-for="cat in editorCategoryOptions" :key="cat" @click="setCategory(cat); categoryEditorOpen = false">
+                      <span class="material-symbols-rounded">folder</span> {{ cat }}
+                    </button>
+                    <button v-if="!editorCategoryOptions.length" disabled class="ed-settings__dropdown-empty">
+                      No categories available
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Date -->
+              <div class="ed-settings__section">
+                <h4 class="ed-settings__section-title">Date</h4>
+                <div class="ed-settings__date-input-wrap">
+                  <span class="material-symbols-rounded ed-settings__date-icon">calendar_today</span>
+                  <input class="ed-settings__date-input" type="date" v-model="form.date" />
+                  <button v-if="form.date" class="ed-settings__date-clear" @click="form.date = ''" aria-label="Clear date">
+                    <span class="material-symbols-rounded">close</span>
                   </button>
                 </div>
+                <p class="ed-settings__helper">{{ form.date ? 'Custom publish date' : 'Auto-set from publish time' }}</p>
               </div>
 
               <!-- Tags -->
@@ -367,8 +396,6 @@
                 <label class="ed-settings__alt-label">Slug (URL identifier)</label>
                 <input class="ed-settings__alt-input" v-model="form.slug" placeholder="auto-generated from title" />
                 <p class="ed-settings__helper">Leave empty to auto-generate from title</p>
-                <label class="ed-settings__alt-label" style="margin-top:8px">Custom date</label>
-                <input class="ed-settings__alt-input" type="date" v-model="form.date" />
                 <label class="ed-settings__alt-label" style="margin-top:8px">Sort order</label>
                 <input class="ed-settings__alt-input" type="number" v-model.number="form.sortOrder" placeholder="0" />
               </div>
@@ -528,8 +555,8 @@
                   <span class="am-checkbox__box"></span>
                 </label>
                 <div class="am-article-row__col-article">
-                  <div class="am-article-row__thumb" :class="art.publishedAt ? 'am-article-row__thumb--published' : 'am-article-row__thumb--draft'">
-                    <span class="material-symbols-rounded">{{ art.publishedAt ? 'article' : 'edit_note' }}</span>
+                  <div class="am-article-row__thumb" :class="isArticlePublished(art) ? 'am-article-row__thumb--published' : 'am-article-row__thumb--draft'">
+                    <span class="material-symbols-rounded">{{ isArticlePublished(art) ? 'article' : 'edit_note' }}</span>
                   </div>
                   <div class="am-article-row__info">
                     <span class="am-article-row__title">{{ art.title || '(无标题)' }}</span>
@@ -537,11 +564,11 @@
                   </div>
                 </div>
                 <span class="am-article-row__col-status">
-                  <span class="am-status-tag" :class="art.publishedAt ? 'am-status-tag--published' : 'am-status-tag--draft'">
-                    {{ art.publishedAt ? 'Published' : 'Draft' }}
+                  <span class="am-status-tag" :class="isArticlePublished(art) ? 'am-status-tag--published' : 'am-status-tag--draft'">
+                    {{ isArticlePublished(art) ? 'Published' : 'Draft' }}
                   </span>
                 </span>
-                <span class="am-article-row__col-date">{{ formatDate(art.publishedAt || art.createdAt) }}</span>
+                <span class="am-article-row__col-date">{{ formatDate(art.date || art.createdAt) }}</span>
                 <span class="am-article-row__col-readtime">{{ getReadTime(art.content) }}</span>
                 <span class="am-article-row__col-tags">
                   <AdminTag
@@ -760,6 +787,7 @@ const showTagInput = ref(false)
 const newTagValue = ref('')
 const lastSavedAt = ref('')
 const headingMenuOpen = ref(false)
+const publishMenuOpen = ref(false)
 
 // ===== Heading 选项 =====
 const headingOptions = [
@@ -1068,8 +1096,8 @@ function toggleMarkdownMode() {
 // ===== 筛选 =====
 const filteredArticles = computed(() => {
   let result = articles.value
-  if (showPublishedFilter.value === 'published') result = result.filter(a => a.publishedAt)
-  if (showPublishedFilter.value === 'draft') result = result.filter(a => !a.publishedAt)
+  if (showPublishedFilter.value === 'published') result = result.filter(a => a.status === 'published')
+  if (showPublishedFilter.value === 'draft') result = result.filter(a => a.status !== 'published')
   if (showPublishedFilter.value === 'scheduled') result = result.filter(a => a.date && new Date(a.date) > new Date())
   if (searchQuery.value) {
     const q = searchQuery.value.toLowerCase()
@@ -1101,8 +1129,14 @@ const filteredArticles = computed(() => {
   return result
 })
 
-const publishedCount = computed(() => articles.value.filter(a => a.publishedAt).length)
-const draftCount = computed(() => articles.value.filter(a => !a.publishedAt).length)
+const publishedCount = computed(() => articles.value.filter(a => a.status === 'published').length)
+const draftCount = computed(() => articles.value.filter(a => a.status !== 'published').length)
+
+// Strapi v5 draftAndPublish: content-manager API returns 'status' field ('published'|'draft')
+// publishedAt is always null on the draft record — use 'status' instead
+function isArticlePublished(art) {
+  return art && art.status === 'published'
+}
 
 function findOriginalIndex(art) {
   return articles.value.findIndex(a => a.documentId === art.documentId)
@@ -1142,10 +1176,13 @@ function handleClickOutside(e) {
   if (headingMenuOpen.value && !e.target.closest('.ed-toolbar__heading-wrap')) {
     headingMenuOpen.value = false
   }
-  if (statusDropdownEditorOpen.value && !e.target.closest('.ed-settings__dropdown-wrap')) {
+  if (publishMenuOpen.value && !e.target.closest('.ed-topbar__publish-wrap')) {
+    publishMenuOpen.value = false
+  }
+  if (statusDropdownEditorOpen.value && !e.target.closest('.ed-settings__status-section')) {
     statusDropdownEditorOpen.value = false
   }
-  if (categoryEditorOpen.value && !e.target.closest('.ed-settings__category-dropdown')) {
+  if (categoryEditorOpen.value && !e.target.closest('.ed-settings__category-section')) {
     categoryEditorOpen.value = false
   }
   if (statusDropdownOpen.value && !e.target.closest('.am-dropdown, .am-dropdown-menu')) {
@@ -1176,7 +1213,7 @@ function onCreate() {
     slug: '',
     description: '',
     content: '',
-    date: '',
+    date: new Date().toISOString().slice(0, 10),
     sortOrder: articles.value.length,
     tagsDisplay: '',
     isPublished: false,
@@ -1205,7 +1242,7 @@ function onEdit(i) {
     date: art.date || '',
     sortOrder: art.sortOrder ?? 0,
     tagsDisplay: tags.join(', '),
-    isPublished: !!art.publishedAt,
+    isPublished: isArticlePublished(art),
     featuredImage: art.featuredImage || '',
     featuredImageAlt: art.featuredImageAlt || '',
     seoTitle: art.seoTitle || '',
@@ -1270,7 +1307,7 @@ async function saveArticle() {
 
     if (docId) {
       const wantPublished = form.value.isPublished
-      const wasPublished = articles.value[editingIndex.value]?.publishedAt
+      const wasPublished = isArticlePublished(articles.value[editingIndex.value])
 
       if (wantPublished && !wasPublished) {
         await cmPublish(props.token, UID, docId)
@@ -1485,7 +1522,7 @@ async function bulkPublish() {
     const ids = [...selectedIds.value]
     for (const id of ids) {
       const art = articles.value.find(a => a.documentId === id)
-      if (art && !art.publishedAt) {
+      if (art && !isArticlePublished(art)) {
         await cmPublish(props.token, UID, id)
       }
     }
@@ -2731,6 +2768,72 @@ function getReadTime(content) {
 
 .ed-btn__chevron {
   font-size: 10px;
+  transition: transform 0.2s;
+}
+
+.ed-btn__chevron--open {
+  transform: rotate(180deg);
+}
+
+/* Publish dropdown in topbar */
+.ed-topbar__publish-wrap {
+  position: relative;
+}
+
+.ed-topbar__publish-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  margin-top: 4px;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  z-index: 100;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+}
+
+.ed-topbar__publish-menu.ed-dropdown-animate--open {
+  padding: 4px 0;
+}
+
+.ed-topbar__publish-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  color: #334155;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.ed-topbar__publish-option:hover {
+  background: #F3F4F6;
+}
+
+.ed-topbar__publish-option .material-symbols-rounded {
+  font-size: 16px;
+  color: #64748B;
+}
+
+.ed-topbar__publish-option--primary {
+  color: #6366F1;
+  font-weight: 500;
+}
+
+.ed-topbar__publish-option--primary .material-symbols-rounded {
+  color: #6366F1;
+}
+
+.ed-topbar__publish-option--primary:hover {
+  background: #EEF2FF;
 }
 
 .ed-btn--outlined {
@@ -3382,16 +3485,18 @@ function getReadTime(content) {
   background: #10B981;
 }
 
-/* Dropdown menu */
+/* Dropdown wrapper — positions the floating menu relative to the button */
 .ed-settings__dropdown-wrap {
   position: relative;
 }
 
+/* Dropdown menu */
 .ed-settings__dropdown-menu {
   position: absolute;
   left: 0;
   right: 0;
   top: 100%;
+  margin-top: 4px;
   display: flex;
   flex-direction: column;
   border-radius: 6px;
@@ -3426,6 +3531,77 @@ function getReadTime(content) {
   color: #64748B;
   margin: 0;
   font-weight: 400;
+}
+
+/* Date input */
+.ed-settings__date-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 32px;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  background: #FFFFFF;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.ed-settings__date-input-wrap:focus-within {
+  border-color: #6366F1;
+}
+
+.ed-settings__date-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  color: #64748B;
+  flex-shrink: 0;
+}
+
+.ed-settings__date-input {
+  flex: 1;
+  height: 100%;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #1E293B;
+  background: transparent;
+  padding: 0 8px 0 0;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.ed-settings__date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.5;
+}
+
+.ed-settings__date-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  color: #94A3B8;
+  cursor: pointer;
+  padding: 0;
+  margin-right: 4px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.ed-settings__date-clear:hover {
+  background: #F3F4F6;
+  color: #64748B;
+}
+
+.ed-settings__date-clear .material-symbols-rounded {
+  font-size: 14px;
 }
 
 /* Tags */
@@ -4638,6 +4814,32 @@ function getReadTime(content) {
   color: #64748B;
 }
 
+[data-theme="dark"] .ed-settings__date-input-wrap {
+  background: #334155;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .ed-settings__date-input-wrap:focus-within {
+  border-color: #818CF8;
+}
+
+[data-theme="dark"] .ed-settings__date-icon {
+  color: #64748B;
+}
+
+[data-theme="dark"] .ed-settings__date-input {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ed-settings__date-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
+
+[data-theme="dark"] .ed-settings__date-clear:hover {
+  background: #475569;
+  color: #94A3B8;
+}
+
 [data-theme="dark"] .ed-settings__tag {
   background: #312E81;
   color: #A5B4FC;
@@ -4728,6 +4930,35 @@ function getReadTime(content) {
 [data-theme="dark"] .ed-btn--filled:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+[data-theme="dark"] .ed-topbar__publish-menu {
+  background: #1E293B;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .ed-topbar__publish-option {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ed-topbar__publish-option:hover {
+  background: #334155;
+}
+
+[data-theme="dark"] .ed-topbar__publish-option .material-symbols-rounded {
+  color: #94A3B8;
+}
+
+[data-theme="dark"] .ed-topbar__publish-option--primary {
+  color: #A5B4FC;
+}
+
+[data-theme="dark"] .ed-topbar__publish-option--primary .material-symbols-rounded {
+  color: #A5B4FC;
+}
+
+[data-theme="dark"] .ed-topbar__publish-option--primary:hover {
+  background: #312E81;
 }
 
 /* ======== 暗色主题：编辑器面板滚动条 ======== */
