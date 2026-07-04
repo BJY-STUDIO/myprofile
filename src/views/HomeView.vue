@@ -82,60 +82,71 @@
 
         <!-- 已加载：真实内容 -->
         <div v-else class="posts-inner posts-inner--loaded">
-        <!-- 每个 section（对照 m3: div.section, margin 72px/96px top/bottom） -->
+        <!-- Section 分组渲染（对照 M3 Blog: noJumplink h2 + sub-heading h2 合并到同一 section-header） -->
         <div
-          v-for="(section, si) in sections"
-          :key="si"
-          :id="'section-' + si"
-          :data-section-index="si"
+          v-for="(group, gi) in sectionGroups"
+          :key="gi"
           class="section"
         >
-          <!-- section-header（对照 m3: div.section-header, margin 24px） -->
+          <!-- section-header：parent 标题 + child 标题合并（M3 模式） -->
           <div class="section-header">
-            <h2 :class="section.headingLevel === 'section-header' ? '' : 'sub-heading'">{{ section.label }}</h2>
+            <h2 v-if="group.parent" class="no-jumplink">{{ group.parent.label }}</h2>
+            <template v-for="(sec, ci) in group.children" :key="ci">
+              <h2
+                :id="'section-' + getSectionIndex(gi, ci)"
+                :data-section-index="getSectionIndex(gi, ci)"
+                :class="sec.headingLevel === 'section-header' ? '' : 'sub-heading'"
+                :tabindex="sec.headingLevel !== 'section-header' ? '-1' : undefined"
+              >{{ sec.label }}</h2>
+            </template>
           </div>
 
-          <!-- card-set（对照 m3: mio-card-set, grid, gap 8px） -->
-          <div class="card-set">
-            <!-- feature-block 长卡（对照 m3: mio-card.feature-block > a.thumbnail, grid 1fr 1fr） -->
-            <a
-              v-if="section.feature"
-              :href="section.feature.route"
-              class="feature-card thumbnail"
-              @mousedown="onCardDown"
+          <!-- 每个 child section 的 card-set -->
+          <template v-for="(sec, ci) in group.children" :key="'cards-' + ci">
+            <div
+              v-if="sec.feature || sec.items.length"
+              class="card-set"
             >
-              <div class="content-container">
-                <span v-if="section.feature.date" class="date">{{ formatDate(section.feature.date) }}</span>
-                <span class="mio-title-row">
-                  <span class="title" :class="{ 'title--cjk': isCjk(section.feature.title) }">{{ section.feature.title }}</span>
-                </span>
-                <span class="description">{{ section.feature.excerpt }}</span>
-              </div>
-              <div class="thumb-container" :style="{ background: thumbBg }">
-                <span class="material-symbols-rounded thumb-icon">{{ section.feature.icon || 'article' }}</span>
-              </div>
-            </a>
+              <!-- feature-block 长卡 -->
+              <a
+                v-if="sec.feature"
+                :href="sec.feature.route"
+                class="feature-card thumbnail"
+                @mousedown="onCardDown"
+              >
+                <div class="content-container">
+                  <span v-if="sec.feature.date" class="date">{{ formatDate(sec.feature.date) }}</span>
+                  <span class="mio-title-row">
+                    <span class="title" :class="{ 'title--cjk': isCjk(sec.feature.title) }">{{ sec.feature.title }}</span>
+                  </span>
+                  <span class="description">{{ sec.feature.excerpt }}</span>
+                </div>
+                <div class="thumb-container" :style="{ background: thumbBg }">
+                  <span class="material-symbols-rounded thumb-icon">{{ sec.feature.icon || 'article' }}</span>
+                </div>
+              </a>
 
-            <!-- 中卡片（对照 m3: mio-card > a.thumbnail, inline-flex column-reverse） -->
-            <a
-              v-for="post in section.items"
-              :key="post.id"
-              :href="post.route"
-              class="regular-card thumbnail"
-              @mousedown="onCardDown"
-            >
-              <div class="content-container">
-                <span v-if="post.date" class="date">{{ formatDate(post.date) }}</span>
-                <span class="mio-title-row">
-                  <span class="title" :class="{ 'title--cjk': isCjk(post.title) }">{{ post.title }}</span>
-                </span>
-                <span v-if="post.excerpt" class="description">{{ post.excerpt }}</span>
-              </div>
-              <div class="thumb-container" :style="{ background: thumbBg }">
-                <span class="material-symbols-rounded thumb-icon">{{ post.icon || 'article' }}</span>
-              </div>
-            </a>
-          </div>
+              <!-- 中卡片 -->
+              <a
+                v-for="post in sec.items"
+                :key="post.id"
+                :href="post.route"
+                class="regular-card thumbnail"
+                @mousedown="onCardDown"
+              >
+                <div class="content-container">
+                  <span v-if="post.date" class="date">{{ formatDate(post.date) }}</span>
+                  <span class="mio-title-row">
+                    <span class="title" :class="{ 'title--cjk': isCjk(post.title) }">{{ post.title }}</span>
+                  </span>
+                  <span v-if="post.excerpt" class="description">{{ post.excerpt }}</span>
+                </div>
+                <div class="thumb-container" :style="{ background: thumbBg }">
+                  <span class="material-symbols-rounded thumb-icon">{{ post.icon || 'article' }}</span>
+                </div>
+              </a>
+            </div>
+          </template>
         </div>
         </div>
       </article>
@@ -166,6 +177,66 @@ const indicatorH = ref(36)    // 指示器高度（匹配 item 高度）
 const sections = computed(() => {
   return apiSections.value || []
 })
+
+// Section 分组逻辑（对照 M3 Blog 布局）：
+// - noJumplink section 仅作标题，不渲染独立 section 块
+// - noJumplink 的 h2 与紧随其后的 sub-heading h2 合并到同一个 section-header 容器
+// - 每个 group = { parent: section | null, children: section[] }
+const sectionGroups = computed(() => {
+  const groups = []
+  let currentGroup = null
+
+  for (const sec of sections.value) {
+    if (sec.noJumplink) {
+      // noJumplink section: 开始新的 group，作为 parent 标题
+      // 之前的 group 收尾
+      if (currentGroup) groups.push(currentGroup)
+      currentGroup = { parent: sec, children: [] }
+    } else if (currentGroup) {
+      // 有 parent 的 section: 作为 child
+      currentGroup.children.push(sec)
+    } else {
+      // 没有 parent：独立 group（普通 section-header）
+      if (currentGroup) groups.push(currentGroup)
+      currentGroup = { parent: null, children: [sec] }
+    }
+  }
+  if (currentGroup) groups.push(currentGroup)
+  return groups
+})
+
+// 根据原始 sections 索引查找 group 内对应的 section index（用于 TOC 和滚动）
+// 返回值: { groupIndex, childIndex } — childIndex = -1 表示 parent 本身
+function findSectionPosition(sectionIndex) {
+  let runningIndex = 0
+  for (let gi = 0; gi < sectionGroups.value.length; gi++) {
+    const g = sectionGroups.value[gi]
+    if (g.parent) {
+      if (runningIndex === sectionIndex) return { groupIndex: gi, childIndex: -1 }
+      runningIndex++
+    }
+    for (let ci = 0; ci < g.children.length; ci++) {
+      if (runningIndex === sectionIndex) return { groupIndex: gi, childIndex: ci }
+      runningIndex++
+    }
+  }
+  return { groupIndex: -1, childIndex: -1 }
+}
+
+// 反向映射：groupIndex + childIndex → 原始 sections 数组中的索引
+function getSectionIndex(gi, ci) {
+  let runningIndex = 0
+  for (let i = 0; i < gi; i++) {
+    const g = sectionGroups.value[i]
+    if (g.parent) runningIndex++
+    runningIndex += g.children.length
+  }
+  const g = sectionGroups.value[gi]
+  if (ci === -1 && g.parent) return runningIndex
+  // child index
+  if (g.parent) runningIndex++ // skip parent
+  return runningIndex + ci
+}
 
 // 骨架屏显示：API 尚未返回数据时显示
 const showSkeleton = computed(() => apiSections.value === null)
@@ -817,6 +888,17 @@ onBeforeUnmount(() => {
   line-height: var(--md-sys-typescale-headline-m-line-height);
   font-variation-settings: "GRAD" var(--md-sys-typescale-headline-m-font-variation-GRAD), "opsz" var(--md-sys-typescale-headline-m-font-variation-opsz);
   margin: 48px 0 8px;
+}
+
+.section-header h2.no-jumplink {
+  font-family: var(--md-sys-typescale-display-l-font-family);
+  font-size: var(--md-sys-typescale-display-l-font-size);
+  font-weight: var(--md-sys-typescale-display-l-font-weight);
+  letter-spacing: var(--md-sys-typescale-display-l-letter-spacing);
+  line-height: var(--md-sys-typescale-display-l-line-height);
+  font-variation-settings: "GRAD" var(--md-sys-typescale-display-l-font-variation-GRAD), "opsz" var(--md-sys-typescale-display-l-font-variation-opsz);
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  margin: 0 0 8px;
 }
 
 /* ================================================================
