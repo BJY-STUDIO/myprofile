@@ -537,18 +537,30 @@
                 </label>
                 <span class="am-bottom-bar__count">{{ selectedIds.size }} selected</span>
                 <div class="am-bottom-bar__actions">
-                  <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkPublish">
-                    <span class="material-symbols-rounded">publish</span>
-                    Publish
-                  </button>
-                  <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="selectedIds.clear()">Archive</button>
-                  <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
-                    <span class="material-symbols-rounded">delete</span>
-                    Delete
-                  </button>
-                  <button class="am-bottom-bar__btn am-bottom-bar__btn--icon" :disabled="selectedIds.size === 0" aria-label="More actions">
-                    <span class="material-symbols-rounded">more_horiz</span>
-                  </button>
+                  <template v-if="showPublishedFilter === 'trash'">
+                    <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkRestore">
+                      <span class="material-symbols-rounded">restore_from_trash</span>
+                      Restore
+                    </button>
+                    <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
+                      <span class="material-symbols-rounded">delete_forever</span>
+                      Delete Forever
+                    </button>
+                  </template>
+                  <template v-else>
+                    <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkPublish">
+                      <span class="material-symbols-rounded">publish</span>
+                      Publish
+                    </button>
+                    <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="selectedIds.clear()">Archive</button>
+                    <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
+                      <span class="material-symbols-rounded">delete</span>
+                      Delete
+                    </button>
+                    <button class="am-bottom-bar__btn am-bottom-bar__btn--icon" :disabled="selectedIds.size === 0" aria-label="More actions">
+                      <span class="material-symbols-rounded">more_horiz</span>
+                    </button>
+                  </template>
                 </div>
               </div>
               <div class="am-pagination">
@@ -581,11 +593,18 @@
       <!-- 删除确认 -->
       <div v-if="showDeleteConfirm" class="am-native-dialog-overlay" @click.self="showDeleteConfirm = false">
         <div class="am-native-dialog">
-          <div class="am-native-dialog__headline">确认删除</div>
-          <div class="am-native-dialog__content">确定删除文章「{{ deleteTarget?.title }}」？此操作不可撤销。</div>
+          <div class="am-native-dialog__headline">永久删除</div>
+          <div class="am-native-dialog__content">
+            <template v-if="deleteTarget?.documentId === '__bulk__'">
+              确定永久删除 {{ deleteTarget?.title }}？此操作不可撤销，文章将被彻底删除且无法恢复。
+            </template>
+            <template v-else>
+              确定永久删除文章「{{ deleteTarget?.title }}」？此操作不可撤销，文章将被彻底删除且无法恢复。
+            </template>
+          </div>
           <div class="am-native-dialog__actions">
             <button class="am-native-dialog__btn" @click="showDeleteConfirm = false">取消</button>
-            <button class="am-native-dialog__btn am-native-dialog__btn--danger" @click="confirmDelete" :disabled="saving">删除</button>
+            <button class="am-native-dialog__btn am-native-dialog__btn--danger" @click="confirmDelete" :disabled="saving">永久删除</button>
           </div>
         </div>
       </div>
@@ -717,6 +736,9 @@ const editingIndex = ref(-1)
 const editorTransition = ref('') // 'enter' | 'leave' | ''
 const markdownTab = ref('edit')
 const showPublishedFilter = ref('all')
+
+// 回收站：本地暂存被"移入回收站"的文章
+const trashedArticles = ref([])
 const textareaRef = ref(null)
 
 // ===== 编辑器新增状态 =====
@@ -1026,10 +1048,13 @@ function toggleFullscreen() {
 
 // ===== 筛选 =====
 const filteredArticles = computed(() => {
+  // 回收站视图：显示 trashedArticles
+  if (showPublishedFilter.value === 'trash') {
+    return trashedArticles.value
+  }
   let result = articles.value
   if (showPublishedFilter.value === 'published') result = result.filter(a => a.status === 'published')
   if (showPublishedFilter.value === 'draft') result = result.filter(a => a.status !== 'published')
-  if (showPublishedFilter.value === 'scheduled') result = result.filter(a => a.date && new Date(a.date) > new Date())
   if (searchQuery.value) {
     const q = searchQuery.value.toLowerCase()
     result = result.filter(a =>
@@ -1251,22 +1276,54 @@ async function saveArticle() {
 
 // ===== 删除 =====
 function onRemove(i) {
-  deleteTarget.value = articles.value[i]
-  showDeleteConfirm.value = true
+  if (showPublishedFilter.value === 'trash') {
+    // 回收站内删除 → 永久删除确认
+    deleteTarget.value = trashedArticles.value[i]
+    showDeleteConfirm.value = true
+  } else {
+    // 主列表/编辑器删除 → 移入回收站
+    const art = articles.value[i]
+    trashedArticles.value.unshift({ ...art })
+    // 从主列表移除（仅本地，不调 API）
+    articles.value = articles.value.filter(a => a.documentId !== art.documentId)
+    // 如果在编辑器中删除，关闭编辑器回到列表
+    if (editingIndex.value >= 0) {
+      editingIndex.value = -1
+      editorTransition.value = 'leave'
+      setTimeout(() => { editorTransition.value = '' }, 360)
+    }
+    showNotice('文章已移入回收站')
+  }
 }
 
 async function confirmDelete() {
   if (!deleteTarget.value) return
   saving.value = true
   try {
-    await cmDelete(props.token, UID, deleteTarget.value.documentId)
-    showDeleteConfirm.value = false
-    if (editingIndex.value >= 0 && articles.value[editingIndex.value]?.documentId === deleteTarget.value?.documentId) {
-      editingIndex.value = -1
+    if (deleteTarget.value.documentId === '__bulk__') {
+      // 批量永久删除
+      const ids = [...selectedIds.value]
+      for (const id of ids) {
+        await cmDelete(props.token, UID, id)
+        trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== id)
+      }
+      showDeleteConfirm.value = false
+      selectedIds.value = new Set()
+      deleteTarget.value = null
+      showNotice(`已永久删除 ${ids.length} 篇文章`)
+    } else {
+      // 单篇永久删除
+      await cmDelete(props.token, UID, deleteTarget.value.documentId)
+      showDeleteConfirm.value = false
+      // 从回收站中移除
+      trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== deleteTarget.value.documentId)
+      if (editingIndex.value >= 0 && articles.value[editingIndex.value]?.documentId === deleteTarget.value?.documentId) {
+        editingIndex.value = -1
+      }
+      selectedIds.value = new Set([...selectedIds.value].filter(id => id !== deleteTarget.value.documentId))
+      deleteTarget.value = null
+      showNotice('文章已永久删除')
     }
-    deleteTarget.value = null
-    showNotice('文章已删除')
-    await reloadArticles()
   } catch (e) {
     showNotice(parseApiError(e), true)
   } finally {
@@ -1363,13 +1420,11 @@ function insertMd(type) {
 }
 
 // ===== 二级子导航数据 =====
-const scheduledCount = computed(() => articles.value.filter(a => a.date && new Date(a.date) > new Date()).length)
-
 const subnavArticles = computed(() => [
   { label: 'All Articles', value: 'all', count: articles.value.length, filter: 'all' },
   { label: 'Drafts', value: 'drafts', count: draftCount.value, filter: 'draft' },
   { label: 'Published', value: 'published', count: publishedCount.value, filter: 'published' },
-  { label: 'Scheduled', value: 'scheduled', count: scheduledCount.value, filter: 'scheduled' },
+  { label: 'Trash', value: 'trash', count: trashedArticles.value.length, filter: 'trash' },
 ])
 
 const subnavCollections = computed(() => [
@@ -1437,6 +1492,28 @@ function toggleSelect(documentId) {
   selectedIds.value = new Set(selectedIds.value)
 }
 
+// ===== 恢复（从回收站恢复到主列表） =====
+function restoreArticle(art) {
+  trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== art.documentId)
+  // 恢复到主列表（加到顶部）
+  articles.value.unshift({ ...art })
+  selectedIds.value = new Set([...selectedIds.value].filter(id => id !== art.documentId))
+  showNotice('文章已从回收站恢复')
+}
+
+async function bulkRestore() {
+  const ids = [...selectedIds.value]
+  for (const id of ids) {
+    const art = trashedArticles.value.find(a => a.documentId === id)
+    if (art) {
+      articles.value.unshift({ ...art })
+      trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== id)
+    }
+  }
+  selectedIds.value = new Set()
+  showNotice(`已恢复 ${ids.length} 篇文章`)
+}
+
 // ===== 批量操作 =====
 async function bulkPublish() {
   saving.value = true
@@ -1459,20 +1536,22 @@ async function bulkPublish() {
 }
 
 async function bulkDelete() {
-  saving.value = true
-  try {
+  if (showPublishedFilter.value === 'trash') {
+    // 回收站内批量永久删除
     const ids = [...selectedIds.value]
-    for (const id of ids) {
-      await cmDelete(props.token, UID, id)
-    }
-    showNotice(`已删除 ${ids.length} 篇文章`)
-    selectedIds.value = new Set()
-    await reloadArticles()
-  } catch (e) {
-    showNotice(parseApiError(e), true)
-  } finally {
-    saving.value = false
+    deleteTarget.value = { title: `${ids.length} 篇文章`, documentId: '__bulk__' }
+    showDeleteConfirm.value = true
+    return
   }
+  // 主列表批量删除 → 移入回收站
+  const ids = [...selectedIds.value]
+  for (const id of ids) {
+    const art = articles.value.find(a => a.documentId === id)
+    if (art) trashedArticles.value.unshift({ ...art })
+  }
+  articles.value = articles.value.filter(a => !ids.includes(a.documentId))
+  showNotice(`已将 ${ids.length} 篇文章移入回收站`)
+  selectedIds.value = new Set()
 }
 
 function toggleSort() {
