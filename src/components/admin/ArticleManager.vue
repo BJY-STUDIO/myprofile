@@ -26,36 +26,48 @@
       <section v-if="editingIndex !== -1" class="ed" :class="{ 'ed--enter': editorTransition === 'enter' }">
         <!-- ======== 编辑器 Topbar ======== -->
         <header class="ed-topbar">
-          <div class="ed-topbar__left">
-            <button class="ed-topbar__back" @click="closeEditor" aria-label="返回列表">
-              <span class="material-symbols-rounded">arrow_back</span>
-            </button>
-            <span class="ed-topbar__crumb" @click="closeEditor">Articles</span>
-            <span class="material-symbols-rounded ed-topbar__chevron">chevron_right</span>
-            <span class="ed-topbar__current">{{ form.title || '未命名文章' }}</span>
-            <span class="ed-topbar__badge" :class="form.isPublished ? 'ed-topbar__badge--published' : 'ed-topbar__badge--draft'">
-              {{ form.isPublished ? 'Published' : 'Draft' }}
-            </span>
+          <!-- Row 1: Search + Action buttons -->
+          <div class="ed-topbar__row1">
+            <div class="ed-topbar__search">
+              <span class="material-symbols-rounded">search</span>
+              <input type="text" class="ed-topbar__search-input" placeholder="Search articles..." />
+              <span class="ed-topbar__search-shortcut">⌘K</span>
+            </div>
+            <div class="ed-topbar__actions">
+              <button class="ed-btn ed-btn--outlined" @click="onPreview" :disabled="saving">
+                <span class="material-symbols-rounded">visibility</span>
+                Preview
+              </button>
+              <button class="ed-btn ed-btn--outlined" @click="onSaveDraft" :disabled="saving">
+                <span class="material-symbols-rounded">save</span>
+                {{ saving ? 'Saving...' : 'Save' }}
+              </button>
+              <button class="ed-btn ed-btn--filled" @click="onSavePublish" :disabled="saving">
+                <span class="material-symbols-rounded">upload</span>
+                {{ saving ? 'Publishing...' : 'Publish' }}
+                <span class="material-symbols-rounded ed-btn__chevron">expand_more</span>
+              </button>
+            </div>
           </div>
-          <div class="ed-topbar__center">
-            <span v-if="lastSavedAt" class="ed-topbar__save-status">
-              <span class="material-symbols-rounded ed-topbar__save-check">check_circle</span>
-              Last saved {{ lastSavedAt }}
-            </span>
-          </div>
-          <div class="ed-topbar__right">
-            <button class="ed-btn ed-btn--outlined" @click="onPreview" :disabled="saving">
-              <span class="material-symbols-rounded">visibility</span>
-              Preview
-            </button>
-            <button class="ed-btn ed-btn--outlined" @click="onSaveDraft" :disabled="saving">
-              <span class="material-symbols-rounded">save</span>
-              {{ saving ? 'Saving...' : 'Save' }}
-            </button>
-            <button class="ed-btn ed-btn--filled" @click="onSavePublish" :disabled="saving">
-              <span class="material-symbols-rounded">upload</span>
-              {{ saving ? 'Publishing...' : 'Publish' }}
-            </button>
+          <!-- Row 2: Breadcrumb + Save status -->
+          <div class="ed-topbar__row2">
+            <div class="ed-topbar__breadcrumb">
+              <button class="ed-topbar__back" @click="closeEditor" aria-label="返回列表">
+                <span class="material-symbols-rounded">arrow_back</span>
+              </button>
+              <span class="ed-topbar__crumb" @click="closeEditor">Articles</span>
+              <span class="material-symbols-rounded ed-topbar__chevron">chevron_right</span>
+              <span class="ed-topbar__current">{{ form.title || '未命名文章' }}</span>
+              <span class="ed-topbar__badge" :class="form.isPublished ? 'ed-topbar__badge--published' : 'ed-topbar__badge--draft'">
+                {{ form.isPublished ? 'Published' : 'Draft' }}
+              </span>
+            </div>
+            <div class="ed-topbar__save">
+              <span v-if="lastSavedAt" class="ed-topbar__save-status">
+                <span class="material-symbols-rounded ed-topbar__save-check">check_circle</span>
+                Last saved {{ lastSavedAt }}
+              </span>
+            </div>
           </div>
         </header>
 
@@ -2456,16 +2468,79 @@ function getReadTime(content) {
 /* ======== 编辑器 Topbar ======== */
 .ed-topbar {
   display: flex;
-  align-items: center;
-  padding: 0 24px;
-  height: 56px;
+  flex-direction: column;
   background: #FFFFFF;
-  border-bottom: 1px solid #E5E7EB;
-  gap: 16px;
+  border-bottom: 1px solid #F0F0F5;
   flex-shrink: 0;
 }
 
-.ed-topbar__left {
+/* Row 1: Search + Action buttons */
+.ed-topbar__row1 {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding: 0 16px;
+  gap: 12px;
+}
+
+.ed-topbar__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 320px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+
+.ed-topbar__search .material-symbols-rounded {
+  font-size: 14px;
+  color: #94A3B8;
+}
+
+.ed-topbar__search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: #1E293B;
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.ed-topbar__search-input::placeholder {
+  color: #94A3B8;
+}
+
+.ed-topbar__search-shortcut {
+  font-size: 11px;
+  font-weight: 500;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+.ed-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* Row 2: Breadcrumb + Save status */
+.ed-topbar__row2 {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+  gap: 8px;
+}
+
+.ed-topbar__breadcrumb {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2477,13 +2552,13 @@ function getReadTime(content) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: none;
-  color: #6B7280;
+  color: #64748B;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 6px;
   flex-shrink: 0;
 }
 
@@ -2492,12 +2567,13 @@ function getReadTime(content) {
 }
 
 .ed-topbar__back .material-symbols-rounded {
-  font-size: 20px;
+  font-size: 16px;
 }
 
 .ed-topbar__crumb {
   font-size: 14px;
-  color: #6B7280;
+  font-weight: 400;
+  color: #334155;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -2507,14 +2583,14 @@ function getReadTime(content) {
 }
 
 .ed-topbar__chevron {
-  font-size: 16px;
-  color: #9CA3AF;
+  font-size: 10px;
+  color: #94A3B8;
 }
 
 .ed-topbar__current {
   font-size: 14px;
-  font-weight: 600;
-  color: #111827;
+  font-weight: 500;
+  color: #1E293B;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2523,25 +2599,26 @@ function getReadTime(content) {
 .ed-topbar__badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
+  padding: 2px 10px;
+  height: 20px;
+  border-radius: 6px;
+  font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .ed-topbar__badge--draft {
-  background: #fff1e0;
-  color: #f59e0b;
+  background: #FFF7ED;
+  color: #F97316;
 }
 
 .ed-topbar__badge--published {
-  background: #ecfdf5;
-  color: #065f46;
+  background: #ECFDF5;
+  color: #065F46;
 }
 
-.ed-topbar__center {
+.ed-topbar__save {
   display: flex;
   align-items: center;
   flex-shrink: 0;
@@ -2550,21 +2627,14 @@ function getReadTime(content) {
 .ed-topbar__save-status {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   font-size: 12px;
-  color: #6B7280;
+  color: #64748B;
 }
 
 .ed-topbar__save-check {
   font-size: 12px;
-  color: #10b981;
-}
-
-.ed-topbar__right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  color: #10B981;
 }
 
 /* ======== 编辑器通用按钮 ======== */
@@ -2572,39 +2642,44 @@ function getReadTime(content) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
+  padding: 0 16px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   border: 1px solid transparent;
   white-space: nowrap;
   transition: background 0.15s, box-shadow 0.15s;
+  font-family: inherit;
 }
 
 .ed-btn .material-symbols-rounded {
-  font-size: 16px;
+  font-size: 14px;
+}
+
+.ed-btn__chevron {
+  font-size: 10px;
 }
 
 .ed-btn--outlined {
   background: #FFFFFF;
-  border-color: #E5E7EB;
-  color: #374151;
+  border-color: #E2E8F0;
+  color: #334155;
 }
 
 .ed-btn--outlined:hover {
-  background: #F9FAFB;
+  background: #F8FAFC;
 }
 
 .ed-btn--filled {
   background: #6366F1;
-  color: #fff;
+  color: #FFFFFF;
   border-color: transparent;
 }
 
 .ed-btn--filled:hover {
-  background: #6366F1;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  background: #4F46E5;
 }
 
 .ed-btn--filled:disabled {
@@ -2613,31 +2688,32 @@ function getReadTime(content) {
 }
 
 .ed-btn--sm {
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: 0 12px;
+  height: 28px;
+  font-size: 12px;
 }
 
 .ed-btn--icon-only {
-  padding: 6px;
-  width: 32px;
-  height: 32px;
+  padding: 0;
+  width: 28px;
+  height: 28px;
   justify-content: center;
 }
 
 /* ======== 编辑器三栏主体 ======== */
 .ed-body {
   display: grid;
-  grid-template-columns: 240px 1fr 320px;
+  grid-template-columns: 260px 1fr 320px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #F7F8FA;
+  background: #FAFAFC;
 }
 
 /* ======== 左栏：大纲 Outline ======== */
 .ed-outline {
   background: #FFFFFF;
-  border-right: 1px solid #E5E7EB;
+  border-right: 1px solid #F0F0F5;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -2654,20 +2730,20 @@ function getReadTime(content) {
 .ed-outline__title {
   font-size: 14px;
   font-weight: 600;
-  color: #111827;
+  color: #1E293B;
 }
 
 .ed-outline__add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border: none;
   background: none;
-  color: #6B7280;
+  color: #64748B;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 .ed-outline__add:hover {
@@ -2675,7 +2751,7 @@ function getReadTime(content) {
 }
 
 .ed-outline__add .material-symbols-rounded {
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .ed-outline__list {
@@ -2689,26 +2765,26 @@ function getReadTime(content) {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border: none;
   background: none;
   cursor: pointer;
   border-radius: 6px;
   font-size: 13px;
-  color: #111827;
+  color: #334155;
   text-align: left;
   gap: 6px;
   transition: background 0.12s;
 }
 
 .ed-outline__item:hover {
-  background: #F3F4F6;
+  background: #F8FAFC;
 }
 
 .ed-outline__item--h3 {
-  padding-left: 26px;
+  padding-left: 16px;
   font-weight: 400;
-  color: #6B7280;
+  color: #64748B;
 }
 
 .ed-outline__item-label {
@@ -2727,14 +2803,14 @@ function getReadTime(content) {
   height: 20px;
   border: none;
   background: none;
-  color: #9CA3AF;
+  color: #94A3B8;
   cursor: pointer;
   border-radius: 4px;
   flex-shrink: 0;
 }
 
 .ed-outline__item-remove .material-symbols-rounded {
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .ed-outline__item:hover .ed-outline__item-remove {
@@ -2745,7 +2821,7 @@ function getReadTime(content) {
   padding: 24px 16px;
   text-align: center;
   font-size: 13px;
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 /* ======== 中栏：主编辑区 ======== */
@@ -2761,16 +2837,17 @@ function getReadTime(content) {
 .ed-toolbar {
   display: flex;
   align-items: center;
-  padding: 8px 16px;
-  border-bottom: 1px solid #E5E7EB;
-  gap: 2px;
+  padding: 4px 16px;
+  height: 40px;
+  border-bottom: 1px solid #F0F0F5;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .ed-toolbar__left {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   flex: 1;
   min-width: 0;
 }
@@ -2778,19 +2855,22 @@ function getReadTime(content) {
 .ed-toolbar__right {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .ed-toolbar__heading-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 10px;
-  border: none;
+  padding: 0 10px;
+  height: 32px;
+  border: 1px solid #E2E8F0;
   background: none;
-  color: #6B7280;
-  font-size: 14px;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   border-radius: 6px;
   white-space: nowrap;
@@ -2801,7 +2881,8 @@ function getReadTime(content) {
 }
 
 .ed-toolbar__heading-btn .material-symbols-rounded {
-  font-size: 14px;
+  font-size: 12px;
+  color: #64748B;
 }
 
 /* Heading dropdown */
@@ -2816,7 +2897,7 @@ function getReadTime(content) {
   margin-top: 4px;
   min-width: 160px;
   background: #FFFFFF;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #E2E8F0;
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0,0,0,0.1);
   z-index: 100;
@@ -2832,7 +2913,7 @@ function getReadTime(content) {
   background: none;
   text-align: left;
   cursor: pointer;
-  color: #111827;
+  color: #1E293B;
 }
 
 .ed-toolbar__heading-option:hover {
@@ -2856,14 +2937,14 @@ function getReadTime(content) {
 
 .ed-toolbar__icon-btn--active {
   background: #EEF2FF;
-  color: #1D192B;
+  color: #6366F1;
 }
 
 .ed-toolbar__divider {
   width: 1px;
   height: 20px;
-  background: #E5E7EB;
-  margin: 0 6px;
+  background: #E2E8F0;
+  margin: 0 8px;
   align-self: center;
 }
 
@@ -2875,7 +2956,7 @@ function getReadTime(content) {
   height: 32px;
   border: none;
   background: none;
-  color: #6B7280;
+  color: #334155;
   cursor: pointer;
   border-radius: 6px;
   font-size: 14px;
@@ -2884,11 +2965,11 @@ function getReadTime(content) {
 
 .ed-toolbar__icon-btn:hover {
   background: #F3F4F6;
-  color: #111827;
+  color: #1E293B;
 }
 
 .ed-toolbar__icon-btn .material-symbols-rounded {
-  font-size: 18px;
+  font-size: 16px;
 }
 
 /* 内容区 */
@@ -2906,15 +2987,15 @@ function getReadTime(content) {
   border: none;
   background: transparent;
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
-  font-size: 32px;
+  font-size: 36px;
   font-weight: 700;
-  color: #111827;
+  color: #1E293B;
   outline: none;
-  line-height: 1.3;
+  line-height: 1.2;
 }
 
 .ed-content__title::placeholder {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 .ed-content__excerpt {
@@ -2924,13 +3005,13 @@ function getReadTime(content) {
   background: transparent;
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 16px;
-  color: #6B7280;
+  color: #64748B;
   outline: none;
   line-height: 1.5;
 }
 
 .ed-content__excerpt::placeholder {
-  color: #C9CDD4;
+  color: #94A3B8;
 }
 
 .ed-content__editor-body {
@@ -2955,7 +3036,7 @@ function getReadTime(content) {
 }
 
 .ed-content__editor-body--split .ed-content__textarea {
-  border-right: 1px solid #E5E7EB;
+  border-right: 1px solid #F0F0F5;
 }
 
 .ed-content__textarea {
@@ -2965,7 +3046,7 @@ function getReadTime(content) {
   padding: 16px 48px 24px;
   border: none;
   background: #FFFFFF;
-  color: #1C1B1F;
+  color: #334155;
   font-family: 'Google Sans', 'Noto Sans SC', 'Google Sans Mono', monospace;
   font-size: 15px;
   line-height: 1.7;
@@ -2982,9 +3063,9 @@ function getReadTime(content) {
   overflow-y: auto;
   min-height: 400px;
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.7;
-  color: #1C1B1F;
+  color: #334155;
 }
 
 /* 底部状态栏 */
@@ -2992,9 +3073,9 @@ function getReadTime(content) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 24px;
-  height: 40px;
-  border-top: 1px solid #E5E7EB;
+  padding: 0 16px;
+  height: 36px;
+  border-top: 1px solid #F0F0F5;
   background: #FFFFFF;
   flex-shrink: 0;
 }
@@ -3008,11 +3089,13 @@ function getReadTime(content) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 2px 8px;
+  height: 28px;
   border: none;
   background: none;
-  color: #6B7280;
-  font-size: 13px;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   border-radius: 4px;
 }
@@ -3022,18 +3105,18 @@ function getReadTime(content) {
 }
 
 .ed-bottombar__mode-btn .material-symbols-rounded {
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .ed-bottombar__right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 24px;
 }
 
 .ed-bottombar__stat {
   font-size: 12px;
-  color: #6B7280;
+  color: #64748B;
   white-space: nowrap;
 }
 
@@ -3041,11 +3124,13 @@ function getReadTime(content) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 2px 8px;
+  height: 28px;
   border: none;
   background: none;
-  color: #6B7280;
+  color: #64748B;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   border-radius: 4px;
 }
@@ -3060,8 +3145,8 @@ function getReadTime(content) {
 
 /* ======== 右栏：文档设置 ======== */
 .ed-settings {
-  background: #FFFFFF;
-  border-left: 1px solid #E5E7EB;
+  background: #FAFAFC;
+  border-left: 1px solid #F0F0F5;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -3069,20 +3154,21 @@ function getReadTime(content) {
 
 .ed-settings__tabs {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   padding: 16px 16px 0;
   flex-shrink: 0;
 }
 
 .ed-settings__tab {
-  padding: 8px 16px;
+  padding: 0 16px;
+  height: 32px;
   border: none;
   background: none;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  color: #6B7280;
+  color: #64748B;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 8px;
   transition: background 0.12s, color 0.12s;
 }
 
@@ -3099,19 +3185,24 @@ function getReadTime(content) {
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
 }
 
+/* Settings card wrapper */
 .ed-settings__section {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 16px;
+  background: #FFFFFF;
+  border: 1px solid #F0F0F5;
+  border-radius: 10px;
 }
 
 .ed-settings__section-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: #111827;
+  color: #1E293B;
   margin: 0;
   display: flex;
   align-items: center;
@@ -3119,8 +3210,8 @@ function getReadTime(content) {
 }
 
 .ed-settings__section-arrow {
-  font-size: 18px;
-  color: #6B7280;
+  font-size: 16px;
+  color: #64748B;
   transition: transform 0.2s;
 }
 
@@ -3130,8 +3221,10 @@ function getReadTime(content) {
 
 .ed-settings__section--collapsible {
   cursor: pointer;
-  padding: 12px 0;
-  border-top: 1px solid #E5E7EB;
+  padding: 12px 16px;
+  border-top: 1px solid #F0F0F5;
+  border-radius: 10px;
+  background: #FFFFFF;
 }
 
 .ed-settings__section--collapsible:hover .ed-settings__section-title {
@@ -3139,8 +3232,10 @@ function getReadTime(content) {
 }
 
 .ed-settings__section--danger {
-  padding-top: 16px;
-  border-top: 1px solid #E5E7EB;
+  padding: 16px;
+  border-top: 1px solid #F0F0F5;
+  border: 1px solid #F0F0F5;
+  background: #FFFFFF;
 }
 
 /* Dropdown */
@@ -3148,34 +3243,34 @@ function getReadTime(content) {
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 8px 12px;
-  height: 40px;
-  border: 1px solid #E5E7EB;
+  padding: 0 12px;
+  height: 32px;
+  border: 1px solid #E2E8F0;
   border-radius: 6px;
   background: #FFFFFF;
-  color: #374151;
-  font-size: 14px;
+  color: #334155;
+  font-size: 13px;
   cursor: pointer;
   gap: 8px;
 }
 
 .ed-settings__dropdown:hover {
-  border-color: #9CA3AF;
+  border-color: #94A3B8;
 }
 
 .ed-settings__dropdown--sub {
-  color: #9CA3AF;
+  color: #94A3B8;
   margin-top: 8px;
 }
 
 .ed-settings__dropdown .material-symbols-rounded {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .ed-settings__dropdown-arrow {
   margin-left: auto;
-  font-size: 18px;
-  color: #6B7280;
+  font-size: 12px;
+  color: #64748B;
 }
 
 /* Status dot */
@@ -3187,11 +3282,11 @@ function getReadTime(content) {
 }
 
 .ed-settings__status-dot--draft {
-  background: #f59e0b;
+  background: #F97316;
 }
 
 .ed-settings__status-dot--published {
-  background: #10b981;
+  background: #10B981;
 }
 
 /* Dropdown menu */
@@ -3199,7 +3294,7 @@ function getReadTime(content) {
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid #E5E7EB;
+  border: 1px solid #E2E8F0;
   border-radius: 6px;
   background: #FFFFFF;
   box-shadow: 0 4px 12px rgba(0,0,0,0.08);
@@ -3214,8 +3309,8 @@ function getReadTime(content) {
   padding: 8px 12px;
   border: none;
   background: none;
-  color: #374151;
-  font-size: 14px;
+  color: #334155;
+  font-size: 13px;
   cursor: pointer;
   text-align: left;
 }
@@ -3226,23 +3321,25 @@ function getReadTime(content) {
 
 .ed-settings__helper {
   font-size: 12px;
-  color: #6B7280;
+  color: #64748B;
   margin: 0;
+  font-weight: 400;
 }
 
 /* Tags */
 .ed-settings__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .ed-settings__tag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 0 8px;
+  height: 28px;
+  border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
   background: #EEF2FF;
@@ -3264,7 +3361,7 @@ function getReadTime(content) {
 }
 
 .ed-settings__tag-remove:hover {
-  background: rgba(99, 91, 255, 0.15);
+  background: rgba(99, 102, 241, 0.15);
 }
 
 .ed-settings__tag-remove .material-symbols-rounded {
@@ -3275,17 +3372,19 @@ function getReadTime(content) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  padding: 0 10px;
+  height: 28px;
   border: none;
   background: #F3F4F6;
-  color: #6B7280;
-  font-size: 13px;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   border-radius: 6px;
 }
 
 .ed-settings__tag-add:hover {
-  background: #E5E7EB;
+  background: #E2E8F0;
 }
 
 .ed-settings__tag-add .material-symbols-rounded {
@@ -3300,13 +3399,14 @@ function getReadTime(content) {
 
 .ed-settings__tag-input {
   flex: 1;
-  padding: 6px 10px;
-  border: 1px solid #E5E7EB;
+  padding: 0 10px;
+  height: 32px;
+  border: 1px solid #E2E8F0;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 12px;
   outline: none;
   background: #FFFFFF;
-  color: #111827;
+  color: #1E293B;
 }
 
 .ed-settings__tag-input:focus {
@@ -3321,7 +3421,7 @@ function getReadTime(content) {
   justify-content: center;
   border: none;
   background: #6366F1;
-  color: #fff;
+  color: #FFFFFF;
   cursor: pointer;
   border-radius: 6px;
 }
@@ -3339,13 +3439,17 @@ function getReadTime(content) {
 
 .ed-settings__featured-placeholder {
   width: 100%;
-  height: 80px;
+  height: 120px;
   background: #F3F4F6;
-  border-radius: 6px;
+  border-radius: 8px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: #9CA3AF;
+  gap: 4px;
+  color: #94A3B8;
+  cursor: pointer;
+  font-size: 12px;
 }
 
 .ed-settings__featured-placeholder .material-symbols-rounded {
@@ -3359,20 +3463,21 @@ function getReadTime(content) {
 
 .ed-settings__alt-label {
   font-size: 12px;
-  color: #6B7280;
+  color: #64748B;
   margin-top: 4px;
+  font-weight: 400;
 }
 
 .ed-settings__alt-input {
   width: 100%;
-  padding: 8px 12px;
-  height: 36px;
-  border: 1px solid #E5E7EB;
+  padding: 0 10px;
+  height: 32px;
+  border: 1px solid #E2E8F0;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 12px;
   outline: none;
   background: #FFFFFF;
-  color: #111827;
+  color: #1E293B;
   box-sizing: border-box;
 }
 
@@ -3381,7 +3486,7 @@ function getReadTime(content) {
 }
 
 .ed-settings__alt-input::placeholder {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 /* Delete button */
@@ -3389,22 +3494,24 @@ function getReadTime(content) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
+  padding: 0 12px;
+  height: 32px;
   border: none;
   background: none;
-  color: #ef4444;
-  font-size: 14px;
+  color: #EF4444;
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   border-radius: 6px;
   width: 100%;
 }
 
 .ed-settings__delete-btn:hover {
-  background: #fef2f2;
+  background: #FEF2F2;
 }
 
 .ed-settings__delete-btn .material-symbols-rounded {
-  font-size: 18px;
+  font-size: 14px;
 }
 
 /* Empty state */
@@ -3414,7 +3521,7 @@ function getReadTime(content) {
   align-items: center;
   gap: 8px;
   padding: 32px 16px;
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 .ed-settings__empty-state .material-symbols-rounded {
@@ -4033,20 +4140,33 @@ function getReadTime(content) {
 
 /* ======== 暗色主题：编辑器 ======== */
 [data-theme="dark"] .ed-topbar {
-  background: #1F2937;
-  border-bottom-color: #374151;
+  background: #1E293B;
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .ed-topbar__search {
+  background: #0F172A;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .ed-topbar__search-input {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ed-topbar__search-input::placeholder {
+  color: #64748B;
 }
 
 [data-theme="dark"] .ed-topbar__back {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-topbar__back:hover {
-  background: #374151;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-topbar__crumb {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-topbar__crumb:hover {
@@ -4054,16 +4174,16 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-topbar__chevron {
-  color: #6B7280;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-topbar__current {
-  color: #F9FAFB;
+  color: #F1F5F9;
 }
 
 [data-theme="dark"] .ed-topbar__badge--draft {
   background: #422006;
-  color: #FBBF24;
+  color: #FB923C;
 }
 
 [data-theme="dark"] .ed-topbar__badge--published {
@@ -4072,7 +4192,7 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-topbar__save-status {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-topbar__save-check {
@@ -4080,76 +4200,78 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-body {
-  background: #111827;
+  background: #0F172A;
 }
 
 [data-theme="dark"] .ed-outline {
-  background: #1F2937;
-  border-right-color: #374151;
+  background: #1E293B;
+  border-right-color: #334155;
 }
 
 [data-theme="dark"] .ed-outline__title {
-  color: #F9FAFB;
+  color: #F1F5F9;
 }
 
 [data-theme="dark"] .ed-outline__add {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-outline__add:hover {
-  background: #374151;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-outline__item {
-  color: #F9FAFB;
+  color: #E2E8F0;
 }
 
 [data-theme="dark"] .ed-outline__item:hover {
-  background: #374151;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-outline__item--h3 {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-outline__item-remove {
-  color: #6B7280;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-outline__empty {
-  color: #6B7280;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-main {
-  background: #1F2937;
+  background: #1E293B;
 }
 
 [data-theme="dark"] .ed-toolbar {
-  border-bottom-color: #374151;
+  border-bottom-color: #334155;
 }
 
 [data-theme="dark"] .ed-toolbar__icon-btn:hover,
 [data-theme="dark"] .ed-toolbar__heading-btn:hover,
 [data-theme="dark"] .ed-bottombar__mode-btn:hover,
 [data-theme="dark"] .ed-bottombar__icon-btn:hover {
-  background: #374151;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-toolbar__heading-btn {
-  color: #9CA3AF;
+  background: #1E293B;
+  border-color: #334155;
+  color: #CBD5E1;
 }
 
 [data-theme="dark"] .ed-toolbar__heading-menu {
-  background: #1F2937;
-  border-color: #374151;
+  background: #1E293B;
+  border-color: #334155;
 }
 
 [data-theme="dark"] .ed-toolbar__heading-option {
-  color: #F9FAFB;
+  color: #E2E8F0;
 }
 
 [data-theme="dark"] .ed-toolbar__heading-option:hover {
-  background: #374151;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-toolbar__heading-option--active {
@@ -4158,11 +4280,11 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-toolbar__icon-btn {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-toolbar__icon-btn:hover {
-  color: #F9FAFB;
+  color: #F1F5F9;
 }
 
 [data-theme="dark"] .ed-toolbar__icon-btn--active {
@@ -4171,33 +4293,33 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-toolbar__divider {
-  background: #374151;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-content__title {
-  color: #F9FAFB;
+  color: #F1F5F9;
 }
 
 [data-theme="dark"] .ed-content__title::placeholder {
-  color: #6B7280;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-content__excerpt {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-content__excerpt::placeholder {
-  color: #4B5563;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-content__textarea {
-  background: #111827;
-  color: #E5E7EB;
+  background: #0F172A;
+  color: #CBD5E1;
 }
 
 [data-theme="dark"] .ed-content__preview {
-  background: #111827;
-  color: #E5E7EB;
+  background: #0F172A;
+  color: #CBD5E1;
 }
 
 /* 内联预览中的代码块（editorMarked 渲染为普通 <pre><code>，无 mio-code-snippet）*/
@@ -4236,15 +4358,15 @@ function getReadTime(content) {
   font-size: 14px;
   font-weight: 500;
   font-variation-settings: "GRAD" 0, "opsz" 17;
-  background: #F3F4F6;
+  background: #F1F5F9;
   padding: 2px 8px;
-  border-radius: 2px;
-  color: #1C1B1F;
+  border-radius: 4px;
+  color: #334155;
 }
 
 [data-theme="dark"] .ed-content__preview pre {
-  background: #212121;
-  border-color: #374151;
+  background: #0F172A;
+  border-color: #334155;
   color: #EEFFFF;
 }
 
@@ -4254,38 +4376,38 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-content__preview code {
-  background: #374151;
-  color: #E5E7EB;
+  background: #334155;
+  color: #CBD5E1;
 }
 
 [data-theme="dark"] .ed-content__title {
-  color: #F9FAFB;
+  color: #F1F5F9;
 }
 
 [data-theme="dark"] .ed-content__title::placeholder {
-  color: #6B7280;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-bottombar {
-  border-top-color: #374151;
-  background: #1F2937;
+  border-top-color: #334155;
+  background: #1E293B;
 }
 
 [data-theme="dark"] .ed-bottombar__mode-btn {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-bottombar__stat {
-  color: #9CA3AF;
+  color: #64748B;
 }
 
 [data-theme="dark"] .ed-bottombar__icon-btn {
-  color: #9CA3AF;
+  color: #64748B;
 }
 
 [data-theme="dark"] .ed-settings {
-  background: #1F2937;
-  border-left-color: #374151;
+  background: #0F172A;
+  border-left-color: #334155;
 }
 
 [data-theme="dark"] .ed-settings__tabs {
@@ -4293,11 +4415,11 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__tab {
-  color: #9CA3AF;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-settings__tab:hover {
-  background: #374151;
+  background: #1E293B;
 }
 
 [data-theme="dark"] .ed-settings__tab--active {
@@ -4305,16 +4427,22 @@ function getReadTime(content) {
   color: #A5B4FC;
 }
 
+[data-theme="dark"] .ed-settings__section {
+  background: #1E293B;
+  border-color: #334155;
+}
+
 [data-theme="dark"] .ed-settings__section-title {
-  color: #F9FAFB;
+  color: #E2E8F0;
 }
 
 [data-theme="dark"] .ed-settings__section-arrow {
-  color: #9CA3AF;
+  color: #64748B;
 }
 
 [data-theme="dark"] .ed-settings__section--collapsible {
-  border-top-color: #374151;
+  border-color: #334155;
+  background: #1E293B;
 }
 
 [data-theme="dark"] .ed-settings__section--collapsible:hover .ed-settings__section-title {
@@ -4322,34 +4450,35 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__section--danger {
-  border-top-color: #374151;
+  border-color: #334155;
+  background: #1E293B;
 }
 
 [data-theme="dark"] .ed-settings__dropdown {
-  background: #374151;
-  border-color: #4B5563;
-  color: #D1D5DB;
+  background: #334155;
+  border-color: #475569;
+  color: #CBD5E1;
 }
 
 [data-theme="dark"] .ed-settings__dropdown:hover {
-  border-color: #6B7280;
+  border-color: #64748B;
 }
 
 [data-theme="dark"] .ed-settings__dropdown-menu {
-  background: #374151;
-  border-color: #4B5563;
+  background: #1E293B;
+  border-color: #475569;
 }
 
 [data-theme="dark"] .ed-settings__dropdown-menu button {
-  color: #D1D5DB;
+  color: #CBD5E1;
 }
 
 [data-theme="dark"] .ed-settings__dropdown-menu button:hover {
-  background: #4B5563;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-settings__helper {
-  color: #9CA3AF;
+  color: #64748B;
 }
 
 [data-theme="dark"] .ed-settings__tag {
@@ -4366,18 +4495,18 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__tag-add {
-  background: #374151;
-  color: #9CA3AF;
+  background: #334155;
+  color: #94A3B8;
 }
 
 [data-theme="dark"] .ed-settings__tag-add:hover {
-  background: #4B5563;
+  background: #475569;
 }
 
 [data-theme="dark"] .ed-settings__tag-input {
-  background: #374151;
-  border-color: #4B5563;
-  color: #F9FAFB;
+  background: #334155;
+  border-color: #475569;
+  color: #E2E8F0;
 }
 
 [data-theme="dark"] .ed-settings__tag-input:focus {
@@ -4390,18 +4519,18 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__featured-placeholder {
-  background: #374151;
-  color: #6B7280;
+  background: #334155;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-settings__alt-label {
-  color: #9CA3AF;
+  color: #64748B;
 }
 
 [data-theme="dark"] .ed-settings__alt-input {
-  background: #374151;
-  border-color: #4B5563;
-  color: #F9FAFB;
+  background: #334155;
+  border-color: #475569;
+  color: #E2E8F0;
 }
 
 [data-theme="dark"] .ed-settings__alt-input:focus {
@@ -4409,7 +4538,7 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__alt-input::placeholder {
-  color: #6B7280;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-settings__delete-btn:hover {
@@ -4417,17 +4546,17 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__empty-state {
-  color: #6B7280;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-btn--outlined {
-  background: #1F2937;
-  border-color: #374151;
-  color: #D1D5DB;
+  background: #1E293B;
+  border-color: #334155;
+  color: #CBD5E1;
 }
 
 [data-theme="dark"] .ed-btn--outlined:hover {
-  background: #374151;
+  background: #334155;
 }
 
 [data-theme="dark"] .ed-btn--filled {
@@ -4437,7 +4566,6 @@ function getReadTime(content) {
 
 [data-theme="dark"] .ed-btn--filled:hover {
   background: #6366F1;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
 }
 
 [data-theme="dark"] .ed-btn--filled:disabled {
@@ -4457,20 +4585,20 @@ function getReadTime(content) {
 [data-theme="dark"] .ed-settings__body::-webkit-scrollbar-thumb,
 [data-theme="dark"] .ed-content::-webkit-scrollbar-thumb,
 [data-theme="dark"] .ed-content__preview::-webkit-scrollbar-thumb {
-  background: #4B5563;
-  border-radius: 4px;
+  background: #475569;
+  border-radius: 3px;
 }
 
 [data-theme="dark"] .ed-outline::-webkit-scrollbar-thumb:hover,
 [data-theme="dark"] .ed-settings__body::-webkit-scrollbar-thumb:hover,
 [data-theme="dark"] .ed-content::-webkit-scrollbar-thumb:hover,
 [data-theme="dark"] .ed-content__preview::-webkit-scrollbar-thumb:hover {
-  background: #6B7280;
+  background: #64748B;
 }
 
 /* 暗色主题：preview 文字颜色确保可读 */
 [data-theme="dark"] .ed-content__preview {
-  color: #E5E7EB;
+  color: #CBD5E1;
 }
 
 /* ======== 暗色主题：文章列表滚动条 ======== */
