@@ -185,11 +185,41 @@
             </div>
           </div>
           <div class="csm-preview__content">
-            <div v-for="sec in visibleSections" :key="sec.documentId" class="csm-preview__section">
-              <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
-              <div class="csm-preview__placeholder">
-                <span class="material-symbols-rounded">article</span>
-                <span>{{ getArticleCount(sec) }} article(s)</span>
+            <div class="csm-preview__layout">
+              <div class="csm-preview__main">
+                <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
+                  <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
+                  <div v-if="sec._fa.title" class="csm-featured-card">
+                    <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                    <div class="csm-featured-card__body">
+                      <span class="csm-preview-card__date">{{ formatDate(sec._fa.createdAt) }}</span>
+                      <span class="csm-preview-card__title">{{ sec._fa.title }}</span>
+                      <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
+                    </div>
+                  </div>
+                  <div v-if="sec._ga.length" class="csm-grid-cards" :style="{ gridTemplateColumns: 'repeat(' + Math.min(sec._ga.length, 3) + ', 1fr)' }">
+                    <div v-for="art in sec._ga" :key="art.documentId || art" class="csm-grid-card">
+                      <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                      <div class="csm-grid-card__body">
+                        <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
+                        <span class="csm-preview-card__title">{{ art.title }}</span>
+                        <span v-if="sec._ga.length <= 2 && art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
+                    <span class="material-symbols-rounded">article</span>
+                    <span>No articles yet</span>
+                  </div>
+                </div>
+              </div>
+              <div v-if="visibleSections.length" class="csm-preview__sidebar">
+                <span class="csm-preview__sidebar-label">On this page</span>
+                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
+                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
+                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
+                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
+                </div>
               </div>
             </div>
           </div>
@@ -285,11 +315,41 @@
             </div>
           </div>
           <div class="csm-preview__content">
-            <div v-for="sec in visibleSections" :key="sec.documentId" class="csm-preview__section">
-              <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
-              <div class="csm-preview__placeholder">
-                <span class="material-symbols-rounded">article</span>
-                <span>{{ getArticleCount(sec) }} article(s)</span>
+            <div class="csm-preview__layout">
+              <div class="csm-preview__main">
+                <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
+                  <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
+                  <div v-if="sec._fa.title" class="csm-featured-card">
+                    <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                    <div class="csm-featured-card__body">
+                      <span class="csm-preview-card__date">{{ formatDate(sec._fa.createdAt) }}</span>
+                      <span class="csm-preview-card__title">{{ sec._fa.title }}</span>
+                      <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
+                    </div>
+                  </div>
+                  <div v-if="sec._ga.length" class="csm-grid-cards" :style="{ gridTemplateColumns: 'repeat(' + Math.min(sec._ga.length, 3) + ', 1fr)' }">
+                    <div v-for="art in sec._ga" :key="art.documentId || art" class="csm-grid-card">
+                      <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                      <div class="csm-grid-card__body">
+                        <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
+                        <span class="csm-preview-card__title">{{ art.title }}</span>
+                        <span v-if="sec._ga.length <= 2 && art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
+                    <span class="material-symbols-rounded">article</span>
+                    <span>No articles yet</span>
+                  </div>
+                </div>
+              </div>
+              <div v-if="visibleSections.length" class="csm-preview__sidebar">
+                <span class="csm-preview__sidebar-label">On this page</span>
+                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
+                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
+                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
+                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
+                </div>
               </div>
             </div>
           </div>
@@ -356,11 +416,41 @@
             </div>
           </div>
           <div class="csm-preview__content">
-            <div v-for="sec in visibleSections" :key="sec.documentId" class="csm-preview__section">
-              <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
-              <div class="csm-preview__placeholder">
-                <span class="material-symbols-rounded">article</span>
-                <span>{{ getArticleCount(sec) }} article(s)</span>
+            <div class="csm-preview__layout">
+              <div class="csm-preview__main">
+                <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
+                  <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
+                  <div v-if="sec._fa.title" class="csm-featured-card">
+                    <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                    <div class="csm-featured-card__body">
+                      <span class="csm-preview-card__date">{{ formatDate(sec._fa.createdAt) }}</span>
+                      <span class="csm-preview-card__title">{{ sec._fa.title }}</span>
+                      <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
+                    </div>
+                  </div>
+                  <div v-if="sec._ga.length" class="csm-grid-cards" :style="{ gridTemplateColumns: 'repeat(' + Math.min(sec._ga.length, 3) + ', 1fr)' }">
+                    <div v-for="art in sec._ga" :key="art.documentId || art" class="csm-grid-card">
+                      <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                      <div class="csm-grid-card__body">
+                        <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
+                        <span class="csm-preview-card__title">{{ art.title }}</span>
+                        <span v-if="sec._ga.length <= 2 && art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
+                    <span class="material-symbols-rounded">article</span>
+                    <span>No articles yet</span>
+                  </div>
+                </div>
+              </div>
+              <div v-if="visibleSections.length" class="csm-preview__sidebar">
+                <span class="csm-preview__sidebar-label">On this page</span>
+                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
+                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
+                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
+                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
+                </div>
               </div>
             </div>
           </div>
@@ -461,11 +551,41 @@
             </div>
           </div>
           <div class="csm-preview__content">
-            <div v-for="sec in visibleSections" :key="sec.documentId" class="csm-preview__section">
-              <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
-              <div class="csm-preview__placeholder">
-                <span class="material-symbols-rounded">article</span>
-                <span>{{ getArticleCount(sec) }} article(s)</span>
+            <div class="csm-preview__layout">
+              <div class="csm-preview__main">
+                <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
+                  <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
+                  <div v-if="sec._fa.title" class="csm-featured-card">
+                    <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                    <div class="csm-featured-card__body">
+                      <span class="csm-preview-card__date">{{ formatDate(sec._fa.createdAt) }}</span>
+                      <span class="csm-preview-card__title">{{ sec._fa.title }}</span>
+                      <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
+                    </div>
+                  </div>
+                  <div v-if="sec._ga.length" class="csm-grid-cards" :style="{ gridTemplateColumns: 'repeat(' + Math.min(sec._ga.length, 3) + ', 1fr)' }">
+                    <div v-for="art in sec._ga" :key="art.documentId || art" class="csm-grid-card">
+                      <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
+                      <div class="csm-grid-card__body">
+                        <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
+                        <span class="csm-preview-card__title">{{ art.title }}</span>
+                        <span v-if="sec._ga.length <= 2 && art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
+                    <span class="material-symbols-rounded">article</span>
+                    <span>No articles yet</span>
+                  </div>
+                </div>
+              </div>
+              <div v-if="visibleSections.length" class="csm-preview__sidebar">
+                <span class="csm-preview__sidebar-label">On this page</span>
+                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
+                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
+                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
+                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
+                </div>
               </div>
             </div>
           </div>
@@ -624,6 +744,14 @@ function showNotice(msg, isError = false) {
 // ===== 计算属性 =====
 const visibleSections = computed(() => sections.value.filter(s => !s.noJumplink))
 
+const previewSections = computed(() => {
+  return visibleSections.value.map(sec => {
+    const fa = resolveArticle(sec.featureArticle)
+    const ga = getGridArticles(sec)
+    return { ...sec, _fa: fa, _ga: ga }
+  })
+})
+
 const filteredArticles = computed(() => {
   let arts = allArticles.value
   if (cardSearchQuery.value) {
@@ -654,6 +782,26 @@ function getArticleTitle(docId) {
 function getSectionArticles(sec) {
   if (!sec.articles || !Array.isArray(sec.articles)) return []
   return sec.articles
+}
+
+function resolveArticle(artOrRef) {
+  if (!artOrRef) return {}
+  if (typeof artOrRef === 'string') {
+    return allArticles.value.find(a => a.documentId === artOrRef) || {}
+  }
+  return artOrRef
+}
+
+function getGridArticles(sec) {
+  const articles = getSectionArticles(sec)
+  if (!sec.featureArticle) return articles
+  const featureId = typeof sec.featureArticle === 'string'
+    ? sec.featureArticle
+    : sec.featureArticle?.documentId
+  return articles.filter(a => {
+    const id = typeof a === 'string' ? a : a?.documentId
+    return id !== featureId
+  })
 }
 
 function getArticleSection(art) {
@@ -1786,9 +1934,7 @@ function resetArticleOrder() {
 }
 
 .csm-preview__content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  /* wrapper only — layout handled by .csm-preview__layout */
 }
 
 .csm-preview__section {
@@ -1827,6 +1973,160 @@ function resetArticleOrder() {
 }
 
 .csm-preview__footer .material-symbols-rounded { font-size: 16px; flex-shrink: 0; }
+
+/* ======== 预览布局 ======== */
+.csm-preview__layout {
+  display: flex;
+  gap: 20px;
+}
+
+.csm-preview__main {
+  flex: 1;
+  min-width: 0;
+}
+
+.csm-preview__sidebar {
+  flex: 0 0 140px;
+  padding-left: 16px;
+  border-left: 1px solid #F1F5F9;
+}
+
+.csm-preview__sidebar-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.csm-preview__sidebar-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1E293B;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.csm-preview__sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.csm-preview__sidebar-link {
+  font-size: 13px;
+  color: #64748B;
+}
+
+.csm-preview__sidebar-tag {
+  font-size: 10px;
+  font-weight: 500;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #ECEBFF;
+  color: #635bff;
+}
+
+/* ======== Featured 大卡片（横向） ======== */
+.csm-featured-card {
+  display: flex;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border: 1px solid #F1F5F9;
+}
+
+.csm-featured-card__thumb {
+  flex: 0 0 40%;
+  min-height: 120px;
+  background: linear-gradient(135deg, #ECEBFF 0%, #DDD9FE 50%, #ECEBFF 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.csm-featured-card__thumb .material-symbols-rounded {
+  font-size: 36px;
+  color: #a5b4fc;
+  opacity: 0.6;
+}
+
+.csm-featured-card__body {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* ======== Grid 卡片（纵向） ======== */
+.csm-grid-cards {
+  display: grid;
+  gap: 12px;
+}
+
+.csm-grid-card {
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  border: 1px solid #F1F5F9;
+}
+
+.csm-grid-card__thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, #ECEBFF 0%, #DDD9FE 50%, #ECEBFF 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.csm-grid-card__thumb .material-symbols-rounded {
+  font-size: 28px;
+  color: #a5b4fc;
+  opacity: 0.6;
+}
+
+.csm-grid-card__body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ======== 预览卡片共用文字 ======== */
+.csm-preview-card__date {
+  font-size: 12px;
+  color: #94A3B8;
+  display: block;
+}
+
+.csm-preview-card__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1E293B;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.csm-preview-card__desc {
+  font-size: 12px;
+  color: #94A3B8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 2px;
+}
 
 /* ======== 对话框 ======== */
 .csm-dialog-overlay {
@@ -1921,6 +2221,9 @@ function resetArticleOrder() {
   .csm-form-grid { grid-template-columns: 1fr; }
   .csm-body-split { flex-direction: column; }
   .csm-style-list { flex: none; }
+  .csm-preview__layout { flex-direction: column; }
+  .csm-preview__sidebar { flex: none; border-left: none; border-top: 1px solid #F1F5F9; padding-left: 0; padding-top: 16px; }
+  .csm-grid-cards { grid-template-columns: repeat(2, 1fr) !important; }
 }
 
 @media (max-width: 768px) {
@@ -2031,4 +2334,28 @@ function resetArticleOrder() {
 
 :global([data-theme="dark"] .operation-notice) { background: #064E3B; }
 :global([data-theme="dark"] .operation-notice--error) { background: #450A0A; }
+
+/* 暗色 — 预览面板新元素 */
+:global([data-theme="dark"] .csm-preview__layout) {  }
+:global([data-theme="dark"] .csm-preview__sidebar) { border-left-color: #334155; }
+:global([data-theme="dark"] .csm-preview__sidebar-title) { color: #F1F5F9; }
+:global([data-theme="dark"] .csm-preview__sidebar-link) { color: #94A3B8; }
+:global([data-theme="dark"] .csm-preview__sidebar-tag) { background: #312e81; color: #a5b4fc; }
+
+:global([data-theme="dark"] .csm-featured-card) { background: #1E293B; border-color: #334155; }
+:global([data-theme="dark"] .csm-featured-card__thumb) { background: linear-gradient(135deg, #312e81 0%, #3730a3 50%, #312e81 100%); }
+:global([data-theme="dark"] .csm-featured-card__thumb .material-symbols-rounded) { color: #6366f1; }
+
+:global([data-theme="dark"] .csm-grid-card) { background: #1E293B; border-color: #334155; }
+:global([data-theme="dark"] .csm-grid-card__thumb) { background: linear-gradient(135deg, #312e81 0%, #3730a3 50%, #312e81 100%); }
+:global([data-theme="dark"] .csm-grid-card__thumb .material-symbols-rounded) { color: #6366f1; }
+
+:global([data-theme="dark"] .csm-preview-card__title) { color: #F1F5F9; }
+:global([data-theme="dark"] .csm-preview-card__date) { color: #64748B; }
+:global([data-theme="dark"] .csm-preview-card__desc) { color: #94A3B8; }
+
+/* 暗色 — 响应式覆盖 */
+@media (max-width: 1024px) {
+  :global([data-theme="dark"] .csm-preview__sidebar) { border-left-color: #334155; }
+}
 </style>
