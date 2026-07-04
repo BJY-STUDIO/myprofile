@@ -277,9 +277,9 @@
                   <span class="material-symbols-rounded csm-order-section__chevron" :class="{ 'csm-order-section__chevron--open': expandedOrderSections.has(si) }">chevron_right</span>
                 </div>
                 <div v-if="expandedOrderSections.has(si)" class="csm-order-articles">
-                  <!-- Feature Article（置顶显示） -->
+                  <!-- Feature Article（置顶显示，仅有 feature article 时才显示） -->
                   <div
-                    v-if="resolveArticle(sec.featureArticle)"
+                    v-if="resolveArticle(sec.featureArticle)?.title"
                     class="csm-order-article csm-order-article--feature"
                   >
                     <span class="material-symbols-rounded csm-order-article__drag" style="opacity:.3;">drag_indicator</span>
@@ -288,7 +288,7 @@
                     </span>
                     <span class="csm-order-article__thumb csm-order-article__thumb--feature"><span class="material-symbols-rounded">deployed_code</span></span>
                     <div class="csm-order-article__info">
-                      <span class="csm-order-article__title">{{ resolveArticle(sec.featureArticle).title || '(Untitled)' }}</span>
+                      <span class="csm-order-article__title">{{ resolveArticle(sec.featureArticle).title }}</span>
                       <span class="csm-order-article__date">{{ formatDate(resolveArticle(sec.featureArticle).createdAt) }}</span>
                     </div>
                     <span class="csm-order-article__badge csm-order-article__badge--feature">
