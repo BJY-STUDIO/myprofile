@@ -3197,10 +3197,10 @@ function getReadTime(content) {
 }
 
 .ed-settings__header {
-  padding: 12px 16px 0;
-  font-size: 12px;
-  font-weight: 500;
-  color: #94A3B8;
+  padding: 14px 16px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1E293B;
   flex-shrink: 0;
 }
 
@@ -4556,7 +4556,7 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__header {
-  color: #475569;
+  color: #E2E8F0;
 }
 
 [data-theme="dark"] .ed-settings__section {
