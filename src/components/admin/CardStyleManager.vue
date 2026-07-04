@@ -225,259 +225,8 @@
                   </div>
                 </div>
               </div>
-              <div v-if="visibleSections.length" class="csm-preview__sidebar">
-                <span class="csm-preview__sidebar-label">On this page</span>
-                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
-                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
-                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
-                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="csm-preview__footer">
-            <span class="material-symbols-rounded">info</span>
-            <span>Changes are autosaved and will be reflected on the homepage immediately.</span>
-          </div>
-        </div>
-      </div>
 
-      <!-- ======== Tab: Section Styles ======== -->
-      <div v-if="activeTab === 'styles'" class="csm-body">
-        <div class="csm-main">
-          <div class="csm-body-split">
-            <!-- 左：Section 列表 -->
-            <div class="csm-style-list">
-              <div class="csm-style-list__header">
-                <h2 class="csm-card__title">Manage section styles</h2>
-                <p class="csm-card__desc">Control the visual appearance of each section on your homepage</p>
-              </div>
-              <div v-if="sections.length" class="csm-style-items">
-                <div
-                  v-for="(sec, i) in sections"
-                  :key="sec.documentId"
-                  class="csm-style-item"
-                  :class="{ 'csm-style-item--active': selectedStyleIndex === i }"
-                  @click="selectedStyleIndex = i"
-                >
-                  <span class="material-symbols-rounded csm-style-item__drag">drag_indicator</span>
-                  <span class="csm-style-item__icon">{{ (sec.title || 'S')[0].toUpperCase() }}</span>
-                  <div>
-                    <span class="csm-style-item__name">{{ sec.title || '(Untitled)' }}</span>
-                    <span class="csm-style-item__subtitle">{{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}</span>
-                  </div>
-                  <span class="material-symbols-rounded csm-style-item__chevron">chevron_right</span>
-                </div>
-              </div>
-              <button class="csm-add-cta csm-add-cta--dashed" @click="onCreateSection">
-                <span class="material-symbols-rounded">add</span>
-                Add Section Style
-              </button>
-            </div>
-            <!-- 右：编辑表单 -->
-            <div v-if="selectedStyleIndex >= 0 && sections[selectedStyleIndex]" class="csm-style-form">
-              <h3 class="csm-card__title">Edit Section Style</h3>
-              <p class="csm-card__desc" style="margin-bottom:24px;">Customize the appearance of this section</p>
 
-              <!-- 字段1: Section Type -->
-              <div class="csm-field-group" style="margin-bottom:20px;">
-                <label class="csm-field-label">Section Type</label>
-                <div class="csm-select-wrapper">
-                  <button type="button" class="csm-select" :class="{ 'csm-select--open': styleSectionTypeOpen }" @click="styleSectionTypeOpen = !styleSectionTypeOpen">
-                    <span class="csm-select__icon-indicator">{{ (sections[selectedStyleIndex].title || 'S')[0].toUpperCase() }}</span>
-                    <span>{{ sections[selectedStyleIndex].headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}</span>
-                    <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
-                  </button>
-                  <Transition name="csm-dropdown">
-                    <div v-if="styleSectionTypeOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedStyleIndex].headingLevel === 'section-header' }" @click="updateStyleField('headingLevel', 'section-header'); styleSectionTypeOpen = false">Section Header</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedStyleIndex].headingLevel === 'sub-heading' }" @click="updateStyleField('headingLevel', 'sub-heading'); styleSectionTypeOpen = false">Sub Heading</button>
-                    </div>
-                  </Transition>
-                </div>
-              </div>
-
-              <!-- 字段2: Section Title -->
-              <div class="csm-field-group" style="margin-bottom:20px;">
-                <label class="csm-field-label">Section Title</label>
-                <input type="text" class="csm-input" :value="sections[selectedStyleIndex].title" @change="updateStyleField('title', $event.target.value)" />
-                <span class="csm-field-hint">This title will be displayed on the homepage</span>
-              </div>
-
-              <!-- 字段3: Title Size -->
-              <div class="csm-field-group" style="margin-bottom:20px;">
-                <label class="csm-field-label">Title Style</label>
-                <div class="csm-select-wrapper">
-                  <button type="button" class="csm-select" :class="{ 'csm-select--open': styleTitleSizeOpen }" @click="styleTitleSizeOpen = !styleTitleSizeOpen">
-                    <span>{{ getTitleSizeLabel(sections[selectedStyleIndex]) }}</span>
-                    <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
-                  </button>
-                  <Transition name="csm-dropdown">
-                    <div v-if="styleTitleSizeOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTitleSize() === 'large' }" @click="updateStyleField('headingLevel', 'section-header'); styleTitleSizeOpen = false">Large (H2)</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTitleSize() === 'medium' }" @click="updateStyleField('headingLevel', 'sub-heading'); styleTitleSizeOpen = false">Medium (H3)</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTitleSize() === 'small' }" @click="updateStyleField('headingLevel', 'small-heading'); styleTitleSizeOpen = false">Small (H4)</button>
-                    </div>
-                  </Transition>
-                </div>
-                <span class="csm-field-hint">Controls the size of the section title</span>
-              </div>
-
-              <!-- 字段4: Title Alignment -->
-              <div class="csm-field-group" style="margin-bottom:20px;">
-                <label class="csm-field-label">Title Alignment</label>
-                <div class="csm-align-group">
-                  <button type="button" class="csm-align-btn" :class="{ 'csm-align-btn--active': getStyleAlignment() === 'left' }" @click="updateStyleField('titleAlignment', 'left')" title="Left align">
-                    <span class="material-symbols-rounded">format_align_left</span>
-                  </button>
-                  <button type="button" class="csm-align-btn" :class="{ 'csm-align-btn--active': getStyleAlignment() === 'center' }" @click="updateStyleField('titleAlignment', 'center')" title="Center align">
-                    <span class="material-symbols-rounded">format_align_center</span>
-                  </button>
-                  <button type="button" class="csm-align-btn" :class="{ 'csm-align-btn--active': getStyleAlignment() === 'right' }" @click="updateStyleField('titleAlignment', 'right')" title="Right align">
-                    <span class="material-symbols-rounded">format_align_right</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- 字段5: Title Color -->
-              <div class="csm-field-group" style="margin-bottom:24px;">
-                <label class="csm-field-label">Title Color</label>
-                <div class="csm-color-input">
-                  <input type="color" class="csm-color-swatch" :value="getStyleTitleColor()" @input="updateStyleField('titleColor', $event.target.value)" />
-                  <input type="text" class="csm-input csm-input--hex" :value="getStyleTitleColor()" @change="updateStyleField('titleColor', $event.target.value)" />
-                </div>
-              </div>
-
-              <!-- 字段6-7: Spacing (2-col) -->
-              <div class="csm-form-grid">
-                <div class="csm-field-group">
-                  <label class="csm-field-label">Top Spacing</label>
-                  <div class="csm-select-wrapper">
-                    <button type="button" class="csm-select" :class="{ 'csm-select--open': styleTopSpacingOpen }" @click="styleTopSpacingOpen = !styleTopSpacingOpen">
-                      <span>{{ getStyleTopSpacing() }}</span>
-                      <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
-                    </button>
-                    <Transition name="csm-dropdown">
-                      <div v-if="styleTopSpacingOpen" class="csm-dropdown">
-                        <button v-for="opt in spacingOptions" :key="opt" type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTopSpacing() === opt }" @click="updateStyleField('topSpacing', opt.toLowerCase()); styleTopSpacingOpen = false">{{ opt }}</button>
-                      </div>
-                    </Transition>
-                  </div>
-                  <span class="csm-field-hint">Space above the section</span>
-                </div>
-                <div class="csm-field-group">
-                  <label class="csm-field-label">Bottom Spacing</label>
-                  <div class="csm-select-wrapper">
-                    <button type="button" class="csm-select" :class="{ 'csm-select--open': styleBottomSpacingOpen }" @click="styleBottomSpacingOpen = !styleBottomSpacingOpen">
-                      <span>{{ getStyleBottomSpacing() }}</span>
-                      <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
-                    </button>
-                    <Transition name="csm-dropdown">
-                      <div v-if="styleBottomSpacingOpen" class="csm-dropdown">
-                        <button v-for="opt in spacingOptions" :key="opt" type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleBottomSpacing() === opt }" @click="updateStyleField('bottomSpacing', opt.toLowerCase()); styleBottomSpacingOpen = false">{{ opt }}</button>
-                      </div>
-                    </Transition>
-                  </div>
-                  <span class="csm-field-hint">Space below the section</span>
-                </div>
-              </div>
-
-              <!-- 字段8-9: Divider (2-col) -->
-              <div class="csm-form-grid" style="margin-top:20px;">
-                <div class="csm-field-group">
-                  <label class="csm-field-label">Divider</label>
-                  <div class="csm-toggle-row">
-                    <button
-                      type="button"
-                      class="csm-toggle"
-                      :class="{ 'csm-toggle--on': getStyleDivider() }"
-                      @click="updateStyleField('divider', !getStyleDivider())"
-                    ><span class="csm-toggle__handle"></span></button>
-                    <span class="csm-toggle-label">{{ getStyleDivider() ? 'On' : 'Off' }}</span>
-                  </div>
-                  <span class="csm-field-hint">Show divider line below this section</span>
-                </div>
-                <div class="csm-field-group">
-                  <label class="csm-field-label">Divider Style</label>
-                  <div class="csm-select-wrapper">
-                    <button type="button" class="csm-select" :class="{ 'csm-select--open': styleDividerStyleOpen }" @click="styleDividerStyleOpen = !styleDividerStyleOpen" :disabled="!getStyleDivider()">
-                      <span class="csm-divider-preview" :style="{ borderTopStyle: getStyleDividerStyle() === 'dashed' ? 'dashed' : 'solid' }"></span>
-                      <span>{{ getStyleDividerStyleLabel() }}</span>
-                      <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
-                    </button>
-                    <Transition name="csm-dropdown">
-                      <div v-if="styleDividerStyleOpen" class="csm-dropdown">
-                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleDividerStyle() === 'solid' }" @click="updateStyleField('dividerStyle', 'solid'); styleDividerStyleOpen = false">Solid</button>
-                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleDividerStyle() === 'dashed' }" @click="updateStyleField('dividerStyle', 'dashed'); styleDividerStyleOpen = false">Dashed</button>
-                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleDividerStyle() === 'dotted' }" @click="updateStyleField('dividerStyle', 'dotted'); styleDividerStyleOpen = false">Dotted</button>
-                      </div>
-                    </Transition>
-                  </div>
-                </div>
-              </div>
-
-              <div class="csm-form-actions" style="margin-top:24px;">
-                <button class="csm-btn csm-btn--outlined" @click="resetStyleDefaults">
-                  <span class="material-symbols-rounded">restart_alt</span>
-                  Reset to Default
-                </button>
-                <button class="csm-btn csm-btn--primary" @click="saveStyleSection">
-                  <span class="material-symbols-rounded">save</span>
-                  Save Style
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- 右侧预览占位 -->
-        <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
-          <div class="csm-preview__header">
-            <div>
-              <h2 class="csm-preview__title">Homepage Preview</h2>
-              <p class="csm-preview__desc">This is how your homepage will look</p>
-            </div>
-            <div class="csm-view-toggle">
-              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
-            </div>
-          </div>
-          <div class="csm-preview__content">
-            <div class="csm-preview__layout">
-              <div class="csm-preview__main">
-                <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
-                  <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
-                  <div v-if="sec._fa.title" class="csm-featured-card">
-                    <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
-                    <div class="csm-featured-card__body">
-                      <span class="csm-preview-card__date">{{ formatDate(sec._fa.createdAt) }}</span>
-                      <span class="csm-preview-card__title">{{ sec._fa.title }}</span>
-                      <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
-                    </div>
-                  </div>
-                  <div v-if="sec._ga.length" class="csm-grid-cards" :style="{ gridTemplateColumns: 'repeat(' + Math.min(sec._ga.length, 3) + ', 1fr)' }">
-                    <div v-for="art in sec._ga" :key="art.documentId || art" class="csm-grid-card">
-                      <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
-                      <div class="csm-grid-card__body">
-                        <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
-                        <span class="csm-preview-card__title">{{ art.title }}</span>
-                        <span v-if="sec._ga.length <= 2 && art.description" class="csm-preview-card__desc">{{ art.description }}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
-                    <span class="material-symbols-rounded">article</span>
-                    <span>No articles yet</span>
-                  </div>
-                </div>
-              </div>
-              <div v-if="visibleSections.length" class="csm-preview__sidebar">
-                <span class="csm-preview__sidebar-label">On this page</span>
-                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
-                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
-                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
-                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
-                </div>
-              </div>
             </div>
           </div>
           <div class="csm-preview__footer">
@@ -521,7 +270,28 @@
                   </span>
                   <span class="material-symbols-rounded csm-order-section__chevron" :class="{ 'csm-order-section__chevron--open': expandedOrderSections.has(si) }">chevron_right</span>
                 </div>
-                <div v-if="expandedOrderSections.has(si) && getSectionArticles(sec).length" class="csm-order-articles">
+                <div v-if="expandedOrderSections.has(si) && (resolveArticle(sec.featureArticle) || getSectionArticles(sec).length)" class="csm-order-articles">
+                  <!-- Feature Article（置顶显示） -->
+                  <div
+                    v-if="resolveArticle(sec.featureArticle)"
+                    class="csm-order-article csm-order-article--feature"
+                  >
+                    <span class="material-symbols-rounded csm-order-article__drag" style="opacity:.3;">drag_indicator</span>
+                    <span class="csm-order-article__num">
+                      <span class="material-symbols-rounded" style="font-size:16px;color:#6366F1;">star</span>
+                    </span>
+                    <span class="csm-order-article__thumb csm-order-article__thumb--feature"><span class="material-symbols-rounded">deployed_code</span></span>
+                    <div class="csm-order-article__info">
+                      <span class="csm-order-article__title">{{ resolveArticle(sec.featureArticle).title || '(Untitled)' }}</span>
+                      <span class="csm-order-article__date">{{ formatDate(resolveArticle(sec.featureArticle).createdAt) }}</span>
+                    </div>
+                    <span class="csm-order-article__badge csm-order-article__badge--feature">
+                      <span class="material-symbols-rounded" style="font-size:14px;">star</span>
+                      Feature Card
+                    </span>
+                    <button type="button" class="csm-icon-btn"><span class="material-symbols-rounded">more_vert</span></button>
+                  </div>
+                  <!-- Regular Articles -->
                   <div
                     v-for="(art, ai) in getSectionArticles(sec)"
                     :key="art.documentId"
@@ -590,14 +360,8 @@
                   </div>
                 </div>
               </div>
-              <div v-if="visibleSections.length" class="csm-preview__sidebar">
-                <span class="csm-preview__sidebar-label">On this page</span>
-                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
-                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
-                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
-                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
-                </div>
-              </div>
+
+
             </div>
           </div>
           <div class="csm-preview__footer">
@@ -645,8 +409,6 @@
                     <th>Section</th>
                     <th>Card Type</th>
                     <th>Size</th>
-                    <th>Order</th>
-                    <th>Status</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -654,7 +416,6 @@
                   <tr v-for="art in filteredArticles" :key="art.documentId">
                     <td>
                       <div class="csm-table-article">
-                        <span class="material-symbols-rounded csm-table-article__drag" draggable="true">drag_indicator</span>
                         <div class="csm-table-article__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
                         <div>
                           <span class="csm-table-article__title">{{ art.title || '(Untitled)' }}</span>
@@ -679,15 +440,20 @@
                         </Transition>
                       </div>
                     </td>
-                    <td><span class="csm-table-size">{{ getCardSizeLabel(art) }}</span></td>
-                    <td><input type="number" class="csm-input csm-input--tiny" :value="art.sortOrder ?? 0" @change="updateArticleOrder(art, $event.target.value)" /></td>
                     <td>
-                      <button
-                        type="button"
-                        class="csm-toggle"
-                        :class="{ 'csm-toggle--on': art.status === 'published' }"
-                        @click.stop="toggleArticleStatus(art)"
-                      ><span class="csm-toggle__handle"></span></button>
+                      <div class="csm-select-wrapper csm-select-wrapper--inline">
+                        <button type="button" class="csm-select csm-select--sm" :class="{ 'csm-select--open': cardSizeOpen[art.documentId] }" @click="toggleCardSize(art.documentId)">
+                          <span>{{ getCardSizeLabel(art) }}</span>
+                          <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
+                        </button>
+                        <Transition name="csm-dropdown">
+                          <div v-if="cardSizeOpen[art.documentId]" class="csm-dropdown">
+                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardSize === 'large' }" @click="updateArticleCardSize(art, 'large')">Large</button>
+                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardSize === 'medium' || !art.cardSize }" @click="updateArticleCardSize(art, 'medium')">Medium</button>
+                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardSize === 'small' }" @click="updateArticleCardSize(art, 'small')">Small</button>
+                          </div>
+                        </Transition>
+                      </div>
                     </td>
                     <td>
                       <div class="csm-actions-menu-wrap">
@@ -751,14 +517,8 @@
                   </div>
                 </div>
               </div>
-              <div v-if="visibleSections.length" class="csm-preview__sidebar">
-                <span class="csm-preview__sidebar-label">On this page</span>
-                <span class="csm-preview__sidebar-title">Kernel's Blog</span>
-                <div v-for="(sec, i) in visibleSections" :key="sec.documentId" class="csm-preview__sidebar-item">
-                  <span class="csm-preview__sidebar-link">{{ sec.title }}</span>
-                  <span v-if="i === 0" class="csm-preview__sidebar-tag">Featured</span>
-                </div>
-              </div>
+
+
             </div>
           </div>
           <div class="csm-preview__footer">
@@ -851,7 +611,6 @@ const activeTab = ref('structure')
 
 const tabs = [
   { key: 'structure', label: 'Content Structure' },
-  { key: 'styles', label: 'Section Styles' },
   { key: 'order', label: 'Article Order' },
   { key: 'layout', label: 'Card Layout' },
 ]
@@ -876,6 +635,7 @@ const expandedOrderSections = ref(new Set())
 // Card Layout
 const cardSearchQuery = ref('')
 const cardTypeOpen = ref({})
+const cardSizeOpen = ref({})
 const cardActionsOpen = ref({})
 const previewMode = ref('desktop') // 'desktop' | 'mobile'
 
@@ -887,6 +647,7 @@ function closeAllDropdowns() {
   styleBottomSpacingOpen.value = false
   styleDividerStyleOpen.value = false
   cardTypeOpen.value = {}
+  cardSizeOpen.value = {}
   cardActionsOpen.value = {}
 }
 
@@ -1224,6 +985,10 @@ function toggleCardType(docId) {
   cardTypeOpen.value = { ...cardTypeOpen.value, [docId]: !cardTypeOpen.value[docId] }
 }
 
+function toggleCardSize(docId) {
+  cardSizeOpen.value = { ...cardSizeOpen.value, [docId]: !cardSizeOpen.value[docId] }
+}
+
 function toggleCardActions(docId) {
   cardActionsOpen.value = { ...cardActionsOpen.value, [docId]: !cardActionsOpen.value[docId] }
 }
@@ -1234,6 +999,17 @@ async function updateArticleCardType(art, type) {
     await cmUpdate(props.token, ART_UID, art.documentId, { cardType: type })
     art.cardType = type
     showNotice('Card type updated')
+  } catch (e) {
+    showNotice(parseApiError(e), true)
+  }
+}
+
+async function updateArticleCardSize(art, size) {
+  cardSizeOpen.value = { ...cardSizeOpen.value, [art.documentId]: false }
+  try {
+    await cmUpdate(props.token, ART_UID, art.documentId, { cardSize: size })
+    art.cardSize = size
+    showNotice('Card size updated')
   } catch (e) {
     showNotice(parseApiError(e), true)
   }
@@ -2286,6 +2062,33 @@ function onArticleDrop(e, si, ai) {
   gap: 4px;
   font-size: 12px;
   color: #64748B;
+  flex-shrink: 0;
+}
+
+.csm-order-article--feature {
+  border-color: #E0E7FF;
+  background: #FAFAFF;
+  margin-bottom: 8px;
+}
+
+.csm-order-article__thumb--feature {
+  background: #EEF2FF;
+}
+.csm-order-article__thumb--feature .material-symbols-rounded {
+  color: #6366F1;
+  opacity: 1;
+}
+
+.csm-order-article__badge--feature {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #6366F1;
+  background: #EEF2FF;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 500;
   flex-shrink: 0;
 }
 
