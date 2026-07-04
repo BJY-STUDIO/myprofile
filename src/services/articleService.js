@@ -1290,3 +1290,49 @@ export async function cmDelete(token, uid, documentId) {
   }
   try { return await res.json() } catch { return {} }
 }
+
+/**
+ * 发布内容（draftAndPublish 专用）
+ * @param {string} token
+ * @param {string} uid
+ * @param {string} documentId
+ * @returns {Promise<object>}
+ */
+export async function cmPublish(token, uid, documentId) {
+  const res = await fetch(
+    `${ADMIN_API_BASE}/content-manager/collection-types/${uid}/${documentId}/actions/publish`,
+    {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+    }
+  )
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(text || `cmPublish ${uid} failed: ${res.status}`)
+  }
+  const json = await res.json()
+  return json.data || json
+}
+
+/**
+ * 取消发布内容（draftAndPublish 专用）
+ * @param {string} token
+ * @param {string} uid
+ * @param {string} documentId
+ * @returns {Promise<object>}
+ */
+export async function cmUnpublish(token, uid, documentId) {
+  const res = await fetch(
+    `${ADMIN_API_BASE}/content-manager/collection-types/${uid}/${documentId}/actions/unpublish`,
+    {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}` },
+    }
+  )
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(text || `cmUnpublish ${uid} failed: ${res.status}`)
+  }
+  const json = await res.json()
+  return json.data || json
+}

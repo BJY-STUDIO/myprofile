@@ -832,7 +832,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { cmList, cmCreate, cmUpdate, cmDelete } from '@/services/articleService'
+import { cmList, cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import '@material/web/progress/linear-progress'
 
@@ -1250,12 +1250,15 @@ async function updateArticleOrder(art, val) {
 async function toggleArticleStatus(art) {
   const isPublished = !!art.publishedAt
   try {
-    const data = isPublished
-      ? { publishedAt: null }
-      : { publishedAt: new Date().toISOString() }
-    await cmUpdate(props.token, ART_UID, art.documentId, data)
-    art.publishedAt = data.publishedAt
-    showNotice(isPublished ? 'Article unpublished' : 'Article published')
+    if (isPublished) {
+      await cmUnpublish(props.token, ART_UID, art.documentId)
+      art.publishedAt = null
+      showNotice('Article unpublished')
+    } else {
+      await cmPublish(props.token, ART_UID, art.documentId)
+      art.publishedAt = new Date().toISOString()
+      showNotice('Article published')
+    }
   } catch (e) {
     showNotice(parseApiError(e), true)
   }

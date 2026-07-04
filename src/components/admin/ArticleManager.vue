@@ -724,7 +724,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import { cmCreate, cmUpdate, cmDelete } from '@/services/articleService'
+import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { Marked } from 'marked'
 import { marked as globalMarked } from 'marked'
@@ -1218,7 +1218,7 @@ function collectFormData(publish) {
   const featuredImage = form.value.featuredImage || undefined
   const featuredImageAlt = form.value.featuredImageAlt || undefined
 
-  return { title, slug, description, content, date, sortOrder, tags, featuredImage, featuredImageAlt, publishedAt: publish ? new Date().toISOString() : null }
+  return { title, slug, description, content, date, sortOrder, tags, featuredImage, featuredImageAlt }
 }
 
 async function onSaveDraft() {
@@ -1228,9 +1228,13 @@ async function onSaveDraft() {
     if (editingIndex.value >= 0) {
       const docId = articles.value[editingIndex.value].documentId
       await cmUpdate(props.token, UID, docId, data)
+      // If currently published, unpublish to make it a draft
+      if (articles.value[editingIndex.value].publishedAt) {
+        await cmUnpublish(props.token, UID, docId)
+      }
       showNotice('草稿已保存')
     } else {
-      const result = await cmCreate(props.token, UID, data)
+      await cmCreate(props.token, UID, data)
       showNotice('草稿已创建')
     }
     lastSavedAt.value = 'just now'
@@ -1250,9 +1254,18 @@ async function onSavePublish() {
     if (editingIndex.value >= 0) {
       const docId = articles.value[editingIndex.value].documentId
       await cmUpdate(props.token, UID, docId, data)
+      // Publish via action endpoint
+      if (!articles.value[editingIndex.value].publishedAt) {
+        await cmPublish(props.token, UID, docId)
+      }
       showNotice('文章已发布')
     } else {
-      await cmCreate(props.token, UID, data)
+      const result = await cmCreate(props.token, UID, data)
+      // Publish the newly created draft
+      const newDocId = result.documentId
+      if (newDocId) {
+        await cmPublish(props.token, UID, newDocId)
+      }
       showNotice('文章已创建并发布')
     }
     form.value.isPublished = true
@@ -1462,7 +1475,7 @@ async function bulkPublish() {
     for (const id of ids) {
       const art = articles.value.find(a => a.documentId === id)
       if (art && !art.publishedAt) {
-        await cmUpdate(props.token, UID, id, { publishedAt: new Date().toISOString() })
+        await cmPublish(props.token, UID, id)
       }
     }
     showNotice(`已批量发布 ${ids.length} 篇文章`)
