@@ -343,11 +343,68 @@
                   <span class="material-symbols-rounded ed-settings__section-arrow" :class="{ 'ed-settings__section-arrow--open': moreExpanded }">expand_more</span>
                 </h4>
               </div>
-              <div class="ed-settings__collapsible-body" :class="{ 'ed-settings__collapsible-body--open': moreExpanded }">
+              <div class="ed-settings__collapsible-body ed-settings__collapsible-body--more" :class="{ 'ed-settings__collapsible-body--open': moreExpanded }">
                 <div class="ed-settings__section">
                   <label class="ed-settings__alt-label">Slug (URL identifier)</label>
                   <input class="ed-settings__alt-input" v-model="form.slug" placeholder="auto-generated from title" />
                   <p class="ed-settings__helper">Leave empty to auto-generate from title</p>
+                </div>
+
+                <!-- Up Next 显示控制 -->
+                <div class="ed-settings__section" style="margin-top: 12px;">
+                  <div class="ed-toggle-row">
+                    <label class="ed-toggle-row__label">Show "Up Next" section</label>
+                    <button
+                      class="ed-toggle-switch"
+                      :class="{ 'ed-toggle-switch--on': form.showUpNext }"
+                      @click="form.showUpNext = !form.showUpNext"
+                      type="button"
+                      :aria-pressed="form.showUpNext"
+                    >
+                      <span class="ed-toggle-switch__thumb"></span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 关联文章管理 -->
+                <div v-if="form.showUpNext" class="ed-settings__section" style="margin-top: 12px;">
+                  <label class="ed-settings__alt-label">Related Articles</label>
+                  <p class="ed-settings__helper">Select articles to show in "Up Next". Leave empty for auto-selection.</p>
+
+                  <!-- 已关联文章列表 -->
+                  <div v-if="form.relatedArticles.length > 0" class="ed-related-list">
+                    <div v-for="(ra, ri) in form.relatedArticles" :key="ra.documentId" class="ed-related-item">
+                      <span class="ed-related-item__title">{{ ra.title || ra.slug || ra.documentId }}</span>
+                      <button class="ed-related-item__remove" @click="removeRelatedArticle(ri)" type="button" title="Remove">
+                        <span class="material-symbols-rounded">close</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- 搜索添加关联文章 -->
+                  <div class="ed-related-search">
+                    <input
+                      class="ed-settings__alt-input"
+                      :value="relatedSearchQuery"
+                      @input="onRelatedSearchInput"
+                      placeholder="Search articles to add..."
+                      @focus="relatedSearchQuery && searchRelatedArticles(relatedSearchQuery)"
+                    />
+                    <!-- 搜索结果下拉 -->
+                    <div v-if="relatedSearchOpen && (relatedSearchResults.length > 0 || relatedSearchLoading)" class="ed-related-dropdown">
+                      <div v-if="relatedSearchLoading" class="ed-related-dropdown__loading">Searching...</div>
+                      <button
+                        v-for="result in relatedSearchResults"
+                        :key="result.documentId"
+                        class="ed-related-dropdown__item"
+                        @click="addRelatedArticle(result)"
+                        type="button"
+                      >
+                        <span class="ed-related-dropdown__title">{{ result.title }}</span>
+                        <span class="ed-related-dropdown__slug">{{ result.slug }}</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -713,7 +770,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, AuthExpiredError } from '@/services/articleService'
+import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, cmList, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { Marked } from 'marked'
 import { marked as globalMarked } from 'marked'
@@ -750,6 +807,10 @@ const showTagInput = ref(false)
 const newTagValue = ref('')
 const lastSavedAt = ref('')
 const headingMenuOpen = ref(false)
+const relatedSearchQuery = ref('')
+const relatedSearchResults = ref([])
+const relatedSearchOpen = ref(false)
+const relatedSearchLoading = ref(false)
 
 // ===== Heading 选项 =====
 const headingOptions = [
@@ -877,6 +938,8 @@ const form = ref({
   isPublished: false,
   featuredImage: '',
   featuredImageAlt: '',
+  showUpNext: true,
+  relatedArticles: [],   // [{ documentId, title, slug }]
 })
 
 // ===== Markdown 渲染 =====
@@ -1147,6 +1210,9 @@ function handleClickOutside(e) {
   if (tagDropdownOpen.value && !e.target.closest('.am-dropdown, .am-dropdown-menu')) {
     tagDropdownOpen.value = false
   }
+  if (relatedSearchOpen.value && !e.target.closest('.ed-related-search')) {
+    relatedSearchOpen.value = false
+  }
 }
 document.addEventListener('click', handleClickOutside, true)
 onBeforeUnmount(() => {
@@ -1172,9 +1238,14 @@ function onCreate() {
     isPublished: false,
     featuredImage: '',
     featuredImageAlt: '',
+    showUpNext: true,
+    relatedArticles: [],
   }
   markdownTab.value = 'edit'
   lastSavedAt.value = ''
+  relatedSearchQuery.value = ''
+  relatedSearchResults.value = []
+  relatedSearchOpen.value = false
   setTimeout(() => { editorTransition.value = '' }, 350)
 }
 
@@ -1184,6 +1255,13 @@ function onEdit(i) {
   editorTransition.value = 'enter'
   editingIndex.value = i
   const tags = Array.isArray(art.tags) ? art.tags : []
+  // 关联文章映射（Strapi content-manager API 返回的 relatedArticles 是对象数组或 documentId 数组）
+  const relatedArticles = Array.isArray(art.relatedArticles)
+    ? art.relatedArticles.map(a => typeof a === 'object'
+      ? { documentId: a.documentId, title: a.title || '', slug: a.slug || '' }
+      : { documentId: a, title: '', slug: '' }
+    )
+    : []
   form.value = {
     title: art.title || '',
     slug: art.slug || '',
@@ -1195,9 +1273,14 @@ function onEdit(i) {
     isPublished: isArticlePublished(art),
     featuredImage: art.featuredImage || '',
     featuredImageAlt: art.featuredImageAlt || '',
+    showUpNext: art.showUpNext !== false,
+    relatedArticles,
   }
   markdownTab.value = 'edit'
   lastSavedAt.value = ''
+  relatedSearchQuery.value = ''
+  relatedSearchResults.value = []
+  relatedSearchOpen.value = false
   setTimeout(() => { editorTransition.value = '' }, 350)
 }
 
@@ -1206,6 +1289,64 @@ function closeEditor() {
   editingIndex.value = -1
   // 动画结束后重置，避免后续切换残留
   setTimeout(() => { editorTransition.value = '' }, 300)
+}
+
+// ===== 关联文章搜索与管理 =====
+let relatedSearchTimer = null
+
+async function searchRelatedArticles(query) {
+  if (!query || query.trim().length < 1) {
+    relatedSearchResults.value = []
+    relatedSearchOpen.value = false
+    return
+  }
+  relatedSearchLoading.value = true
+  relatedSearchOpen.value = true
+  try {
+    const { results } = await cmList(props.token, UID, {
+      pageSize: 10,
+      sort: ['createdAt:desc'],
+      filters: {
+        title: { $containsi: query.trim() },
+      },
+    })
+    // 排除当前编辑的文章和已关联的文章
+    const currentDocId = editingIndex.value >= 0 ? articles.value[editingIndex.value]?.documentId : null
+    const existingIds = new Set(form.value.relatedArticles.map(a => a.documentId))
+    if (currentDocId) existingIds.add(currentDocId)
+    relatedSearchResults.value = results.filter(a => !existingIds.has(a.documentId))
+  } catch (e) {
+    console.error('[ArticleManager] 搜索关联文章失败:', e)
+    relatedSearchResults.value = []
+  } finally {
+    relatedSearchLoading.value = false
+  }
+}
+
+function onRelatedSearchInput(e) {
+  const query = e.target.value
+  relatedSearchQuery.value = query
+  clearTimeout(relatedSearchTimer)
+  relatedSearchTimer = setTimeout(() => searchRelatedArticles(query), 300)
+}
+
+function addRelatedArticle(art) {
+  form.value.relatedArticles.push({
+    documentId: art.documentId,
+    title: art.title || '',
+    slug: art.slug || '',
+  })
+  relatedSearchQuery.value = ''
+  relatedSearchResults.value = []
+  relatedSearchOpen.value = false
+}
+
+function removeRelatedArticle(index) {
+  form.value.relatedArticles.splice(index, 1)
+}
+
+function closeRelatedSearch() {
+  relatedSearchOpen.value = false
 }
 
 // ===== 保存 =====
@@ -1220,8 +1361,11 @@ function collectFormData(publish) {
   const tags = formTags.value
   const featuredImage = form.value.featuredImage || undefined
   const featuredImageAlt = form.value.featuredImageAlt || undefined
+  const showUpNext = form.value.showUpNext
+  // Strapi manyToMany 关联：发送 documentId 数组
+  const relatedArticles = form.value.relatedArticles.map(a => a.documentId)
 
-  return { title, slug, description, content, date, sortOrder, tags, featuredImage, featuredImageAlt }
+  return { title, slug, description, content, date, sortOrder, tags, featuredImage, featuredImageAlt, showUpNext, relatedArticles }
 }
 
 async function onSaveDraft() {
@@ -3344,6 +3488,169 @@ function getReadTime(content) {
   max-height: 200px;
 }
 
+.ed-settings__collapsible-body--more.ed-settings__collapsible-body--open {
+  max-height: 600px;
+  overflow-y: auto;
+}
+
+/* ===== Toggle switch (Up Next 控制) ===== */
+.ed-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ed-toggle-row__label {
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.ed-toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  background: #CBD5E1;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.ed-toggle-switch--on {
+  background: #6366F1;
+}
+
+.ed-toggle-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform 0.2s ease;
+}
+
+.ed-toggle-switch--on .ed-toggle-switch__thumb {
+  transform: translateX(20px);
+}
+
+/* ===== Related articles list & search ===== */
+.ed-related-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.ed-related-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  gap: 8px;
+}
+
+.ed-related-item__title {
+  font-size: 13px;
+  color: #1E293B;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.ed-related-item__remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  color: #94A3B8;
+  flex-shrink: 0;
+  padding: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.ed-related-item__remove:hover {
+  background: #FEE2E2;
+  color: #EF4444;
+}
+
+.ed-related-item__remove .material-symbols-rounded {
+  font-size: 16px;
+}
+
+.ed-related-search {
+  position: relative;
+  margin-top: 6px;
+}
+
+.ed-related-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  z-index: 100;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-top: 4px;
+}
+
+.ed-related-dropdown__loading {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #94A3B8;
+}
+
+.ed-related-dropdown__item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.ed-related-dropdown__item:hover {
+  background: #EEF2FF;
+}
+
+.ed-related-dropdown__title {
+  font-size: 13px;
+  color: #1E293B;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ed-related-dropdown__slug {
+  font-size: 11px;
+  color: #94A3B8;
+  margin-top: 2px;
+}
+
 .ed-settings__section--danger {
   padding: 16px;
   border-top: 1px solid #F0F0F5;
@@ -4658,6 +4965,54 @@ function getReadTime(content) {
 
 [data-theme="dark"] .ed-settings__section--collapsible:hover .ed-settings__section-title {
   color: #818CF8;
+}
+
+[data-theme="dark"] .ed-toggle-row__label {
+  color: #CBD5E1;
+}
+
+[data-theme="dark"] .ed-toggle-switch {
+  background: #475569;
+}
+
+[data-theme="dark"] .ed-toggle-switch--on {
+  background: #818CF8;
+}
+
+[data-theme="dark"] .ed-toggle-switch__thumb {
+  background: #1E293B;
+}
+
+[data-theme="dark"] .ed-related-item {
+  background: #1E293B;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .ed-related-item__title {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ed-related-item__remove:hover {
+  background: rgba(239, 68, 68, 0.15);
+  color: #F87171;
+}
+
+[data-theme="dark"] .ed-related-dropdown {
+  background: #1E293B;
+  border-color: #334155;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .ed-related-dropdown__item:hover {
+  background: rgba(129, 140, 248, 0.15);
+}
+
+[data-theme="dark"] .ed-related-dropdown__title {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ed-related-dropdown__slug {
+  color: #64748B;
 }
 
 [data-theme="dark"] .ed-settings__section--danger {

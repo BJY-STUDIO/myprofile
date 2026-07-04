@@ -416,6 +416,8 @@ function mapStrapiArticle(strapiArticle, includeContent = false) {
     icon: 'article',
     tags: strapiArticle.tags || [],
     sortOrder: strapiArticle.sortOrder ?? 0,
+    showUpNext: strapiArticle.showUpNext !== false,
+    relatedArticles: [],
     authors: [],
   }
 
@@ -426,6 +428,16 @@ function mapStrapiArticle(strapiArticle, includeContent = false) {
       role: strapiArticle.author.role || '',
       avatar: strapiArticle.author.avatar?.url || '',
     }]
+  }
+
+  // 关联文章映射（manyToMany self-relation，已在 populate=* 中加载）
+  if (Array.isArray(strapiArticle.relatedArticles) && strapiArticle.relatedArticles.length > 0) {
+    result.relatedArticles = strapiArticle.relatedArticles.map(a => ({
+      slug: a.slug || '',
+      title: a.title || '',
+      description: a.description || '',
+      date: formatDate(a.date || a.publishedAt || a.createdAt),
+    }))
   }
 
   // 内容映射

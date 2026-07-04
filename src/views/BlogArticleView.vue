@@ -90,7 +90,7 @@
 
     <!-- ======== Up Next（M3 文章页专有：推荐阅读） ======== -->
     <!-- 对照 m3: mio-up-next > .content-container(flex) > .empty + .section -->
-    <div class="mio-up-next" v-if="upNextArticles.length">
+    <div class="mio-up-next" v-if="article?.showUpNext !== false && upNextArticles.length">
       <div class="content-container" :class="{ 'no-toc': tocItems.length === 0 }">
         <div class="empty"></div>
         <div class="section">
@@ -578,8 +578,23 @@ function scrollToHeading(id) {
   }
 }
 
-// Up Next 数据 — 使用 articleList（可能是 API 数据或本地数据）
+// Up Next 数据 — 优先使用后端 relatedArticles，fallback 自动筛选
 const upNextArticles = computed(() => {
+  // showUpNext=false 时隐藏 Up Next 区域
+  if (article.value && article.value.showUpNext === false) return []
+
+  // 优先使用后端指定的关联文章
+  if (article.value?.relatedArticles?.length > 0) {
+    return article.value.relatedArticles.map(ra => ({
+      slug: ra.slug,
+      title: ra.title,
+      description: ra.description || '',
+      date: ra.date || '',
+      icon: 'article',
+    }))
+  }
+
+  // fallback: 自动筛选（排除当前文章，取前2篇）
   const currentSlug = route.params.slug
   return Object.values(articleList.value)
     .filter(a => a.slug !== currentSlug)

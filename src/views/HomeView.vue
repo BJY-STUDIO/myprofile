@@ -189,14 +189,13 @@ const sectionGroups = computed(() => {
   for (const sec of sections.value) {
     if (sec.noJumplink) {
       // noJumplink section: 开始新的 group，作为 parent 标题
-      // 之前的 group 收尾
       if (currentGroup) groups.push(currentGroup)
       currentGroup = { parent: sec, children: [] }
-    } else if (currentGroup) {
-      // 有 parent 的 section: 作为 child
+    } else if (currentGroup && currentGroup.parent && sec.headingLevel !== 'section-header') {
+      // 有 noJumplink parent 且自身是 sub-heading → 作为 child
       currentGroup.children.push(sec)
     } else {
-      // 没有 parent：独立 group（普通 section-header）
+      // section-header 类型或无 parent → 独立 group
       if (currentGroup) groups.push(currentGroup)
       currentGroup = { parent: null, children: [sec] }
     }
