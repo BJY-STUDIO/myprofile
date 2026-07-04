@@ -106,11 +106,11 @@
             <!-- 格式化工具栏 -->
             <div class="ed-toolbar">
               <div class="ed-toolbar__left">
-                <div class="ed-toolbar__heading-wrap">
+                <div class="ed-toolbar__heading-wrap" @mouseenter="headingMenuOpen = true" @mouseleave="headingMenuOpen = false">
                   <button class="ed-toolbar__btn ed-toolbar__heading-btn" @click="headingMenuOpen = !headingMenuOpen">
                     {{ headingLabel }} <span class="material-symbols-rounded">expand_more</span>
                   </button>
-                  <div v-if="headingMenuOpen" class="ed-toolbar__heading-menu">
+                  <div class="ed-toolbar__heading-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': headingMenuOpen }">
                     <button v-for="h in headingOptions" :key="h.key" @click="insertMd(h.key); headingMenuOpen = false"
                       class="ed-toolbar__heading-option" :class="{ 'ed-toolbar__heading-option--active': headingLabel === h.label }">
                       <span :class="'ed-toolbar__heading-preview ed-toolbar__heading-preview--' + h.key">{{ h.label }}</span>
@@ -237,14 +237,14 @@
             <!-- Document Tab Content -->
             <div v-if="settingsTab === 'document'" class="ed-settings__content">
               <!-- Status -->
-              <div class="ed-settings__section">
+              <div class="ed-settings__section ed-settings__dropdown-wrap" @mouseenter="statusDropdownEditorOpen = true" @mouseleave="statusDropdownEditorOpen = false">
                 <h4 class="ed-settings__section-title">Status</h4>
                 <button class="ed-settings__dropdown" @click="statusDropdownEditorOpen = !statusDropdownEditorOpen">
                   <span class="ed-settings__status-dot" :class="form.isPublished ? 'ed-settings__status-dot--published' : 'ed-settings__status-dot--draft'"></span>
                   {{ form.isPublished ? 'Published' : 'Draft' }}
                   <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
                 </button>
-                <div v-if="statusDropdownEditorOpen" class="ed-settings__dropdown-menu">
+                <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': statusDropdownEditorOpen }">
                   <button @click="form.isPublished = false; statusDropdownEditorOpen = false">
                     <span class="ed-settings__status-dot ed-settings__status-dot--draft"></span> Draft
                   </button>
@@ -258,14 +258,14 @@
               </div>
 
               <!-- Category -->
-              <div class="ed-settings__section ed-settings__category-dropdown">
+              <div class="ed-settings__section ed-settings__category-dropdown" @mouseenter="categoryEditorOpen = true" @mouseleave="categoryEditorOpen = false">
                 <h4 class="ed-settings__section-title">Category</h4>
                 <button class="ed-settings__dropdown" @click="categoryEditorOpen = !categoryEditorOpen">
                   <span class="material-symbols-rounded">folder</span>
                   {{ form.tagsDisplay ? formTags[0] : 'Select category' }}
                   <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
                 </button>
-                <div v-if="categoryEditorOpen" class="ed-settings__dropdown-menu">
+                <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': categoryEditorOpen }">
                   <button v-for="cat in editorCategoryOptions" :key="cat" @click="setCategory(cat); categoryEditorOpen = false">
                     <span class="material-symbols-rounded">folder</span> {{ cat }}
                   </button>
@@ -346,9 +346,9 @@
               </div>
               <div v-if="seoExpanded" class="ed-settings__section">
                 <label class="ed-settings__alt-label">Meta title</label>
-                <input class="ed-settings__alt-input" v-model="form.seoTitle" :placeholder="form.title || 'Article title'" />
+                <input class="ed-settings__alt-input" v-model="form.seoTitle" placeholder="Enter meta title for SEO" />
                 <label class="ed-settings__alt-label" style="margin-top:8px">Meta description</label>
-                <textarea class="ed-settings__alt-input ed-settings__textarea-field" v-model="form.seoDescription" rows="2" :placeholder="form.description || 'Article description'"></textarea>
+                <textarea class="ed-settings__alt-input ed-settings__textarea-field" v-model="form.seoDescription" rows="2" placeholder="Enter meta description for SEO (recommended 150-160 characters)"></textarea>
                 <label class="ed-settings__alt-label" style="margin-top:8px">Keywords</label>
                 <input class="ed-settings__alt-input" v-model="form.seoKeywords" placeholder="keyword1, keyword2" />
                 <p class="ed-settings__helper" style="margin-top:4px">
@@ -1138,10 +1138,10 @@ onMounted(() => {
 
 // ===== Click-outside: 关闭所有下拉菜单 =====
 function handleClickOutside(e) {
-  if (headingMenuOpen.value && !e.target.closest('.ed-toolbar__heading-btn, .ed-toolbar__heading-menu')) {
+  if (headingMenuOpen.value && !e.target.closest('.ed-toolbar__heading-wrap')) {
     headingMenuOpen.value = false
   }
-  if (statusDropdownEditorOpen.value && !e.target.closest('.ed-settings__dropdown, .ed-settings__dropdown-menu')) {
+  if (statusDropdownEditorOpen.value && !e.target.closest('.ed-settings__dropdown-wrap')) {
     statusDropdownEditorOpen.value = false
   }
   if (categoryEditorOpen.value && !e.target.closest('.ed-settings__category-dropdown')) {
@@ -1229,7 +1229,8 @@ function collectFormData(publish) {
   const slug = form.value.slug.trim()
   const description = form.value.description.trim()
   const content = form.value.content
-  const date = form.value.date
+  // Strapi date type expects 'yyyy-MM-dd' or null — empty string causes "Invalid format" error
+  const date = form.value.date || null
   const sortOrder = form.value.sortOrder ?? 0
   const tags = formTags.value
   const featuredImage = form.value.featuredImage || undefined
@@ -1239,53 +1240,45 @@ function collectFormData(publish) {
 }
 
 async function onSaveDraft() {
-  const data = collectFormData(false)
-  saving.value = true
-  try {
-    if (editingIndex.value >= 0) {
-      const docId = articles.value[editingIndex.value].documentId
-      await cmUpdate(props.token, UID, docId, data)
-      // If currently published, unpublish to make it a draft
-      if (articles.value[editingIndex.value].publishedAt) {
-        await cmUnpublish(props.token, UID, docId)
-      }
-      showNotice('草稿已保存')
-    } else {
-      await cmCreate(props.token, UID, data)
-      showNotice('草稿已创建')
-    }
-    lastSavedAt.value = 'just now'
-    setTimeout(() => { lastSavedAt.value = '2 minutes ago' }, 120000)
-    await reloadArticles()
-  } catch (e) {
-    showNotice(parseApiError(e), true)
-  } finally {
-    saving.value = false
-  }
+  // Ensure the form status reflects Draft
+  form.value.isPublished = false
+  await saveArticle()
 }
 
 async function onSavePublish() {
-  const data = collectFormData(true)
+  // Ensure the form status reflects Published
+  form.value.isPublished = true
+  await saveArticle()
+}
+
+async function saveArticle() {
+  const data = collectFormData()
   saving.value = true
   try {
+    let docId
     if (editingIndex.value >= 0) {
-      const docId = articles.value[editingIndex.value].documentId
+      docId = articles.value[editingIndex.value].documentId
       await cmUpdate(props.token, UID, docId, data)
-      // Publish via action endpoint
-      if (!articles.value[editingIndex.value].publishedAt) {
-        await cmPublish(props.token, UID, docId)
-      }
-      showNotice('文章已发布')
     } else {
       const result = await cmCreate(props.token, UID, data)
-      // Publish the newly created draft
-      const newDocId = result.documentId
-      if (newDocId) {
-        await cmPublish(props.token, UID, newDocId)
-      }
-      showNotice('文章已创建并发布')
+      docId = result.documentId
+      // Track the new article index for subsequent publish/unpublish
+      await reloadArticles()
+      editingIndex.value = articles.value.findIndex(a => a.documentId === docId)
     }
-    form.value.isPublished = true
+
+    if (docId) {
+      const wantPublished = form.value.isPublished
+      const wasPublished = articles.value[editingIndex.value]?.publishedAt
+
+      if (wantPublished && !wasPublished) {
+        await cmPublish(props.token, UID, docId)
+      } else if (!wantPublished && wasPublished) {
+        await cmUnpublish(props.token, UID, docId)
+      }
+    }
+
+    showNotice(form.value.isPublished ? '文章已发布' : '草稿已保存')
     lastSavedAt.value = 'just now'
     setTimeout(() => { lastSavedAt.value = '2 minutes ago' }, 120000)
     await reloadArticles()
@@ -2962,6 +2955,31 @@ function getReadTime(content) {
   color: #64748B;
 }
 
+/* Unified dropdown animate — all dropdown menus share this class */
+.ed-dropdown-animate {
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  border-width: 0;
+  box-shadow: none;
+  padding: 0;
+  transition: opacity 0.18s ease, max-height 0.22s ease, border-width 0s 0.22s, box-shadow 0s 0.22s;
+}
+
+.ed-dropdown-animate--open {
+  opacity: 1;
+  max-height: 300px;
+  border-width: 1px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  transition: opacity 0.18s ease, max-height 0.22s ease, border-width 0s 0s, box-shadow 0s 0s;
+}
+
+/* Heading dropdown menu specific — inherits pad from animate open state */
+.ed-toolbar__heading-menu.ed-dropdown-animate--open {
+  padding: 4px 0;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+}
+
 /* Heading dropdown */
 .ed-toolbar__heading-wrap {
   position: relative;
@@ -2976,10 +2994,7 @@ function getReadTime(content) {
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
   z-index: 100;
-  overflow: hidden;
-  padding: 4px 0;
 }
 
 .ed-toolbar__heading-option {
@@ -3367,16 +3382,25 @@ function getReadTime(content) {
 }
 
 /* Dropdown menu */
-.ed-settings__dropdown-menu {
+.ed-settings__dropdown-wrap {
   position: relative;
+}
+
+.ed-settings__dropdown-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
   display: flex;
   flex-direction: column;
-  border: 1px solid #E2E8F0;
   border-radius: 6px;
   background: #FFFFFF;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
   z-index: 10;
-  overflow: hidden;
+}
+
+/* Open state specific overrides for settings dropdown */
+.ed-settings__dropdown-menu.ed-dropdown-animate--open {
+  padding: 0;
 }
 
 .ed-settings__dropdown-menu button {
@@ -3564,6 +3588,18 @@ function getReadTime(content) {
 
 .ed-settings__alt-input::placeholder {
   color: #94A3B8;
+}
+
+.ed-settings__textarea-field {
+  height: auto;
+  min-height: 32px;
+  padding: 6px 10px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ed-settings__textarea-field:focus {
+  border-color: #6366F1;
 }
 
 /* Delete button */
@@ -4579,6 +4615,14 @@ function getReadTime(content) {
 [data-theme="dark"] .ed-settings__dropdown-menu {
   background: #1E293B;
   border-color: #475569;
+}
+
+[data-theme="dark"] .ed-dropdown-animate--open {
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+[data-theme="dark"] .ed-toolbar__heading-menu.ed-dropdown-animate--open {
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
 }
 
 [data-theme="dark"] .ed-settings__dropdown-menu button {
