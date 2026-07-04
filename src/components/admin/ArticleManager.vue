@@ -1023,7 +1023,24 @@ function scrollToHeading(lineIdx) {
   for (let i = 0; i < lineIdx; i++) pos += lines[i].length + 1
   ta.focus()
   ta.setSelectionRange(pos, pos)
-  ta.scrollTop = pos * 0.6
+
+  // Build a shadow div to measure the pixel height up to the cursor
+  const style = getComputedStyle(ta)
+  const shadow = document.createElement('div')
+  shadow.style.cssText = [
+    'position:absolute', 'visibility:hidden', 'white-space:pre-wrap',
+    'word-wrap:break-word', 'overflow-wrap:break-word',
+    `width:${style.width}`, `padding:${style.padding}`,
+    `border:${style.border}`, `font:${style.font}`,
+    `line-height:${style.lineHeight}`, `letter-spacing:${style.letterSpacing}`,
+    `tab-size:${style.tabSize}`
+  ].join(';')
+  shadow.textContent = ta.value.substring(0, pos) + '\n'
+  document.body.appendChild(shadow)
+  const targetScroll = shadow.scrollHeight - ta.clientHeight / 3
+  document.body.removeChild(shadow)
+
+  ta.scrollTop = Math.max(0, targetScroll)
 }
 
 function removeHeading(lineIdx) {
