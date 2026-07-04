@@ -724,7 +724,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish } from '@/services/articleService'
+import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { Marked } from 'marked'
 import { marked as globalMarked } from 'marked'
@@ -853,6 +853,7 @@ let noticeTimer = null
 
 // ===== API 错误解析（翻译为中文友好提示） =====
 function parseApiError(e) {
+  if (e instanceof AuthExpiredError) return '登录已过期，请重新登录'
   const msg = e.message || ''
   try {
     const parsed = JSON.parse(msg)

@@ -360,6 +360,7 @@ import {
   createNavItem,
   updateNavItemApi,
   deleteNavItemApi,
+  AuthExpiredError,
 } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import IconPicker from './IconPicker.vue'
@@ -421,6 +422,7 @@ onMounted(loadNavData)
 
 // ===== API 错误解析（翻译为中文友好提示） =====
 function parseApiError(e) {
+  if (e instanceof AuthExpiredError) return '登录已过期，请重新登录'
   const msg = e.message || ''
   try {
     const parsed = JSON.parse(msg)

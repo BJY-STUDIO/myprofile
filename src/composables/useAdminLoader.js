@@ -3,7 +3,7 @@
  * 提供：progress bar 时间推进、fadeIn 动画控制、冷启动指数退避重试
  */
 import { ref, onUnmounted } from 'vue'
-import { cmList } from '@/services/articleService'
+import { cmList, AuthExpiredError } from '@/services/articleService'
 
 // ======== 冷启动重试常量 ========
 const RETRY_BASE_DELAY = 5000
@@ -127,6 +127,11 @@ export function useAdminLoader() {
       transitionToLoaded(true)
       return
     } catch (e) {
+      // Token 过期，立即中断，不重试
+      if (e instanceof AuthExpiredError) {
+        transitionToLoaded(true)
+        return
+      }
       console.warn(`[adminLoader] 首次加载 ${uid} 失败，启动重试:`, e.message)
     }
 
@@ -150,7 +155,12 @@ export function useAdminLoader() {
         else onSuccess(results)
         transitionToLoaded(true)
         return
-      } catch {
+      } catch (e) {
+        // Token 过期，立即中断重试
+        if (e instanceof AuthExpiredError) {
+          transitionToLoaded(true)
+          return
+        }
         console.warn(`[adminLoader] 重试 ${attempt}/${MAX_RETRY_ATTEMPTS} 失败`)
       }
     }
@@ -199,6 +209,10 @@ export function useAdminLoader() {
       // 结果为空，也视为需要重试（可能是冷启动 API 返回空）
       console.warn('[adminLoader] 首次加载结果为空，启动重试')
     } catch (e) {
+      if (e instanceof AuthExpiredError) {
+        transitionToLoaded(true)
+        return
+      }
       console.warn('[adminLoader] 首次加载失败，启动重试:', e.message)
     }
 
@@ -219,7 +233,11 @@ export function useAdminLoader() {
           return
         }
         console.warn(`[adminLoader] 重试 ${attempt}/${MAX_RETRY_ATTEMPTS} 结果为空`)
-      } catch {
+      } catch (e) {
+        if (e instanceof AuthExpiredError) {
+          transitionToLoaded(true)
+          return
+        }
         console.warn(`[adminLoader] 重试 ${attempt}/${MAX_RETRY_ATTEMPTS} 失败`)
       }
     }

@@ -77,9 +77,9 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { strapiAdminLogin } from '@/services/articleService'
+import { strapiAdminLogin, strapiAdminMe, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import ArticleManager from '@/components/admin/ArticleManager.vue'
 import CardStyleManager from '@/components/admin/CardStyleManager.vue'
@@ -197,6 +197,29 @@ watch([authToken, () => route.query.tab], ([token, tab]) => {
     router.replace({ path: '/admin', query: { tab: 'dashboard' } })
   }
 }, { immediate: true })
+
+// ===== Token 过期自动跳登录 =====
+function handleAuthExpired() {
+  authToken.value = ''
+  sessionStorage.removeItem(ADMIN_TOKEN_KEY)
+}
+
+onMounted(() => {
+  // 监听全局 401 事件（由 articleService checkAdminResponse 派发）
+  window.addEventListener('auth:expired', handleAuthExpired)
+
+  // 验证现有 token 是否仍然有效
+  if (authToken.value) {
+    strapiAdminMe(authToken.value).catch(() => {
+      // token 无效（过期/被撤销），自动退回登录页
+      handleAuthExpired()
+    })
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('auth:expired', handleAuthExpired)
+})
 </script>
 
 <style scoped>

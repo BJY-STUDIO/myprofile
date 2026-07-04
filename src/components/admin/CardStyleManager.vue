@@ -832,7 +832,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { cmList, cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish } from '@/services/articleService'
+import { cmList, cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import '@material/web/progress/linear-progress'
 
@@ -912,6 +912,7 @@ const operationError = ref(false)
 let noticeTimer = null
 
 function parseApiError(e) {
+  if (e instanceof AuthExpiredError) return '登录已过期，请重新登录'
   const msg = e.message || ''
   try {
     const parsed = JSON.parse(msg)

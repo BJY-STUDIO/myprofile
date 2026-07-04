@@ -1044,6 +1044,25 @@ export function clearNavItemsCache() {
 const ADMIN_API_BASE = API_BASE_URL.replace(/\/api$/, '')
 
 /**
+ * 统一 401 拦截：检查响应状态码，若为 401 则派发全局事件并抛特殊错误
+ * 所有 Strapi Admin API 调用都应使用此函数检查响应
+ */
+export class AuthExpiredError extends Error {
+  constructor() {
+    super('auth:expired')
+    this.name = 'AuthExpiredError'
+  }
+}
+
+function checkAdminResponse(res) {
+  if (res.status === 401) {
+    // 派发全局事件，AdminView 监听后清 token 跳登录
+    window.dispatchEvent(new CustomEvent('auth:expired'))
+    throw new AuthExpiredError()
+  }
+}
+
+/**
  * Strapi 管理员登录
  * @param {string} email
  * @param {string} password
@@ -1074,6 +1093,7 @@ export async function strapiAdminMe(token) {
   const res = await fetchWithTimeout(`${ADMIN_API_BASE}/admin/users/me`, 15000, {
     headers: { 'Authorization': `Bearer ${token}` },
   })
+  checkAdminResponse(res)
   if (!res.ok) throw new Error(`Failed to fetch user: ${res.status}`)
   const json = await res.json()
   return json.data || json
@@ -1098,6 +1118,7 @@ export async function createNavItem(token, data) {
       body: JSON.stringify(data),
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `Create failed: ${res.status}`)
@@ -1126,6 +1147,7 @@ export async function updateNavItemApi(token, documentId, data) {
       body: JSON.stringify(data),
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `Update failed: ${res.status}`)
@@ -1150,6 +1172,7 @@ export async function deleteNavItemApi(token, documentId) {
       },
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `Delete failed: ${res.status}`)
@@ -1198,6 +1221,7 @@ export async function cmList(token, uid, params = {}) {
   const res = await fetch(url, {
     headers: { 'Authorization': `Bearer ${token}` },
   })
+  checkAdminResponse(res)
   if (!res.ok) throw new Error(`cmList ${uid} failed: ${res.status}`)
   const json = await res.json()
   return { results: json.results || [], pagination: json.pagination || {} }
@@ -1215,6 +1239,7 @@ export async function cmGet(token, uid, documentId) {
     `${ADMIN_API_BASE}/content-manager/collection-types/${uid}/${documentId}`,
     { headers: { 'Authorization': `Bearer ${token}` } }
   )
+  checkAdminResponse(res)
   if (!res.ok) throw new Error(`cmGet ${uid} failed: ${res.status}`)
   const json = await res.json()
   return json.data || json
@@ -1236,6 +1261,7 @@ export async function cmCreate(token, uid, data) {
       body: JSON.stringify(data),
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `cmCreate ${uid} failed: ${res.status}`)
@@ -1261,6 +1287,7 @@ export async function cmUpdate(token, uid, documentId, data) {
       body: JSON.stringify(data),
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `cmUpdate ${uid} failed: ${res.status}`)
@@ -1284,6 +1311,7 @@ export async function cmDelete(token, uid, documentId) {
       headers: { 'Authorization': `Bearer ${token}` },
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `cmDelete ${uid} failed: ${res.status}`)
@@ -1306,6 +1334,7 @@ export async function cmPublish(token, uid, documentId) {
       headers: { 'Authorization': `Bearer ${token}` },
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `cmPublish ${uid} failed: ${res.status}`)
@@ -1329,6 +1358,7 @@ export async function cmUnpublish(token, uid, documentId) {
       headers: { 'Authorization': `Bearer ${token}` },
     }
   )
+  checkAdminResponse(res)
   if (!res.ok) {
     const text = await res.text()
     throw new Error(text || `cmUnpublish ${uid} failed: ${res.status}`)
