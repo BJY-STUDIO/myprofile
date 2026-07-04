@@ -3081,6 +3081,7 @@ function getReadTime(content) {
 .ed-dropdown-animate--open {
   opacity: 1;
   max-height: 300px;
+  overflow-y: auto;
   border-width: 1px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.08);
   transition: opacity 0.18s ease, max-height 0.22s ease, border-width 0s 0s, box-shadow 0s 0s;
