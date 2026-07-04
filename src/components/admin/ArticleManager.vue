@@ -849,6 +849,24 @@ function getTagColorIndex(tagLabel) {
 const operationMessage = ref('')
 const operationError = ref(false)
 let noticeTimer = null
+
+// ===== API 错误解析（翻译为中文友好提示） =====
+function parseApiError(e) {
+  const msg = e.message || ''
+  try {
+    const parsed = JSON.parse(msg)
+    if (parsed.error?.status === 401 || parsed.error?.name === 'UnauthorizedError') {
+      return '登录已过期，请重新登录'
+    }
+    if (parsed.error?.message) return parsed.error.message
+  } catch { /* not JSON */ }
+  if (msg.includes('401') || msg.includes('Unauthorized')) return '登录已过期，请重新登录'
+  if (msg.includes('429') || msg.includes('Too Many')) return '请求过于频繁，请稍后重试'
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return '网络连接失败，请检查网络'
+  if (msg.includes('timeout')) return '请求超时，请稍后重试'
+  return '操作失败，请稍后重试'
+}
+
 function showNotice(msg, isError = false) {
   operationMessage.value = msg
   operationError.value = isError
@@ -1218,7 +1236,7 @@ async function onSaveDraft() {
     setTimeout(() => { lastSavedAt.value = '2 minutes ago' }, 120000)
     await reloadArticles()
   } catch (e) {
-    showNotice('保存失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -1241,7 +1259,7 @@ async function onSavePublish() {
     setTimeout(() => { lastSavedAt.value = '2 minutes ago' }, 120000)
     await reloadArticles()
   } catch (e) {
-    showNotice('保存失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -1266,7 +1284,7 @@ async function confirmDelete() {
     showNotice('文章已删除')
     await reloadArticles()
   } catch (e) {
-    showNotice('删除失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -1450,7 +1468,7 @@ async function bulkPublish() {
     selectedIds.value = new Set()
     await reloadArticles()
   } catch (e) {
-    showNotice('批量发布失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -1467,7 +1485,7 @@ async function bulkDelete() {
     selectedIds.value = new Set()
     await reloadArticles()
   } catch (e) {
-    showNotice('批量删除失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -1594,6 +1612,7 @@ function getReadTime(content) {
 
 .skeleton--topbar {
   height: 64px;
+  border-radius: 8px;
 }
 
 .skeleton--page-title {
@@ -1615,6 +1634,18 @@ function getReadTime(content) {
 .skeleton--row {
   height: 72px;
   width: 100%;
+  border-radius: 0;
+}
+
+.skeleton--row:first-of-type {
+  border-radius: 12px 12px 0 0;
+}
+
+.skeleton--row:last-of-type {
+  border-radius: 0 0 12px 12px;
+}
+
+.skeleton--row:only-of-type {
   border-radius: 12px;
 }
 
@@ -3535,18 +3566,18 @@ function getReadTime(content) {
 
 /* ======== 操作提示 ======== */
 .operation-notice {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 24px;
-  border-radius: 12px;
+  padding: 10px 20px;
+  border-radius: 10px;
   background: #ECFDF5;
-  z-index: 200;
-  animation: notice-enter 200ms ease;
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10000;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  animation: noticeSlideIn 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .operation-notice--error {
@@ -3554,12 +3585,12 @@ function getReadTime(content) {
 }
 
 .operation-notice__icon {
-  font-size: 20px;
+  font-size: 18px;
   color: #065F46;
 }
 
 .operation-notice--error .operation-notice__icon {
-  color: #991B1B;
+  color: #DC2626;
 }
 
 .operation-notice__text {
@@ -3661,9 +3692,9 @@ function getReadTime(content) {
   background: #EF4444;
 }
 
-@keyframes notice-enter {
-  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
-  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+@keyframes noticeSlideIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 /* ======== fadeIn 动画 ======== */
@@ -4105,6 +4136,37 @@ function getReadTime(content) {
 
 [data-theme="dark"] .am-empty__desc {
   color: #9CA3AF;
+}
+
+/* ======== 暗色主题：操作提示 ======== */
+[data-theme="dark"] .operation-notice {
+  background: #064E3B;
+}
+
+[data-theme="dark"] .operation-notice--error {
+  background: #450A0A;
+}
+
+[data-theme="dark"] .operation-notice__icon {
+  color: #6EE7B7;
+}
+
+[data-theme="dark"] .operation-notice--error .operation-notice__icon {
+  color: #FCA5A5;
+}
+
+[data-theme="dark"] .operation-notice__text {
+  color: #A7F3D0;
+}
+
+[data-theme="dark"] .operation-notice--error .operation-notice__text {
+  color: #FECACA;
+}
+
+/* ======== 暗色主题：骨架屏 ======== */
+[data-theme="dark"] .skeleton {
+  background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%);
+  background-size: 200% 100%;
 }
 
 /* ======== 暗色主题：原生对话框 ======== */

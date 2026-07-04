@@ -196,6 +196,23 @@ const form = ref({
 const operationMessage = ref('')
 const operationError = ref(false)
 let noticeTimer = null
+
+function parseApiError(e) {
+  const msg = e.message || ''
+  try {
+    const parsed = JSON.parse(msg)
+    if (parsed.error?.status === 401 || parsed.error?.name === 'UnauthorizedError') {
+      return '登录已过期，请重新登录'
+    }
+    if (parsed.error?.message) return parsed.error.message
+  } catch { /* not JSON */ }
+  if (msg.includes('401') || msg.includes('Unauthorized')) return '登录已过期，请重新登录'
+  if (msg.includes('429') || msg.includes('Too Many')) return '请求过于频繁，请稍后重试'
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return '网络连接失败，请检查网络'
+  if (msg.includes('timeout')) return '请求超时，请稍后重试'
+  return '操作失败，请稍后重试'
+}
+
 function showNotice(msg, isError = false) {
   operationMessage.value = msg
   operationError.value = isError
@@ -378,7 +395,7 @@ async function onSaveSection() {
     showDialog.value = false
     await reloadSections()
   } catch (e) {
-    showNotice('保存失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -399,7 +416,7 @@ async function confirmDeleteSection() {
     showNotice('分区已删除')
     await reloadSections()
   } catch (e) {
-    showNotice('删除失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
   }
@@ -420,7 +437,7 @@ async function onMoveSection(from, to) {
     }
     showNotice('排序已更新')
   } catch (e) {
-    showNotice('排序同步失败：' + (e.message || '未知错误'), true)
+    showNotice(parseApiError(e), true)
     await reloadSections()
   }
 }
@@ -669,35 +686,39 @@ function onToggleArticle(docId, checked) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  border-radius: 8px;
-  background: var(--md-sys-color-tertiary-container, #ffd8e4);
-  margin-bottom: 12px;
-  animation: fadeIn 200ms ease;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: #ECFDF5;
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10000;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  animation: noticeSlideIn 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .operation-notice--error {
-  background: var(--md-sys-color-error-container, #f9dedc);
+  background: #FEF2F2;
 }
 
 .operation-notice__icon {
   font-size: 18px;
-  color: var(--md-sys-color-on-tertiary-container, #31111d);
+  color: #065F46;
 }
 
 .operation-notice--error .operation-notice__icon {
-  color: var(--md-sys-color-on-error-container, #410e0b);
+  color: #DC2626;
 }
 
 .operation-notice__text {
-  font-family: var(--md-sys-typescale-body-m-font-family);
-  font-size: var(--md-sys-typescale-body-m-font-size);
-  font-weight: var(--md-sys-typescale-body-m-font-weight);
-  color: var(--md-sys-color-on-tertiary-container, #31111d);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #065F46;
 }
 
 .operation-notice--error .operation-notice__text {
-  color: var(--md-sys-color-on-error-container, #410e0b);
+  color: #991B1B;
 }
 
 /* ======== fadeIn 动画 ======== */
@@ -711,8 +732,8 @@ function onToggleArticle(docId, checked) {
   to { opacity: 1; }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+@keyframes noticeSlideIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 </style>

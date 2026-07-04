@@ -2032,16 +2032,15 @@ function showSubActionsFromEdit(j, event) {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  background: #F4F3FF;
-  margin-bottom: 0;
+  padding: 10px 20px;
+  border-radius: 10px;
+  background: #ECFDF5;
   position: fixed;
   top: 16px;
   right: 16px;
-  z-index: 100;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  animation: noticeSlideIn 300ms ease;
+  z-index: 10000;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  animation: noticeSlideIn 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .operation-notice--error {
@@ -2049,12 +2048,12 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .operation-notice__icon {
-  font-size: 16px;
-  color: #635BFF;
+  font-size: 18px;
+  color: #065F46;
 }
 
 .operation-notice--error .operation-notice__icon {
-  color: #dc2626;
+  color: #DC2626;
 }
 
 .operation-notice__text {
@@ -2231,11 +2230,11 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .operation-notice) {
-  background: #302d42;
+  background: #064E3B;
 }
 
 :global([data-theme="dark"] .operation-notice--error) {
-  background: #410e0b;
+  background: #450A0A;
 }
 
 :global([data-theme="dark"] .nm-edit-header h3),
