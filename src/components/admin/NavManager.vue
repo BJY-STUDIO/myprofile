@@ -85,12 +85,12 @@
 
           <!-- 菜单列表 -->
           <div v-if="navItems.length" class="nm-menu-list">
-            <template v-for="(item, i) in navItems" :key="item.id">
+            <div v-for="(item, i) in navItems" :key="item.id" class="nm-group">
               <!-- 一级菜单行（无缩进） -->
               <div
                 class="nm-row nm-row--top"
-                :class="{ 'nm-row--selected': isTopSelected(i) }"
-                @click="selectTop(i)"
+                :class="{ 'nm-row--selected': isTopSelected(i), 'nm-row--expanded': expandedItems.has(item.id) }"
+                @click="selectTop(i); toggleExpand(item.id)"
                 draggable="true"
                 @dragstart="onDragStartTop(i, $event)"
                 @dragend="onDragEnd"
@@ -105,39 +105,42 @@
                 <span class="nm-row__page-cell">
                   <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
                 </span>
+                <span v-if="item.children?.length" class="material-symbols-rounded nm-row__chevron" :class="{ 'nm-row__chevron--open': expandedItems.has(item.id) }">chevron_right</span>
                 <button type="button" class="nm-icon-btn" @click.stop="showNavActions(i, $event)">
                   <span class="material-symbols-rounded">more_vert</span>
                 </button>
               </div>
               <!-- 二级菜单行（indent 24px 缩进） -->
-              <template v-if="item.children?.length">
-                <div
-                  v-for="(sub, j) in item.children"
-                  :key="sub.id"
-                  class="nm-row nm-row--sub"
-                  :class="{ 'nm-row--selected': isSubSelected(i, j) }"
-                  @click="selectSub(i, j)"
-                  draggable="true"
-                  @dragstart="onDragStartSub(i, j, $event)"
-                  @dragend="onDragEnd"
-                  @dragover="onDragOverSub(i, j, $event)"
-                  @drop="onDropSub(i, j, $event)"
-                >
-                  <span class="nm-row__indent"></span>
-                  <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
-                  <span class="nm-row__icon-cell nm-row__icon-cell--sub"><span class="material-symbols-rounded nm-row__icon">{{ sub.icon || 'article' }}</span></span>
-                  <span class="nm-row__name nm-row__name--sub">{{ sub.label }}</span>
-                  <span class="nm-tag nm-tag--sub">Sub Menu</span>
-                  <span class="nm-row__path">{{ sub.route }}</span>
-                  <span class="nm-row__page-cell">
-                    <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
-                  </span>
-                  <button type="button" class="nm-icon-btn" @click.stop="showSubActions(i, j, $event)">
-                    <span class="material-symbols-rounded">more_vert</span>
-                  </button>
+              <Transition name="nm-sub-list">
+                <div v-if="expandedItems.has(item.id) && item.children?.length" class="nm-sub-list">
+                  <div
+                    v-for="(sub, j) in item.children"
+                    :key="sub.id"
+                    class="nm-row nm-row--sub"
+                    :class="{ 'nm-row--selected': isSubSelected(i, j) }"
+                    @click="selectSub(i, j)"
+                    draggable="true"
+                    @dragstart="onDragStartSub(i, j, $event)"
+                    @dragend="onDragEnd"
+                    @dragover="onDragOverSub(i, j, $event)"
+                    @drop="onDropSub(i, j, $event)"
+                  >
+                    <span class="nm-row__indent"></span>
+                    <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
+                    <span class="nm-row__icon-cell nm-row__icon-cell--sub"><span class="material-symbols-rounded nm-row__icon">{{ sub.icon || 'article' }}</span></span>
+                    <span class="nm-row__name nm-row__name--sub">{{ sub.label }}</span>
+                    <span class="nm-tag nm-tag--sub">Sub Menu</span>
+                    <span class="nm-row__path">{{ sub.route }}</span>
+                    <span class="nm-row__page-cell">
+                      <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
+                    </span>
+                    <button type="button" class="nm-icon-btn" @click.stop="showSubActions(i, j, $event)">
+                      <span class="material-symbols-rounded">more_vert</span>
+                    </button>
+                  </div>
                 </div>
-              </template>
-            </template>
+              </Transition>
+            </div>
           </div>
 
           <!-- 空状态 -->
@@ -934,30 +937,7 @@ function onAddNav() {
 
 // ===== Collapse All =====
 function collapseAll() {
-  // 将所有二级菜单的 persistent 设为 false
-  const token = props.token
-  if (!token) { showNotice('未登录，请先登录', true); return }
-  const updates = []
-  for (let i = 0; i < navItems.value.length; i++) {
-    const item = navItems.value[i]
-    if (item.children?.length) {
-      for (let j = 0; j < item.children.length; j++) {
-        const sub = item.children[j]
-        if (sub.persistent !== false && sub._documentId) {
-          optimisticUpdateSub(i, j, { ...sub, persistent: false })
-          updates.push(updateNavItemApi(token, sub._documentId, { persistent: false }))
-        }
-      }
-    }
-  }
-  if (updates.length === 0) {
-    showNotice('所有子菜单已折叠')
-    return
-  }
-  Promise.all(updates)
-    .then(() => reloadNavData())
-    .then(() => showNotice('所有子菜单已折叠'))
-    .catch(() => showNotice('折叠失败', true))
+  expandedItems.value = new Set()
 }
 
 // ===== 添加二级菜单 =====
@@ -1349,10 +1329,10 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* 一级菜单行：无缩进，7 列 */
+/* 一级菜单行：无缩进，8 列（+chevron） */
 .nm-row--top {
   display: grid;
-  grid-template-columns: 40px 40px 2fr 90px 2fr 140px 32px;
+  grid-template-columns: 40px 40px 2fr 90px 2fr 140px 20px 32px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
@@ -1363,9 +1343,14 @@ function showSubActionsFromEdit(j, event) {
   min-height: 56px;
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  border: 1px solid #F1F5F9;
 }
 
-/* 二级菜单行：24px 缩进 + 7 列 = 8 列 */
+.nm-row--top.nm-row--selected {
+  border-color: transparent;
+}
+
+/* 二级菜单行：24px 缩进 + 8 列 = 9 列 */
 .nm-row--sub {
   display: grid;
   grid-template-columns: 24px 40px 40px 2fr 90px 2fr 140px 32px;
@@ -1376,17 +1361,41 @@ function showSubActionsFromEdit(j, event) {
   cursor: pointer;
   transition: background 120ms, box-shadow 120ms;
   position: relative;
-  min-height: 56px;
+  min-height: 48px;
   background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  border: 1px solid #F1F5F9;
+}
+
+/* 子菜单容器 */
+.nm-sub-list {
+  padding-left: 24px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 展开/折叠 chevron */
+.nm-row__chevron {
+  font-size: 16px;
+  color: #94A3B8;
+  transition: transform 200ms;
+  justify-self: center;
+}
+
+.nm-row__chevron--open {
+  transform: rotate(90deg);
 }
 
 /* 所有行共享样式 */
 .nm-row {
-  border-radius: 8px;
   cursor: pointer;
   transition: background 120ms, box-shadow 120ms;
-  position: relative;
+}
+
+/* 菜单组（一级+子级） */
+.nm-group {
+  margin-bottom: 4px;
 }
 
 /* 二级菜单行拖拽手柄半透明 */
@@ -1885,6 +1894,28 @@ function showSubActionsFromEdit(j, event) {
   transform: translateY(-4px);
 }
 
+/* 子菜单展开/折叠过渡动画 */
+.nm-sub-list-enter-active {
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), max-height 200ms cubic-bezier(0.2, 0, 0, 1);
+  overflow: hidden;
+}
+
+.nm-sub-list-leave-active {
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1), max-height 150ms cubic-bezier(0.2, 0, 0, 1);
+  overflow: hidden;
+}
+
+.nm-sub-list-enter-from,
+.nm-sub-list-leave-to {
+  opacity: 0;
+  max-height: 0 !important;
+}
+
+.nm-sub-list-enter-to,
+.nm-sub-list-leave-from {
+  max-height: 800px;
+}
+
 /* ======== 图标字段 ======== */
 .nm-icon-field {
   display: flex;
@@ -2185,7 +2216,8 @@ function showSubActionsFromEdit(j, event) {
 :global([data-theme="dark"] .nm-row--top),
 :global([data-theme="dark"] .nm-row--sub) {
   background: #1E293B;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  box-shadow: none;
+  border-color: #334155;
 }
 
 :global([data-theme="dark"] .nm-row:hover) {
@@ -2193,8 +2225,17 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-row--selected) {
-  background: #1E293B !important;
+  background: #312e81 !important;
   box-shadow: inset 3px 0 0 #818cf8;
+  border-color: transparent;
+}
+
+:global([data-theme="dark"] .nm-row__chevron) {
+  color: #94A3B8;
+}
+
+:global([data-theme="dark"] .nm-sub-list) {
+  border-left-color: #334155;
 }
 
 :global([data-theme="dark"] .nm-tag--top),
@@ -2467,7 +2508,7 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row--top {
-    grid-template-columns: 32px 32px 2fr 70px 2fr 120px 28px;
+    grid-template-columns: 32px 32px 2fr 70px 2fr 120px 20px 28px;
     min-height: 44px;
     gap: 8px;
     padding: 6px 12px;
@@ -2502,7 +2543,7 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row--top {
-    grid-template-columns: 24px 24px 1fr auto auto;
+    grid-template-columns: 24px 24px 1fr auto auto 20px;
     min-height: 40px;
     gap: 4px;
     padding: 4px 8px;
