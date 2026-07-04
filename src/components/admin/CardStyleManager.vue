@@ -1979,7 +1979,7 @@ function onArticleDrop(e, si, ai) {
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
   border: 1px solid #F1F5F9;
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
 }
 
 .csm-grid-card__thumb {
