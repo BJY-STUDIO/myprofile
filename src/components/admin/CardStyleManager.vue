@@ -1941,6 +1941,7 @@ function onArticleDrop(e, si, ai) {
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
   border: 1px solid #F1F5F9;
+  margin-bottom: 6px;
 }
 
 .csm-featured-card__thumb {
