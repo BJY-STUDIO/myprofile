@@ -86,7 +86,7 @@
           <!-- 菜单列表 -->
           <div v-if="navItems.length" class="nm-menu-list">
             <div v-for="(item, i) in navItems" :key="item.id" class="nm-group">
-              <!-- 一级菜单行（无缩进） -->
+              <!-- 一级菜单行 -->
               <div
                 class="nm-row nm-row--top"
                 :class="{ 'nm-row--selected': isTopSelected(i), 'nm-row--expanded': expandedItems.has(item.id) }"
@@ -101,16 +101,12 @@
                 <span class="nm-row__icon-cell"><span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span></span>
                 <span class="nm-row__name">{{ item.label }}</span>
                 <span class="nm-tag nm-tag--top">Top Level</span>
-                <span class="nm-row__path">{{ item.route }}</span>
                 <span class="nm-row__page-cell">
                   <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
                 </span>
                 <span v-if="item.children?.length" class="material-symbols-rounded nm-row__chevron" :class="{ 'nm-row__chevron--open': expandedItems.has(item.id) }">chevron_right</span>
-                <button type="button" class="nm-icon-btn" @click.stop="showNavActions(i, $event)">
-                  <span class="material-symbols-rounded">more_vert</span>
-                </button>
               </div>
-              <!-- 二级菜单行（indent 24px 缩进） -->
+              <!-- 二级菜单行 -->
               <Transition name="nm-sub-list">
                 <div v-if="expandedItems.has(item.id) && item.children?.length" class="nm-sub-list">
                   <div
@@ -125,18 +121,13 @@
                     @dragover="onDragOverSub(i, j, $event)"
                     @drop="onDropSub(i, j, $event)"
                   >
-                    <span class="nm-row__indent"></span>
                     <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                     <span class="nm-row__icon-cell nm-row__icon-cell--sub"><span class="material-symbols-rounded nm-row__icon">{{ sub.icon || 'article' }}</span></span>
                     <span class="nm-row__name nm-row__name--sub">{{ sub.label }}</span>
                     <span class="nm-tag nm-tag--sub">Sub Menu</span>
-                    <span class="nm-row__path">{{ sub.route }}</span>
                     <span class="nm-row__page-cell">
                       <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
                     </span>
-                    <button type="button" class="nm-icon-btn" @click.stop="showSubActions(i, j, $event)">
-                      <span class="material-symbols-rounded">more_vert</span>
-                    </button>
                   </div>
                 </div>
               </Transition>
@@ -288,9 +279,9 @@
                     :class="{ 'nm-toggle--on': sub.persistent !== false }"
                     @click.stop="toggleSubInEdit(j)"
                   ><span class="nm-toggle__handle"></span></button>
-                  <button type="button" class="nm-icon-btn" @click.stop="showSubActionsFromEdit(j, $event)">
-                    <span class="material-symbols-rounded">more_vert</span>
-                  </button>
+                   <button type="button" class="nm-icon-btn" @click.stop="removeSubFromEdit(j)" title="Delete">
+                     <span class="material-symbols-rounded">close</span>
+                   </button>
                 </div>
               </div>
             </div>
@@ -330,29 +321,6 @@
       </div>
     </div>
 
-    <!-- ======== 操作菜单（弹出层） ======== -->
-    <div
-      v-if="contextMenu.visible"
-      class="nm-context-menu"
-      :style="{ top: contextMenu.y + 'px', left: contextMenu.x + 'px' }"
-      @click="contextMenu.visible = false"
-    >
-      <button v-if="contextMenu.type === 'nav'" class="nm-ctx-item" @click="onMoveUp">
-        <span class="material-symbols-rounded">arrow_upward</span> Move Up
-      </button>
-      <button v-if="contextMenu.type === 'nav'" class="nm-ctx-item" @click="onMoveDown">
-        <span class="material-symbols-rounded">arrow_downward</span> Move Down
-      </button>
-      <button v-if="contextMenu.type === 'sub'" class="nm-ctx-item" @click="onMoveSubUp">
-        <span class="material-symbols-rounded">arrow_upward</span> Move Up
-      </button>
-      <button v-if="contextMenu.type === 'sub'" class="nm-ctx-item" @click="onMoveSubDown">
-        <span class="material-symbols-rounded">arrow_downward</span> Move Down
-      </button>
-      <button class="nm-ctx-item nm-ctx-item--danger" @click="onContextDelete">
-        <span class="material-symbols-rounded">delete</span> Delete
-      </button>
-    </div>
   </div>
 </template>
 
@@ -778,40 +746,8 @@ async function toggleSubInEdit(j) {
   }
 }
 
-// ===== 右键菜单（more_vert） =====
-const contextMenu = reactive({ visible: false, x: 0, y: 0, type: '', p: -1, s: -1 })
-
-function showNavActions(i, event) {
-  event.stopPropagation()
-  const rect = event.currentTarget.getBoundingClientRect()
-  contextMenu.visible = true
-  contextMenu.x = rect.right - 160
-  contextMenu.y = rect.bottom + 4
-  contextMenu.type = 'nav'
-  contextMenu.p = i
-  contextMenu.s = -1
-}
-
-function showSubActions(i, j, event) {
-  event.stopPropagation()
-  const rect = event.currentTarget.getBoundingClientRect()
-  contextMenu.visible = true
-  contextMenu.x = rect.right - 160
-  contextMenu.y = rect.bottom + 4
-  contextMenu.type = 'sub'
-  contextMenu.p = i
-  contextMenu.s = j
-}
-
-function hideContextMenu() {
-  contextMenu.visible = false
-}
-
-// 点击外部关闭菜单和下拉
+// 点击外部关闭下拉
 function onDocumentClick(e) {
-  if (contextMenu.visible && !e.target.closest('.nm-context-menu')) {
-    hideContextMenu()
-  }
   if (linkedPageOpen.value && !e.target.closest('.nm-select-wrapper')) {
     linkedPageOpen.value = false
   }
@@ -822,53 +758,7 @@ function onDocumentClick(e) {
 onMounted(() => document.addEventListener('click', onDocumentClick))
 onUnmounted(() => document.removeEventListener('click', onDocumentClick))
 
-// ===== 排序操作 =====
-async function onMoveUp() {
-  const i = contextMenu.p
-  if (i <= 0) return
-  await onMoveNav(i, i - 1)
-  // 更新编辑面板索引
-  if (editTarget.value?.type === 'nav') {
-    if (editTarget.value.p === i) editTarget.value.p = i - 1
-    else if (editTarget.value.p === i - 1) editTarget.value.p = i
-  }
-  hideContextMenu()
-}
-
-async function onMoveDown() {
-  const i = contextMenu.p
-  if (i >= navItems.value.length - 1) return
-  await onMoveNav(i, i + 1)
-  if (editTarget.value?.type === 'nav') {
-    if (editTarget.value.p === i) editTarget.value.p = i + 1
-    else if (editTarget.value.p === i + 1) editTarget.value.p = i
-  }
-  hideContextMenu()
-}
-
-async function onMoveSubUp() {
-  const { p, s } = contextMenu
-  if (s <= 0) return
-  await onMoveSub(p, s, s - 1)
-  if (editTarget.value?.type === 'sub' && editTarget.value.p === p) {
-    if (editTarget.value.s === s) editTarget.value.s = s - 1
-    else if (editTarget.value.s === s - 1) editTarget.value.s = s
-  }
-  hideContextMenu()
-}
-
-async function onMoveSubDown() {
-  const { p, s } = contextMenu
-  const children = navItems.value[p]?.children || []
-  if (s >= children.length - 1) return
-  await onMoveSub(p, s, s + 1)
-  if (editTarget.value?.type === 'sub' && editTarget.value.p === p) {
-    if (editTarget.value.s === s) editTarget.value.s = s + 1
-    else if (editTarget.value.s === s + 1) editTarget.value.s = s
-  }
-  hideContextMenu()
-}
-
+// ===== 拖拽排序API =====
 async function onMoveNav(from, to) {
   const token = props.token
   if (!token) { showNotice('未登录，请先登录', true); return }
@@ -1008,15 +898,6 @@ function onDeleteEditTarget() {
   }
 }
 
-function onContextDelete() {
-  hideContextMenu()
-  if (contextMenu.type === 'nav') {
-    removeNav(contextMenu.p)
-  } else {
-    removeSub(contextMenu.p, contextMenu.s)
-  }
-}
-
 function removeNav(i) {
   const item = navItems.value[i]
   deleteConfirmMessage.value = `Delete "${item?.label}"? Its sub-menus will also be removed.`
@@ -1095,10 +976,9 @@ function selectSubFromEdit(j) {
   selectSub(editTarget.value.p, j)
 }
 
-// 编辑面板内二级菜单 more_vert → 弹出 context menu
-function showSubActionsFromEdit(j, event) {
+function removeSubFromEdit(j) {
   if (!editTarget.value) return
-  showSubActions(editTarget.value.p, j, event)
+  removeSub(editTarget.value.p, j)
 }
 </script>
 
@@ -1329,12 +1209,11 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
 }
 
-/* 一级菜单行：无缩进，8 列（+chevron） */
+/* 一级菜单行：flex 布局，参照 csm-order-section */
 .nm-row--top {
-  display: grid;
-  grid-template-columns: 40px 40px 2fr 90px 2fr 140px 20px 32px;
+  display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
@@ -1350,13 +1229,12 @@ function showSubActionsFromEdit(j, event) {
   border-color: transparent;
 }
 
-/* 二级菜单行：24px 缩进 + 8 列 = 9 列 */
+/* 二级菜单行：padding 缩进，flex 布局 */
 .nm-row--sub {
-  display: grid;
-  grid-template-columns: 24px 40px 40px 2fr 90px 2fr 140px 32px;
+  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 10px 16px 10px 40px;
   border-radius: 8px;
   cursor: pointer;
   transition: background 120ms, box-shadow 120ms;
@@ -1368,7 +1246,7 @@ function showSubActionsFromEdit(j, event) {
 
 /* 子菜单容器 */
 .nm-sub-list {
-  padding-left: 24px;
+  padding-left: 0;
   margin-top: 4px;
   display: flex;
   flex-direction: column;
@@ -1380,7 +1258,8 @@ function showSubActionsFromEdit(j, event) {
   font-size: 16px;
   color: #94A3B8;
   transition: transform 200ms;
-  justify-self: center;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .nm-row__chevron--open {
@@ -1410,16 +1289,6 @@ function showSubActionsFromEdit(j, event) {
 .nm-row--selected {
   background: #EEF2FF !important;
   box-shadow: inset 3px 0 0 #5538ee;
-  padding-left: 13px;
-}
-
-/* 二级菜单缩进指示符 */
-.nm-row__indent {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #D0D5DD;
-  font-size: 16px;
 }
 
 /* 拖拽手柄 */
@@ -1459,16 +1328,6 @@ function showSubActionsFromEdit(j, event) {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-}
-
-/* 路径：固定80px列，左对齐，grid gap 控制间距 */
-.nm-row__path {
-  font-family: 'Google Sans Mono', monospace;
-  font-size: 12px;
-  color: #94A3B8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ======== 自定义 Toggle 开关（非 M3） ======== */
@@ -2121,54 +1980,6 @@ function showSubActionsFromEdit(j, event) {
   color: #991b1b;
 }
 
-/* ======== 右键菜单 ======== */
-.nm-context-menu {
-  position: fixed;
-  z-index: 1000;
-  background: #ffffff;
-  border: 1px solid #E4E7EC;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-  padding: 4px 0;
-  min-width: 160px;
-}
-
-.nm-ctx-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 16px;
-  background: none;
-  border: none;
-  font-size: 14px;
-  color: #344054;
-  cursor: pointer;
-  text-align: left;
-  font-family: var(--md-sys-typescale-body-large-font-family);
-}
-
-.nm-ctx-item:hover {
-  background: #F9FAFB;
-}
-
-.nm-ctx-item .material-symbols-rounded {
-  font-size: 18px;
-  color: #667085;
-}
-
-.nm-ctx-item--danger {
-  color: #B42318;
-}
-
-.nm-ctx-item--danger:hover {
-  background: #FEF2F2;
-}
-
-.nm-ctx-item--danger .material-symbols-rounded {
-  color: #B42318;
-}
-
 /* ======== fadeIn 动画 ======== */
 .content-fadein {
   animation: admin-fadein 200ms linear 200ms both;
@@ -2234,10 +2045,6 @@ function showSubActionsFromEdit(j, event) {
   color: #94A3B8;
 }
 
-:global([data-theme="dark"] .nm-sub-list) {
-  border-left-color: #334155;
-}
-
 :global([data-theme="dark"] .nm-tag--top),
 :global([data-theme="dark"] .nm-tag--sub) {
   background: #312e81;
@@ -2259,10 +2066,6 @@ function showSubActionsFromEdit(j, event) {
   color: #d1d5db;
 }
 
-:global([data-theme="dark"] .nm-row__path) {
-  color: #64748B;
-}
-
 :global([data-theme="dark"] .nm-row__name) {
   color: #F1F5F9;
 }
@@ -2277,10 +2080,6 @@ function showSubActionsFromEdit(j, event) {
 
 :global([data-theme="dark"] .nm-toggle--on) {
   background: #5538ee;
-}
-
-:global([data-theme="dark"] .nm-ctx-item:hover) {
-  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-icon-picker) {
@@ -2383,19 +2182,6 @@ function showSubActionsFromEdit(j, event) {
 
 :global([data-theme="dark"] .nm-sub-row__drag) {
   color: #475569;
-}
-
-:global([data-theme="dark"] .nm-context-menu) {
-  background: #1E293B;
-  border-color: #334155;
-}
-
-:global([data-theme="dark"] .nm-ctx-item) {
-  color: #F1F5F9;
-}
-
-:global([data-theme="dark"] .nm-ctx-item:hover) {
-  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-btn--primary) {
@@ -2508,17 +2294,15 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row--top {
-    grid-template-columns: 32px 32px 2fr 70px 2fr 120px 20px 28px;
     min-height: 44px;
     gap: 8px;
-    padding: 6px 12px;
+    padding: 8px 12px;
   }
 
   .nm-row--sub {
-    grid-template-columns: 16px 32px 32px 2fr 70px 2fr 120px 28px;
     min-height: 44px;
     gap: 8px;
-    padding: 6px 12px;
+    padding: 8px 12px 8px 36px;
   }
 
   .nm-row__icon {
@@ -2543,21 +2327,18 @@ function showSubActionsFromEdit(j, event) {
   }
 
   .nm-row--top {
-    grid-template-columns: 24px 24px 1fr auto auto 20px;
     min-height: 40px;
-    gap: 4px;
-    padding: 4px 8px;
+    gap: 6px;
+    padding: 6px 10px;
   }
 
   .nm-row--sub {
-    grid-template-columns: 16px 24px 24px 1fr auto auto;
     min-height: 40px;
-    gap: 4px;
-    padding: 4px 8px;
+    gap: 6px;
+    padding: 6px 10px 6px 32px;
   }
 
-  /* 隐藏路径、type tag */
-  .nm-row__path,
+  /* 隐藏 type tag */
   .nm-tag--top,
   .nm-tag--sub {
     display: none;
