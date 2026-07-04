@@ -87,12 +87,14 @@
                 <span class="material-symbols-rounded csm-section-row__drag">drag_indicator</span>
                 <span class="csm-section-row__icon">{{ (sec.title || 'S')[0].toUpperCase() }}</span>
                 <div class="csm-section-row__info">
-                  <span class="csm-section-row__name">{{ sec.title || '(Untitled)' }}</span>
-                  <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
-                    {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}{{ sec.noJumplink ? ' (No Jumplinks)' : '' }}
-                  </span>
+                  <div class="csm-section-row__top">
+                    <span class="csm-section-row__name">{{ sec.title || '(Untitled)' }}</span>
+                    <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
+                      {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}{{ sec.noJumplink ? ' (No Jumplinks)' : '' }}
+                    </span>
+                  </div>
+                  <span class="csm-section-row__desc">{{ getSectionDescription(sec) }}</span>
                 </div>
-                <span class="csm-section-row__desc">{{ getSectionDescription(sec) }}</span>
                 <div class="csm-section-row__controls">
                   <span class="csm-section-row__vis-label">{{ sec.noJumplink ? 'Hidden' : 'Visible' }}</span>
                   <button
@@ -131,6 +133,11 @@
                 <span class="csm-field-hint">This title will be displayed on the homepage</span>
               </div>
               <div class="csm-field-group">
+                <label class="csm-field-label">Section ID (Optional)</label>
+                <input type="text" class="csm-input" :value="sections[selectedSectionIndex].sectionId || ''" @change="updateSectionField('sectionId', $event.target.value)" placeholder="e.g. featured-section" />
+                <span class="csm-field-hint">Used for internal reference and URL anchors</span>
+              </div>
+              <div class="csm-field-group">
                 <label class="csm-field-label">Title Style</label>
                 <div class="csm-select-wrapper">
                   <button type="button" class="csm-select" :class="{ 'csm-select--open': titleStyleOpen }" @click="titleStyleOpen = !titleStyleOpen">
@@ -147,11 +154,6 @@
                 <span class="csm-field-hint">Choose how this title is displayed</span>
               </div>
               <div class="csm-field-group">
-                <label class="csm-field-label">Description (Optional)</label>
-                <textarea class="csm-textarea" rows="3" :value="getSectionDescription(sections[selectedSectionIndex])" @change="updateSectionDesc($event.target.value)"></textarea>
-                <span class="csm-field-hint">Optional description for this section</span>
-              </div>
-              <div class="csm-field-group">
                 <label class="csm-field-label">Visibility</label>
                 <div class="csm-toggle-row">
                   <button
@@ -164,6 +166,16 @@
                 </div>
                 <span class="csm-field-hint">Show this section on the homepage</span>
               </div>
+              <div class="csm-field-group">
+                <label class="csm-field-label">Description (Optional)</label>
+                <textarea class="csm-textarea" rows="3" :value="getSectionDescription(sections[selectedSectionIndex])" @change="updateSectionDesc($event.target.value)"></textarea>
+                <span class="csm-field-hint">Optional description for this section</span>
+              </div>
+              <div class="csm-field-group">
+                <label class="csm-field-label">Max Articles to Show</label>
+                <input type="number" class="csm-input" min="1" max="50" :value="sections[selectedSectionIndex].maxArticles || 6" @change="updateSectionField('maxArticles', parseInt($event.target.value) || 6)" />
+                <span class="csm-field-hint">Maximum number of articles to display in this section</span>
+              </div>
             </div>
             <div class="csm-form-actions">
               <button class="csm-btn csm-btn--outlined" @click="selectedSectionIndex = -1">Cancel</button>
@@ -173,15 +185,15 @@
         </div>
 
         <!-- 右侧预览面板（占位） -->
-        <div class="csm-preview">
+        <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
           <div class="csm-preview__header">
             <div>
               <h2 class="csm-preview__title">Homepage Preview</h2>
               <p class="csm-preview__desc">This is how your homepage will look</p>
             </div>
             <div class="csm-view-toggle">
-              <button class="csm-view-toggle__btn csm-view-toggle__btn--active"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button class="csm-view-toggle__btn"><span class="material-symbols-rounded">phone_iphone</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
             </div>
           </div>
           <div class="csm-preview__content">
@@ -266,31 +278,146 @@
             <div v-if="selectedStyleIndex >= 0 && sections[selectedStyleIndex]" class="csm-style-form">
               <h3 class="csm-card__title">Edit Section Style</h3>
               <p class="csm-card__desc" style="margin-bottom:24px;">Customize the appearance of this section</p>
+
+              <!-- 字段1: Section Type -->
+              <div class="csm-field-group" style="margin-bottom:20px;">
+                <label class="csm-field-label">Section Type</label>
+                <div class="csm-select-wrapper">
+                  <button type="button" class="csm-select" :class="{ 'csm-select--open': styleSectionTypeOpen }" @click="styleSectionTypeOpen = !styleSectionTypeOpen">
+                    <span class="csm-select__icon-indicator">{{ (sections[selectedStyleIndex].title || 'S')[0].toUpperCase() }}</span>
+                    <span>{{ sections[selectedStyleIndex].headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}</span>
+                    <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
+                  </button>
+                  <Transition name="csm-dropdown">
+                    <div v-if="styleSectionTypeOpen" class="csm-dropdown">
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedStyleIndex].headingLevel === 'section-header' }" @click="updateStyleField('headingLevel', 'section-header'); styleSectionTypeOpen = false">Section Header</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedStyleIndex].headingLevel === 'sub-heading' }" @click="updateStyleField('headingLevel', 'sub-heading'); styleSectionTypeOpen = false">Sub Heading</button>
+                    </div>
+                  </Transition>
+                </div>
+              </div>
+
+              <!-- 字段2: Section Title -->
+              <div class="csm-field-group" style="margin-bottom:20px;">
+                <label class="csm-field-label">Section Title</label>
+                <input type="text" class="csm-input" :value="sections[selectedStyleIndex].title" @change="updateStyleField('title', $event.target.value)" />
+                <span class="csm-field-hint">This title will be displayed on the homepage</span>
+              </div>
+
+              <!-- 字段3: Title Size -->
+              <div class="csm-field-group" style="margin-bottom:20px;">
+                <label class="csm-field-label">Title Style</label>
+                <div class="csm-select-wrapper">
+                  <button type="button" class="csm-select" :class="{ 'csm-select--open': styleTitleSizeOpen }" @click="styleTitleSizeOpen = !styleTitleSizeOpen">
+                    <span>{{ getTitleSizeLabel(sections[selectedStyleIndex]) }}</span>
+                    <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
+                  </button>
+                  <Transition name="csm-dropdown">
+                    <div v-if="styleTitleSizeOpen" class="csm-dropdown">
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTitleSize() === 'large' }" @click="updateStyleField('headingLevel', 'section-header'); styleTitleSizeOpen = false">Large (H2)</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTitleSize() === 'medium' }" @click="updateStyleField('headingLevel', 'sub-heading'); styleTitleSizeOpen = false">Medium (H3)</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTitleSize() === 'small' }" @click="updateStyleField('headingLevel', 'small-heading'); styleTitleSizeOpen = false">Small (H4)</button>
+                    </div>
+                  </Transition>
+                </div>
+                <span class="csm-field-hint">Controls the size of the section title</span>
+              </div>
+
+              <!-- 字段4: Title Alignment -->
+              <div class="csm-field-group" style="margin-bottom:20px;">
+                <label class="csm-field-label">Title Alignment</label>
+                <div class="csm-align-group">
+                  <button type="button" class="csm-align-btn" :class="{ 'csm-align-btn--active': getStyleAlignment() === 'left' }" @click="updateStyleField('titleAlignment', 'left')" title="Left align">
+                    <span class="material-symbols-rounded">format_align_left</span>
+                  </button>
+                  <button type="button" class="csm-align-btn" :class="{ 'csm-align-btn--active': getStyleAlignment() === 'center' }" @click="updateStyleField('titleAlignment', 'center')" title="Center align">
+                    <span class="material-symbols-rounded">format_align_center</span>
+                  </button>
+                  <button type="button" class="csm-align-btn" :class="{ 'csm-align-btn--active': getStyleAlignment() === 'right' }" @click="updateStyleField('titleAlignment', 'right')" title="Right align">
+                    <span class="material-symbols-rounded">format_align_right</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 字段5: Title Color -->
+              <div class="csm-field-group" style="margin-bottom:24px;">
+                <label class="csm-field-label">Title Color</label>
+                <div class="csm-color-input">
+                  <input type="color" class="csm-color-swatch" :value="getStyleTitleColor()" @input="updateStyleField('titleColor', $event.target.value)" />
+                  <input type="text" class="csm-input csm-input--hex" :value="getStyleTitleColor()" @change="updateStyleField('titleColor', $event.target.value)" />
+                </div>
+              </div>
+
+              <!-- 字段6-7: Spacing (2-col) -->
               <div class="csm-form-grid">
                 <div class="csm-field-group">
-                  <label class="csm-field-label">Section Title</label>
-                  <input type="text" class="csm-input" :value="sections[selectedStyleIndex].title" @change="updateStyleField('title', $event.target.value)" />
-                  <span class="csm-field-hint">This title will be displayed on the homepage</span>
-                </div>
-                <div class="csm-field-group">
-                  <label class="csm-field-label">Title Style</label>
+                  <label class="csm-field-label">Top Spacing</label>
                   <div class="csm-select-wrapper">
-                    <button type="button" class="csm-select" :class="{ 'csm-select--open': styleTitleStyleOpen }" @click="styleTitleStyleOpen = !styleTitleStyleOpen">
-                      <span>{{ sections[selectedStyleIndex].headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}</span>
+                    <button type="button" class="csm-select" :class="{ 'csm-select--open': styleTopSpacingOpen }" @click="styleTopSpacingOpen = !styleTopSpacingOpen">
+                      <span>{{ getStyleTopSpacing() }}</span>
                       <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
                     </button>
                     <Transition name="csm-dropdown">
-                      <div v-if="styleTitleStyleOpen" class="csm-dropdown">
-                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedStyleIndex].headingLevel === 'section-header' }" @click="updateStyleField('headingLevel', 'section-header'); styleTitleStyleOpen = false">Section Header</button>
-                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedStyleIndex].headingLevel === 'sub-heading' }" @click="updateStyleField('headingLevel', 'sub-heading'); styleTitleStyleOpen = false">Sub Heading</button>
+                      <div v-if="styleTopSpacingOpen" class="csm-dropdown">
+                        <button v-for="opt in spacingOptions" :key="opt" type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleTopSpacing() === opt }" @click="updateStyleField('topSpacing', opt.toLowerCase()); styleTopSpacingOpen = false">{{ opt }}</button>
                       </div>
                     </Transition>
                   </div>
-                  <span class="csm-field-hint">Choose how this title is displayed</span>
+                  <span class="csm-field-hint">Space above the section</span>
+                </div>
+                <div class="csm-field-group">
+                  <label class="csm-field-label">Bottom Spacing</label>
+                  <div class="csm-select-wrapper">
+                    <button type="button" class="csm-select" :class="{ 'csm-select--open': styleBottomSpacingOpen }" @click="styleBottomSpacingOpen = !styleBottomSpacingOpen">
+                      <span>{{ getStyleBottomSpacing() }}</span>
+                      <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
+                    </button>
+                    <Transition name="csm-dropdown">
+                      <div v-if="styleBottomSpacingOpen" class="csm-dropdown">
+                        <button v-for="opt in spacingOptions" :key="opt" type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleBottomSpacing() === opt }" @click="updateStyleField('bottomSpacing', opt.toLowerCase()); styleBottomSpacingOpen = false">{{ opt }}</button>
+                      </div>
+                    </Transition>
+                  </div>
+                  <span class="csm-field-hint">Space below the section</span>
                 </div>
               </div>
-              <div class="csm-form-actions">
-                <button class="csm-btn csm-btn--outlined" @click="selectedStyleIndex = -1">
+
+              <!-- 字段8-9: Divider (2-col) -->
+              <div class="csm-form-grid" style="margin-top:20px;">
+                <div class="csm-field-group">
+                  <label class="csm-field-label">Divider</label>
+                  <div class="csm-toggle-row">
+                    <button
+                      type="button"
+                      class="csm-toggle"
+                      :class="{ 'csm-toggle--on': getStyleDivider() }"
+                      @click="updateStyleField('divider', !getStyleDivider())"
+                    ><span class="csm-toggle__handle"></span></button>
+                    <span class="csm-toggle-label">{{ getStyleDivider() ? 'On' : 'Off' }}</span>
+                  </div>
+                  <span class="csm-field-hint">Show divider line below this section</span>
+                </div>
+                <div class="csm-field-group">
+                  <label class="csm-field-label">Divider Style</label>
+                  <div class="csm-select-wrapper">
+                    <button type="button" class="csm-select" :class="{ 'csm-select--open': styleDividerStyleOpen }" @click="styleDividerStyleOpen = !styleDividerStyleOpen" :disabled="!getStyleDivider()">
+                      <span class="csm-divider-preview" :style="{ borderTopStyle: getStyleDividerStyle() === 'dashed' ? 'dashed' : 'solid' }"></span>
+                      <span>{{ getStyleDividerStyleLabel() }}</span>
+                      <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
+                    </button>
+                    <Transition name="csm-dropdown">
+                      <div v-if="styleDividerStyleOpen" class="csm-dropdown">
+                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleDividerStyle() === 'solid' }" @click="updateStyleField('dividerStyle', 'solid'); styleDividerStyleOpen = false">Solid</button>
+                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleDividerStyle() === 'dashed' }" @click="updateStyleField('dividerStyle', 'dashed'); styleDividerStyleOpen = false">Dashed</button>
+                        <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getStyleDividerStyle() === 'dotted' }" @click="updateStyleField('dividerStyle', 'dotted'); styleDividerStyleOpen = false">Dotted</button>
+                      </div>
+                    </Transition>
+                  </div>
+                </div>
+              </div>
+
+              <div class="csm-form-actions" style="margin-top:24px;">
+                <button class="csm-btn csm-btn--outlined" @click="resetStyleDefaults">
                   <span class="material-symbols-rounded">restart_alt</span>
                   Reset to Default
                 </button>
@@ -303,15 +430,15 @@
           </div>
         </div>
         <!-- 右侧预览占位 -->
-        <div class="csm-preview">
+        <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
           <div class="csm-preview__header">
             <div>
               <h2 class="csm-preview__title">Homepage Preview</h2>
               <p class="csm-preview__desc">This is how your homepage will look</p>
             </div>
             <div class="csm-view-toggle">
-              <button class="csm-view-toggle__btn csm-view-toggle__btn--active"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button class="csm-view-toggle__btn"><span class="material-symbols-rounded">phone_iphone</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
             </div>
           </div>
           <div class="csm-preview__content">
@@ -377,7 +504,15 @@
 
             <div v-if="sections.length">
               <div v-for="(sec, si) in sections" :key="sec.documentId" class="csm-order-section">
-                <div class="csm-order-section__header" :class="{ 'csm-order-section__header--selected': selectedOrderSection === si }" @click="toggleOrderSection(si)">
+                <div
+                  class="csm-order-section__header"
+                  :class="{ 'csm-order-section__header--selected': selectedOrderSection === si }"
+                  @click="toggleOrderSection(si)"
+                  draggable="true"
+                  @dragstart="onSectionDragStart($event, si)"
+                  @dragover.prevent="onSectionDragOver($event, si)"
+                  @drop="onSectionDrop($event, si)"
+                >
                   <span class="material-symbols-rounded csm-order-section__drag">drag_indicator</span>
                   <span class="csm-order-section__icon">{{ (sec.title || 'S')[0].toUpperCase() }}</span>
                   <span class="csm-order-section__name">{{ sec.title || '(Untitled)' }}</span>
@@ -387,15 +522,26 @@
                   <span class="material-symbols-rounded csm-order-section__chevron" :class="{ 'csm-order-section__chevron--open': expandedOrderSections.has(si) }">chevron_right</span>
                 </div>
                 <div v-if="expandedOrderSections.has(si) && getSectionArticles(sec).length" class="csm-order-articles">
-                  <div v-for="(art, ai) in getSectionArticles(sec)" :key="art.documentId" class="csm-order-article">
+                  <div
+                    v-for="(art, ai) in getSectionArticles(sec)"
+                    :key="art.documentId"
+                    class="csm-order-article"
+                    draggable="true"
+                    @dragstart="onArticleDragStart($event, si, ai)"
+                    @dragover.prevent="onArticleDragOver($event, si, ai)"
+                    @drop="onArticleDrop($event, si, ai)"
+                  >
                     <span class="material-symbols-rounded csm-order-article__drag">drag_indicator</span>
                     <span class="csm-order-article__num">{{ ai + 1 }}</span>
-                    <span class="csm-order-article__thumb"></span>
+                    <span class="csm-order-article__thumb"><span class="material-symbols-rounded">deployed_code</span></span>
                     <div class="csm-order-article__info">
                       <span class="csm-order-article__title">{{ art.title || '(Untitled)' }}</span>
                       <span class="csm-order-article__date">{{ formatDate(art.createdAt) }}</span>
                     </div>
-                    <span class="csm-order-article__badge">{{ art.cardType || 'Regular Card' }}</span>
+                    <span class="csm-order-article__badge">
+                      <span class="material-symbols-rounded" style="font-size:14px;">style</span>
+                      {{ art.cardType || 'Regular Card' }}
+                    </span>
                     <button type="button" class="csm-icon-btn"><span class="material-symbols-rounded">more_vert</span></button>
                   </div>
                 </div>
@@ -404,15 +550,15 @@
           </div>
         </div>
         <!-- 右侧预览占位 -->
-        <div class="csm-preview">
+        <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
           <div class="csm-preview__header">
             <div>
               <h2 class="csm-preview__title">Homepage Preview</h2>
               <p class="csm-preview__desc">This is how your homepage will look</p>
             </div>
             <div class="csm-view-toggle">
-              <button class="csm-view-toggle__btn csm-view-toggle__btn--active"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button class="csm-view-toggle__btn"><span class="material-symbols-rounded">phone_iphone</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
             </div>
           </div>
           <div class="csm-preview__content">
@@ -508,27 +654,53 @@
                   <tr v-for="art in filteredArticles" :key="art.documentId">
                     <td>
                       <div class="csm-table-article">
-                        <span class="material-symbols-rounded csm-table-article__drag">drag_indicator</span>
-                        <div class="csm-table-article__thumb"></div>
+                        <span class="material-symbols-rounded csm-table-article__drag" draggable="true">drag_indicator</span>
+                        <div class="csm-table-article__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
                         <div>
                           <span class="csm-table-article__title">{{ art.title || '(Untitled)' }}</span>
                           <span class="csm-table-article__date">{{ formatDate(art.createdAt) }}</span>
                         </div>
                       </div>
                     </td>
-                    <td><span class="csm-table-pill csm-table-pill--section">{{ getArticleSection(art) }}</span></td>
+                    <td><span class="csm-table-pill" :class="getSectionPillClass(art)">{{ getArticleSection(art) }}</span></td>
                     <td>
-                      <button class="csm-btn csm-btn--outlined csm-btn--sm">
-                        <span class="material-symbols-rounded">style</span>
-                        {{ art.cardType || 'Regular Card' }}
-                      </button>
+                      <div class="csm-select-wrapper csm-select-wrapper--inline">
+                        <button type="button" class="csm-select csm-select--sm" :class="{ 'csm-select--open': cardTypeOpen[art.documentId] }" @click="toggleCardType(art.documentId)">
+                          <span class="material-symbols-rounded" style="font-size:14px;">style</span>
+                          <span>{{ art.cardType || 'Regular Card' }}</span>
+                          <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
+                        </button>
+                        <Transition name="csm-dropdown">
+                          <div v-if="cardTypeOpen[art.documentId]" class="csm-dropdown">
+                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardType === 'feature' || (!art.cardType && false) }" @click="updateArticleCardType(art, 'feature')">Feature Card</button>
+                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardType === 'regular' || !art.cardType }" @click="updateArticleCardType(art, 'regular')">Regular Card</button>
+                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardType === 'compact' }" @click="updateArticleCardType(art, 'compact')">Compact Card</button>
+                          </div>
+                        </Transition>
+                      </div>
                     </td>
                     <td><span class="csm-table-size">{{ art.cardSize || 'Medium' }}</span></td>
-                    <td><input type="number" class="csm-input csm-input--tiny" :value="art.sortOrder ?? 0" /></td>
+                    <td><input type="number" class="csm-input csm-input--tiny" :value="art.sortOrder ?? 0" @change="updateArticleOrder(art, $event.target.value)" /></td>
                     <td>
-                      <button type="button" class="csm-toggle csm-toggle--on" @click.stop><span class="csm-toggle__handle"></span></button>
+                      <button
+                        type="button"
+                        class="csm-toggle"
+                        :class="{ 'csm-toggle--on': art.status !== 'draft' }"
+                        @click.stop="toggleArticleStatus(art)"
+                      ><span class="csm-toggle__handle"></span></button>
                     </td>
-                    <td><button type="button" class="csm-icon-btn"><span class="material-symbols-rounded">more_horiz</span></button></td>
+                    <td>
+                      <div class="csm-actions-menu-wrap">
+                        <button type="button" class="csm-icon-btn" @click.stop="toggleCardActions(art.documentId)"><span class="material-symbols-rounded">more_horiz</span></button>
+                        <Transition name="csm-dropdown">
+                          <div v-if="cardActionsOpen[art.documentId]" class="csm-dropdown csm-dropdown--right">
+                            <button type="button" class="csm-dropdown__item" @click="viewArticle(art)">View</button>
+                            <button type="button" class="csm-dropdown__item" @click="editArticle(art)">Edit</button>
+                            <button type="button" class="csm-dropdown__item csm-dropdown__item--danger" @click="removeArticle(art)">Remove from Homepage</button>
+                          </div>
+                        </Transition>
+                      </div>
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -539,15 +711,15 @@
           </div>
         </div>
         <!-- 右侧预览占位 -->
-        <div class="csm-preview">
+        <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
           <div class="csm-preview__header">
             <div>
               <h2 class="csm-preview__title">Homepage Preview</h2>
               <p class="csm-preview__desc">This is how your homepage will look</p>
             </div>
             <div class="csm-view-toggle">
-              <button class="csm-view-toggle__btn csm-view-toggle__btn--active"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button class="csm-view-toggle__btn"><span class="material-symbols-rounded">phone_iphone</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
+              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
             </div>
           </div>
           <div class="csm-preview__content">
@@ -691,6 +863,11 @@ const titleStyleOpen = ref(false)
 // Section Styles
 const selectedStyleIndex = ref(-1)
 const styleTitleStyleOpen = ref(false)
+const styleSectionTypeOpen = ref(false)
+const styleTitleSizeOpen = ref(false)
+const styleTopSpacingOpen = ref(false)
+const styleBottomSpacingOpen = ref(false)
+const styleDividerStyleOpen = ref(false)
 
 // Article Order
 const selectedOrderSection = ref(-1)
@@ -698,6 +875,20 @@ const expandedOrderSections = ref(new Set())
 
 // Card Layout
 const cardSearchQuery = ref('')
+const cardTypeOpen = ref({})
+const cardActionsOpen = ref({})
+const previewMode = ref('desktop') // 'desktop' | 'mobile'
+
+// Click outside to close dropdowns
+function closeAllDropdowns() {
+  styleSectionTypeOpen.value = false
+  styleTitleSizeOpen.value = false
+  styleTopSpacingOpen.value = false
+  styleBottomSpacingOpen.value = false
+  styleDividerStyleOpen.value = false
+  cardTypeOpen.value = {}
+  cardActionsOpen.value = {}
+}
 
 // 编辑对话框
 const showDialog = ref(false)
@@ -1005,6 +1196,171 @@ async function saveStyleSection() {
   showNotice('Style saved')
 }
 
+// Card Layout helpers
+function getSectionPillClass(art) {
+  const sectionName = getArticleSection(art).toLowerCase()
+  if (sectionName.includes('featured')) return 'csm-table-pill--featured'
+  if (sectionName.includes('project')) return 'csm-table-pill--projects'
+  if (sectionName.includes('latest') || sectionName.includes('post')) return 'csm-table-pill--posts'
+  return 'csm-table-pill--section'
+}
+
+function toggleCardType(docId) {
+  cardTypeOpen.value = { ...cardTypeOpen.value, [docId]: !cardTypeOpen.value[docId] }
+}
+
+function toggleCardActions(docId) {
+  cardActionsOpen.value = { ...cardActionsOpen.value, [docId]: !cardActionsOpen.value[docId] }
+}
+
+async function updateArticleCardType(art, type) {
+  cardTypeOpen.value = { ...cardTypeOpen.value, [art.documentId]: false }
+  try {
+    await cmUpdate(props.token, ART_UID, art.documentId, { cardType: type })
+    art.cardType = type
+    showNotice('Card type updated')
+  } catch (e) {
+    showNotice(parseApiError(e), true)
+  }
+}
+
+async function updateArticleOrder(art, val) {
+  try {
+    await cmUpdate(props.token, ART_UID, art.documentId, { sortOrder: parseInt(val) || 0 })
+    art.sortOrder = parseInt(val) || 0
+  } catch (e) {
+    showNotice(parseApiError(e), true)
+  }
+}
+
+async function toggleArticleStatus(art) {
+  const newStatus = art.status === 'draft' ? 'published' : 'draft'
+  try {
+    await cmUpdate(props.token, ART_UID, art.documentId, { status: newStatus })
+    art.status = newStatus
+    showNotice(newStatus === 'published' ? 'Article published' : 'Article unpublished')
+  } catch (e) {
+    showNotice(parseApiError(e), true)
+  }
+}
+
+function viewArticle(art) {
+  cardActionsOpen.value = {}
+  // Navigate to article view
+}
+
+function editArticle(art) {
+  cardActionsOpen.value = {}
+  // Navigate to article editor
+}
+
+async function removeArticle(art) {
+  cardActionsOpen.value = {}
+  if (!confirm(`Remove "${art.title || '(Untitled)'}" from homepage?`)) return
+  // Remove article from all sections' article lists
+  for (const sec of sections.value) {
+    if (sec.articles && Array.isArray(sec.articles)) {
+      const idx = sec.articles.findIndex(a => {
+        const id = typeof a === 'string' ? a : a.documentId
+        return id === art.documentId
+      })
+      if (idx >= 0) {
+        const newArts = [...sec.articles]
+        newArts.splice(idx, 1)
+        const artIds = newArts.map(a => typeof a === 'string' ? a : a.documentId)
+        try {
+          await cmUpdate(props.token, HS_UID, sec.documentId, { articles: { set: artIds.map(id => ({ documentId: id })) } })
+          sec.articles = newArts
+          showNotice('Article removed from homepage')
+        } catch (e) {
+          showNotice(parseApiError(e), true)
+        }
+        break
+      }
+    }
+  }
+}
+
+async function resetStyleDefaults() {
+  if (selectedStyleIndex.value < 0) return
+  const sec = sections.value[selectedStyleIndex.value]
+  try {
+    await cmUpdate(props.token, HS_UID, sec.documentId, {
+      titleAlignment: 'left',
+      titleColor: '#111827',
+      topSpacing: 'large',
+      bottomSpacing: 'large',
+      divider: false,
+      dividerStyle: 'solid',
+    })
+    sec.titleAlignment = 'left'
+    sec.titleColor = '#111827'
+    sec.topSpacing = 'large'
+    sec.bottomSpacing = 'large'
+    sec.divider = false
+    sec.dividerStyle = 'solid'
+    showNotice('Style reset to defaults')
+  } catch (e) {
+    showNotice(parseApiError(e), true)
+  }
+}
+
+const spacingOptions = ['None', 'Small', 'Medium', 'Large']
+
+function getTitleSizeLabel(sec) {
+  const hl = sec.headingLevel
+  if (hl === 'section-header') return 'Large (H2)'
+  if (hl === 'sub-heading') return 'Medium (H3)'
+  if (hl === 'small-heading') return 'Small (H4)'
+  return 'Medium (H3)'
+}
+
+function getStyleTitleSize() {
+  if (selectedStyleIndex.value < 0) return 'medium'
+  const hl = sections.value[selectedStyleIndex.value].headingLevel
+  if (hl === 'section-header') return 'large'
+  if (hl === 'sub-heading') return 'medium'
+  if (hl === 'small-heading') return 'small'
+  return 'medium'
+}
+
+function getStyleAlignment() {
+  if (selectedStyleIndex.value < 0) return 'left'
+  return sections.value[selectedStyleIndex.value].titleAlignment || 'left'
+}
+
+function getStyleTitleColor() {
+  if (selectedStyleIndex.value < 0) return '#111827'
+  return sections.value[selectedStyleIndex.value].titleColor || '#111827'
+}
+
+function capitalizeFirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Large' }
+
+function getStyleTopSpacing() {
+  if (selectedStyleIndex.value < 0) return 'Large'
+  return capitalizeFirst(sections.value[selectedStyleIndex.value].topSpacing || 'large')
+}
+
+function getStyleBottomSpacing() {
+  if (selectedStyleIndex.value < 0) return 'Large'
+  return capitalizeFirst(sections.value[selectedStyleIndex.value].bottomSpacing || 'large')
+}
+
+function getStyleDivider() {
+  if (selectedStyleIndex.value < 0) return false
+  return !!sections.value[selectedStyleIndex.value].divider
+}
+
+function getStyleDividerStyle() {
+  if (selectedStyleIndex.value < 0) return 'solid'
+  return sections.value[selectedStyleIndex.value].dividerStyle || 'solid'
+}
+
+function getStyleDividerStyleLabel() {
+  const s = getStyleDividerStyle()
+  return s.charAt(0).toUpperCase() + s.slice(1)
+}
+
 // Article Order
 function toggleOrderSection(si) {
   const newSet = new Set(expandedOrderSections.value)
@@ -1016,6 +1372,66 @@ function toggleOrderSection(si) {
 
 function resetArticleOrder() {
   showNotice('Article order reset')
+}
+
+// Section drag-and-drop
+let dragSectionIndex = -1
+
+function onSectionDragStart(e, si) {
+  dragSectionIndex = si
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', 'section')
+}
+
+function onSectionDragOver(e, si) {
+  e.dataTransfer.dropEffect = 'move'
+}
+
+function onSectionDrop(e, si) {
+  if (dragSectionIndex < 0 || dragSectionIndex === si) return
+  const arr = [...sections.value]
+  const [moved] = arr.splice(dragSectionIndex, 1)
+  arr.splice(si, 0, moved)
+  sections.value = arr
+  // Persist new sort orders
+  arr.forEach((sec, idx) => {
+    cmUpdate(props.token, HS_UID, sec.documentId, { sortOrder: idx }).catch(() => {})
+    sec.sortOrder = idx
+  })
+  dragSectionIndex = -1
+  showNotice('Section order updated')
+}
+
+// Article drag-and-drop (within same section)
+let dragArticleInfo = { sectionIdx: -1, articleIdx: -1 }
+
+function onArticleDragStart(e, si, ai) {
+  dragArticleInfo = { sectionIdx: si, articleIdx: ai }
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', 'article')
+}
+
+function onArticleDragOver(e, si, ai) {
+  e.dataTransfer.dropEffect = 'move'
+}
+
+function onArticleDrop(e, si, ai) {
+  const { sectionIdx, articleIdx } = dragArticleInfo
+  if (sectionIdx < 0 || (sectionIdx === si && articleIdx === ai)) return
+  // Only reorder within same section for now
+  if (sectionIdx !== si) return
+  const sec = sections.value[si]
+  if (!sec.articles) return
+  const arts = [...sec.articles]
+  const [moved] = arts.splice(articleIdx, 1)
+  arts.splice(ai, 0, moved)
+  sec.articles = arts
+  // Persist
+  const artIds = arts.map(a => typeof a === 'string' ? a : a.documentId)
+  cmUpdate(props.token, HS_UID, sec.documentId, { articles: { set: artIds.map(id => ({ documentId: id })) } })
+    .then(() => showNotice('Article order updated'))
+    .catch(e => showNotice(parseApiError(e), true))
+  dragArticleInfo = { sectionIdx: -1, articleIdx: -1 }
 }
 </script>
 
@@ -1308,6 +1724,14 @@ function resetArticleOrder() {
 
 .csm-section-row__info {
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.csm-section-row__top {
+  display: flex;
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
@@ -1338,10 +1762,8 @@ function resetArticleOrder() {
 }
 
 .csm-section-row__desc {
-  font-size: 13px;
+  font-size: 12px;
   color: #64748B;
-  flex: 1;
-  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1496,6 +1918,90 @@ function resetArticleOrder() {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+/* ======== Alignment group ======== */
+.csm-align-group {
+  display: flex;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.csm-align-btn {
+  width: 40px;
+  height: 36px;
+  border: none;
+  background: #ffffff;
+  cursor: pointer;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 120ms, color 120ms;
+}
+
+.csm-align-btn:not(:last-child) { border-right: 1px solid #E2E8F0; }
+
+.csm-align-btn:hover { background: #F9FAFB; }
+
+.csm-align-btn--active {
+  background: #ECEBFF;
+  color: #635bff;
+}
+
+.csm-align-btn .material-symbols-rounded { font-size: 18px; }
+
+/* ======== Color input ======== */
+.csm-color-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.csm-color-swatch {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 2px;
+  cursor: pointer;
+  background: none;
+}
+
+.csm-color-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+.csm-color-swatch::-webkit-color-swatch { border: none; border-radius: 6px; }
+
+.csm-input--hex {
+  max-width: 120px;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+}
+
+/* ======== Select icon indicator ======== */
+.csm-select__icon-indicator {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  background: #ECEBFF;
+  color: #635bff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+/* ======== Divider preview ======== */
+.csm-divider-preview {
+  display: inline-block;
+  width: 24px;
+  border-top-width: 2px;
+  border-top-color: #94A3B8;
+  margin-right: 8px;
+  flex-shrink: 0;
 }
 
 /* ======== Select ======== */
@@ -1662,13 +2168,15 @@ function resetArticleOrder() {
   min-height: 48px;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 120ms;
+  transition: background 120ms, border-color 120ms;
   background: #ffffff;
   border: 1px solid #F1F5F9;
+  border-left: 2px solid transparent;
 }
 
 .csm-order-section__header--selected {
-  border-left: 2px solid #635bff;
+  border-left-color: #635bff;
+  background: #F5F4FF;
 }
 
 .csm-order-section__drag { font-size: 16px; color: #94A3B8; cursor: grab; }
@@ -1731,11 +2239,20 @@ function resetArticleOrder() {
 }
 
 .csm-order-article__thumb {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
   background: #ECEBFF;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.csm-order-article__thumb .material-symbols-rounded {
+  font-size: 16px;
+  color: #a5b4fc;
+  opacity: 0.6;
 }
 
 .csm-order-article__info { flex: 1; min-width: 0; }
@@ -1743,6 +2260,9 @@ function resetArticleOrder() {
 .csm-order-article__date { font-size: 12px; color: #64748B; display: block; }
 
 .csm-order-article__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12px;
   color: #64748B;
   flex-shrink: 0;
@@ -1836,6 +2356,15 @@ function resetArticleOrder() {
   border-radius: 4px;
   background: #ECEBFF;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.csm-table-article__thumb .material-symbols-rounded {
+  font-size: 20px;
+  color: #a5b4fc;
+  opacity: 0.6;
 }
 
 .csm-table-article__title { font-size: 14px; font-weight: 500; color: #1E293B; display: block; }
@@ -1854,6 +2383,21 @@ function resetArticleOrder() {
   color: #635bff;
 }
 
+.csm-table-pill--featured {
+  background: #ECEBFF;
+  color: #635bff;
+}
+
+.csm-table-pill--projects {
+  background: #DBEAFE;
+  color: #2563EB;
+}
+
+.csm-table-pill--posts {
+  background: #DCFCE7;
+  color: #16A34A;
+}
+
 .csm-table-size {
   font-size: 12px;
   color: #64748B;
@@ -1866,6 +2410,41 @@ function resetArticleOrder() {
   padding: 12px 0;
   font-size: 13px;
   color: #64748B;
+}
+
+/* ======== Card Layout: inline select ======== */
+.csm-select-wrapper--inline { display: inline-block; }
+
+.csm-select--sm {
+  height: 32px;
+  padding: 0 28px 0 8px;
+  font-size: 13px;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.csm-select--sm .csm-select__arrow {
+  right: 6px;
+  font-size: 16px;
+}
+
+/* ======== Card Layout: actions dropdown ======== */
+.csm-actions-menu-wrap {
+  position: relative;
+}
+
+.csm-dropdown--right {
+  right: 0;
+  left: auto;
+  min-width: 180px;
+}
+
+.csm-dropdown__item--danger {
+  color: #DC2626;
+}
+
+.csm-dropdown__item--danger:hover {
+  background: #FEF2F2;
 }
 
 /* ======== 右侧预览面板 ======== */
@@ -1973,6 +2552,39 @@ function resetArticleOrder() {
 }
 
 .csm-preview__footer .material-symbols-rounded { font-size: 16px; flex-shrink: 0; }
+
+/* ======== Preview mobile mode ======== */
+.csm-preview--mobile .csm-preview__content {
+  max-width: 375px;
+  margin: 0 auto;
+}
+
+.csm-preview--mobile .csm-preview__layout {
+  flex-direction: column;
+}
+
+.csm-preview--mobile .csm-preview__sidebar {
+  flex: none;
+  border-left: none;
+  border-top: 1px solid #F1F5F9;
+  padding-left: 0;
+  padding-top: 16px;
+}
+
+.csm-preview--mobile .csm-featured-card {
+  flex-direction: column;
+}
+
+.csm-preview--mobile .csm-featured-card__thumb {
+  flex: none;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.csm-preview--mobile .csm-grid-cards {
+  grid-template-columns: 1fr !important;
+}
 
 /* ======== 预览布局 ======== */
 .csm-preview__layout {
@@ -2358,4 +2970,33 @@ function resetArticleOrder() {
 @media (max-width: 1024px) {
   :global([data-theme="dark"] .csm-preview__sidebar) { border-left-color: #334155; }
 }
+
+/* 暗色 — Section Styles 新控件 */
+:global([data-theme="dark"] .csm-align-group) { border-color: #334155; }
+:global([data-theme="dark"] .csm-align-btn) { background: #1E293B; color: #94A3B8; }
+:global([data-theme="dark"] .csm-align-btn:not(:last-child)) { border-right-color: #334155; }
+:global([data-theme="dark"] .csm-align-btn--active) { background: #312e81; color: #a5b4fc; }
+
+:global([data-theme="dark"] .csm-color-swatch) { border-color: #334155; background: #1E293B; }
+
+:global([data-theme="dark"] .csm-select__icon-indicator) { background: #312e81; color: #a5b4fc; }
+
+:global([data-theme="dark"] .csm-divider-preview) { border-top-color: #94A3B8; }
+
+:global([data-theme="dark"] .csm-select--sm) { background: #1E293B; border-color: #334155; color: #F1F5F9; }
+
+/* 暗色 — Article Order 选中状态 */
+:global([data-theme="dark"] .csm-order-section__header--selected) { background: #312e81; border-left-color: #818cf8; border-color: #334155; }
+
+/* 暗色 — Section pill 颜色 */
+:global([data-theme="dark"] .csm-table-pill--featured) { background: #312e81; color: #a5b4fc; }
+:global([data-theme="dark"] .csm-table-pill--projects) { background: #1e3a5f; color: #60a5fa; }
+:global([data-theme="dark"] .csm-table-pill--posts) { background: #14532d; color: #4ade80; }
+
+/* 暗色 — Actions menu */
+:global([data-theme="dark"] .csm-dropdown__item--danger) { color: #f87171; }
+:global([data-theme="dark"] .csm-dropdown__item--danger:hover) { background: #450A0A; }
+
+/* 暗色 — Preview mobile mode */
+:global([data-theme="dark"] .csm-preview--mobile .csm-preview__sidebar) { border-top-color: #334155; }
 </style>
