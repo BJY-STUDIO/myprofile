@@ -540,7 +540,7 @@
                     </div>
                     <span class="csm-order-article__badge">
                       <span class="material-symbols-rounded" style="font-size:14px;">style</span>
-                      {{ art.cardType || 'Regular Card' }}
+                      {{ getCardTypeLabel(art) }}
                     </span>
                     <button type="button" class="csm-icon-btn"><span class="material-symbols-rounded">more_vert</span></button>
                   </div>
@@ -667,25 +667,25 @@
                       <div class="csm-select-wrapper csm-select-wrapper--inline">
                         <button type="button" class="csm-select csm-select--sm" :class="{ 'csm-select--open': cardTypeOpen[art.documentId] }" @click="toggleCardType(art.documentId)">
                           <span class="material-symbols-rounded" style="font-size:14px;">style</span>
-                          <span>{{ art.cardType || 'Regular Card' }}</span>
+                          <span>{{ getCardTypeLabel(art) }}</span>
                           <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
                         </button>
                         <Transition name="csm-dropdown">
                           <div v-if="cardTypeOpen[art.documentId]" class="csm-dropdown">
-                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardType === 'feature' || (!art.cardType && false) }" @click="updateArticleCardType(art, 'feature')">Feature Card</button>
+                            <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardType === 'feature' }" @click="updateArticleCardType(art, 'feature')">Feature Card</button>
                             <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardType === 'regular' || !art.cardType }" @click="updateArticleCardType(art, 'regular')">Regular Card</button>
                             <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': art.cardType === 'compact' }" @click="updateArticleCardType(art, 'compact')">Compact Card</button>
                           </div>
                         </Transition>
                       </div>
                     </td>
-                    <td><span class="csm-table-size">{{ art.cardSize || 'Medium' }}</span></td>
+                    <td><span class="csm-table-size">{{ getCardSizeLabel(art) }}</span></td>
                     <td><input type="number" class="csm-input csm-input--tiny" :value="art.sortOrder ?? 0" @change="updateArticleOrder(art, $event.target.value)" /></td>
                     <td>
                       <button
                         type="button"
                         class="csm-toggle"
-                        :class="{ 'csm-toggle--on': art.status !== 'draft' }"
+                        :class="{ 'csm-toggle--on': !!art.publishedAt }"
                         @click.stop="toggleArticleStatus(art)"
                       ><span class="csm-toggle__handle"></span></button>
                     </td>
@@ -1205,6 +1205,20 @@ function getSectionPillClass(art) {
   return 'csm-table-pill--section'
 }
 
+function getCardTypeLabel(art) {
+  const t = art.cardType
+  if (t === 'feature') return 'Feature Card'
+  if (t === 'compact') return 'Compact Card'
+  return 'Regular Card'
+}
+
+function getCardSizeLabel(art) {
+  const s = art.cardSize
+  if (s === 'large') return 'Large'
+  if (s === 'small') return 'Small'
+  return 'Medium'
+}
+
 function toggleCardType(docId) {
   cardTypeOpen.value = { ...cardTypeOpen.value, [docId]: !cardTypeOpen.value[docId] }
 }
@@ -1234,11 +1248,14 @@ async function updateArticleOrder(art, val) {
 }
 
 async function toggleArticleStatus(art) {
-  const newStatus = art.status === 'draft' ? 'published' : 'draft'
+  const isPublished = !!art.publishedAt
   try {
-    await cmUpdate(props.token, ART_UID, art.documentId, { status: newStatus })
-    art.status = newStatus
-    showNotice(newStatus === 'published' ? 'Article published' : 'Article unpublished')
+    const data = isPublished
+      ? { publishedAt: null }
+      : { publishedAt: new Date().toISOString() }
+    await cmUpdate(props.token, ART_UID, art.documentId, data)
+    art.publishedAt = data.publishedAt
+    showNotice(isPublished ? 'Article unpublished' : 'Article published')
   } catch (e) {
     showNotice(parseApiError(e), true)
   }

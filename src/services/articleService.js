@@ -1182,6 +1182,16 @@ export async function cmList(token, uid, params = {}) {
       query.set('sort', params.sort)
     }
   }
+  if (params.populate) {
+    if (typeof params.populate === 'string') {
+      query.set('populate', params.populate)
+    } else {
+      query.set('populate', JSON.stringify(params.populate))
+    }
+  }
+  if (params.filters) {
+    query.set('filters', JSON.stringify(params.filters))
+  }
   const qs = query.toString()
   const url = `${ADMIN_API_BASE}/content-manager/collection-types/${uid}${qs ? '?' + qs : ''}`
 
