@@ -11,11 +11,12 @@
 
     <!-- ======== 骨架屏 ======== -->
     <div v-if="!loader.dataLoaded.value" class="skeleton-container">
-      <div class="skeleton skeleton--topbar"></div>
       <div class="skeleton skeleton--page-title"></div>
       <div class="skeleton skeleton--subtitle"></div>
       <div class="skeleton skeleton--filter-bar"></div>
-      <div class="skeleton skeleton--row" v-for="n in 5" :key="n"></div>
+      <div class="skeleton-list">
+        <div class="skeleton skeleton--row" v-for="n in 5" :key="n"></div>
+      </div>
       <div class="skeleton skeleton--bottom-bar"></div>
     </div>
 
@@ -1593,8 +1594,8 @@ function getReadTime(content) {
   top: 0;
   z-index: 10;
   width: 100%;
-  --md-linear-progress-active-indicator-color: #6366F1;
-  --md-linear-progress-track-color: #E5E7EB;
+  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6366F1);
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
   transition: opacity 400ms ease-out;
 }
 
@@ -1610,49 +1611,63 @@ function getReadTime(content) {
   padding: 32px 48px;
 }
 
-.skeleton--topbar {
-  height: 64px;
-  border-radius: 8px;
+.skeleton {
+  background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 .skeleton--page-title {
   height: 28px;
   width: 200px;
+  border-radius: 6px;
 }
 
 .skeleton--subtitle {
   height: 16px;
   width: 130px;
+  border-radius: 6px;
 }
 
 .skeleton--filter-bar {
   height: 40px;
   width: 100%;
   margin-top: 4px;
+  border-radius: 8px;
+}
+
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
 }
 
 .skeleton--row {
-  height: 72px;
+  height: 80px;
   width: 100%;
   border-radius: 0;
 }
 
-.skeleton--row:first-of-type {
+.skeleton-list .skeleton--row:first-child {
   border-radius: 12px 12px 0 0;
 }
 
-.skeleton--row:last-of-type {
+.skeleton-list .skeleton--row:last-child {
   border-radius: 0 0 12px 12px;
 }
 
-.skeleton--row:only-of-type {
+.skeleton-list .skeleton--row:only-child {
   border-radius: 12px;
 }
 
 .skeleton--bottom-bar {
   height: 48px;
   width: 100%;
-  border-radius: 12px;
+  border-radius: 8px;
   margin-top: 4px;
 }
 

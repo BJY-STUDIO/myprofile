@@ -22,9 +22,11 @@
       </section>
       <section class="dashboard-section">
         <div class="skeleton skeleton--section-title"></div>
-        <div class="skeleton skeleton--list-item"></div>
-        <div class="skeleton skeleton--list-item"></div>
-        <div class="skeleton skeleton--list-item"></div>
+        <div class="skeleton-list">
+          <div class="skeleton skeleton--list-item"></div>
+          <div class="skeleton skeleton--list-item"></div>
+          <div class="skeleton skeleton--list-item"></div>
+        </div>
       </section>
       <section class="dashboard-section">
         <div class="skeleton skeleton--section-title"></div>
@@ -332,8 +334,8 @@ function getVisibleTags(tags) {
   left: 80px;
   z-index: 100;
   width: calc(100% - 80px);
-  --md-linear-progress-active-indicator-color: #6366F1;
-  --md-linear-progress-track-color: #E5E7EB;
+  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6366F1);
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
   transition: opacity 400ms ease-out;
 }
 .loading-progress--fading { opacity: 0; }
@@ -378,8 +380,9 @@ function getVisibleTags(tags) {
 .skeleton--section-title { width: 25%; height: 20px; border-radius: 6px; margin-bottom: 16px; }
 .skeleton--card-wide { width: 100%; height: 180px; border-radius: 16px; }
 .skeleton--list-item { width: 100%; height: 80px; border-radius: 0; }
-.skeleton--list-item:first-of-type { border-radius: 16px 16px 0 0; }
-.skeleton--list-item:last-of-type { border-radius: 0 0 16px 16px; }
+.skeleton-list .skeleton--list-item:first-child { border-radius: 16px 16px 0 0; }
+.skeleton-list .skeleton--list-item:last-child { border-radius: 0 0 16px 16px; }
+.skeleton-list .skeleton--list-item:only-child { border-radius: 16px; }
 .skeleton--action-card { height: 80px; border-radius: 12px; }
 
 /* ===== 内容区：居中布局 ===== */
@@ -869,12 +872,6 @@ function getVisibleTags(tags) {
 /* ---- 根容器 ---- */
 [data-theme="dark"] .admin-dashboard {
   background: #111118;
-}
-
-/* ---- 进度条 ---- */
-[data-theme="dark"] .loading-progress {
-  --md-linear-progress-active-indicator-color: #a5b4fc;
-  --md-linear-progress-track-color: #2a2a3e;
 }
 
 /* ---- 骨架屏 ---- */
