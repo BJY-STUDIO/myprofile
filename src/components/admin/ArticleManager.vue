@@ -43,23 +43,10 @@
                 <span class="material-symbols-rounded">save</span>
                 {{ saving ? 'Saving...' : 'Save' }}
               </button>
-              <div class="ed-topbar__publish-wrap">
-                <button class="ed-btn ed-btn--filled" @click="publishMenuOpen = !publishMenuOpen" :disabled="saving">
-                  <span class="material-symbols-rounded">upload</span>
-                  {{ saving ? 'Publishing...' : 'Publish' }}
-                  <span class="material-symbols-rounded ed-btn__chevron" :class="{ 'ed-btn__chevron--open': publishMenuOpen }">expand_more</span>
-                </button>
-                <div class="ed-topbar__publish-menu" :class="{ 'ed-topbar__publish-menu--open': publishMenuOpen }">
-                  <button class="ed-topbar__publish-option ed-topbar__publish-option--primary" @click="publishMenuOpen = false; onSavePublish()">
-                    <span class="material-symbols-rounded">upload</span>
-                    Publish
-                  </button>
-                  <button class="ed-topbar__publish-option" @click="publishMenuOpen = false; onSaveDraft()">
-                    <span class="material-symbols-rounded">save</span>
-                    Save as Draft
-                  </button>
-                </div>
-              </div>
+              <button class="ed-btn ed-btn--filled" @click="onSavePublish" :disabled="saving">
+                <span class="material-symbols-rounded">upload</span>
+                {{ saving ? 'Publishing...' : 'Publish' }}
+              </button>
             </div>
           </div>
           <!-- Row 2: Breadcrumb + Save status -->
@@ -767,7 +754,6 @@ const showTagInput = ref(false)
 const newTagValue = ref('')
 const lastSavedAt = ref('')
 const headingMenuOpen = ref(false)
-const publishMenuOpen = ref(false)
 
 // ===== Heading 选项 =====
 const headingOptions = [
@@ -1153,9 +1139,6 @@ function handleClickOutside(e) {
   if (headingMenuOpen.value && !e.target.closest('.ed-toolbar__heading-wrap')) {
     headingMenuOpen.value = false
   }
-  if (publishMenuOpen.value && !e.target.closest('.ed-topbar__publish-wrap')) {
-    publishMenuOpen.value = false
-  }
   if (statusDropdownEditorOpen.value && !e.target.closest('.ed-settings__status-section')) {
     statusDropdownEditorOpen.value = false
   }
@@ -1213,7 +1196,7 @@ function onEdit(i) {
     slug: art.slug || '',
     description: art.description || '',
     content: art.content || '',
-    date: art.date || '',
+    date: art.date || (art.createdAt ? art.createdAt.slice(0, 10) : ''),
     sortOrder: art.sortOrder ?? 0,
     tagsDisplay: tags.join(', '),
     isPublished: isArticlePublished(art),
@@ -2739,80 +2722,6 @@ function getReadTime(content) {
 
 .ed-btn__chevron {
   font-size: 10px;
-  transition: transform 0.2s;
-}
-
-.ed-btn__chevron--open {
-  transform: rotate(180deg);
-}
-
-/* Publish dropdown in topbar */
-.ed-topbar__publish-wrap {
-  position: relative;
-}
-
-.ed-topbar__publish-menu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 4px;
-  min-width: 160px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 8px;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
-  z-index: 100;
-  opacity: 0;
-  transform: scaleY(0.9);
-  transform-origin: top right;
-  pointer-events: none;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  padding: 4px 0;
-}
-
-.ed-topbar__publish-menu--open {
-  opacity: 1;
-  transform: scaleY(1);
-  pointer-events: auto;
-}
-
-.ed-topbar__publish-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: none;
-  background: none;
-  color: #334155;
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-  font-family: inherit;
-  white-space: nowrap;
-}
-
-.ed-topbar__publish-option:hover {
-  background: #F3F4F6;
-}
-
-.ed-topbar__publish-option .material-symbols-rounded {
-  font-size: 16px;
-  color: #64748B;
-}
-
-.ed-topbar__publish-option--primary {
-  color: #6366F1;
-  font-weight: 500;
-}
-
-.ed-topbar__publish-option--primary .material-symbols-rounded {
-  color: #6366F1;
-}
-
-.ed-topbar__publish-option--primary:hover {
-  background: #EEF2FF;
 }
 
 .ed-btn--outlined {
@@ -3727,7 +3636,9 @@ function getReadTime(content) {
 
 .ed-settings__featured-actions {
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
+  margin-top: 8px;
 }
 
 .ed-settings__alt-label {
@@ -4921,35 +4832,6 @@ function getReadTime(content) {
 [data-theme="dark"] .ed-btn--filled:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-
-[data-theme="dark"] .ed-topbar__publish-menu {
-  background: #1E293B;
-  border-color: #475569;
-}
-
-[data-theme="dark"] .ed-topbar__publish-option {
-  color: #E2E8F0;
-}
-
-[data-theme="dark"] .ed-topbar__publish-option:hover {
-  background: #334155;
-}
-
-[data-theme="dark"] .ed-topbar__publish-option .material-symbols-rounded {
-  color: #94A3B8;
-}
-
-[data-theme="dark"] .ed-topbar__publish-option--primary {
-  color: #A5B4FC;
-}
-
-[data-theme="dark"] .ed-topbar__publish-option--primary .material-symbols-rounded {
-  color: #A5B4FC;
-}
-
-[data-theme="dark"] .ed-topbar__publish-option--primary:hover {
-  background: #312E81;
 }
 
 /* ======== 暗色主题：编辑器面板滚动条 ======== */
