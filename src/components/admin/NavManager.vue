@@ -13,27 +13,25 @@
     <div v-if="!loader.dataLoaded.value" class="skeleton-container">
       <div class="nm-body">
         <div class="nm-list-panel">
-          <div class="nm-section-header">
-            <span class="skeleton" style="height:28px;width:50%;"></span>
-            <span class="skeleton" style="height:16px;width:70%;margin-top:12px;"></span>
+          <div class="skeleton skeleton--title" style="width:45%;height:28px;"></div>
+          <div class="skeleton skeleton--subtitle" style="width:70%;height:16px;margin-top:8px;"></div>
+          <div class="skeleton" style="height:36px;width:100%;margin-top:20px;border-radius:8px;"></div>
+          <div style="display:flex;gap:12px;margin-top:16px;">
+            <span class="skeleton" style="height:36px;width:160px;border-radius:8px;"></span>
+            <span class="skeleton" style="height:36px;width:140px;border-radius:8px;"></span>
+            <span class="skeleton" style="height:36px;width:120px;border-radius:8px;"></span>
           </div>
-          <div class="skeleton" style="height:36px;width:100%;margin-top:20px;"></div>
-          <div style="display:flex;gap:12px;margin-top:20px;">
-            <span class="skeleton" style="height:36px;width:160px;"></span>
-            <span class="skeleton" style="height:36px;width:140px;"></span>
-            <span class="skeleton" style="height:36px;width:120px;"></span>
-          </div>
-          <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px;">
-            <div v-for="n in 5" :key="'sk-' + n" class="skeleton" style="height:52px;width:100%;"></div>
+          <div class="skeleton-list" style="margin-top:16px;">
+            <div v-for="n in 5" :key="'sk-' + n" class="skeleton skeleton--list-item"></div>
           </div>
         </div>
         <div class="nm-edit-panel nm-edit-panel--skeleton">
           <div style="display:flex;flex-direction:column;gap:20px;">
-            <span class="skeleton" style="height:24px;width:40%;"></span>
-            <span class="skeleton" style="height:48px;width:100%;"></span>
-            <span class="skeleton" style="height:48px;width:100%;"></span>
-            <span class="skeleton" style="height:48px;width:100%;"></span>
-            <span class="skeleton" style="height:48px;width:100%;"></span>
+            <span class="skeleton" style="height:24px;width:40%;border-radius:6px;"></span>
+            <span class="skeleton" style="height:36px;width:100%;border-radius:8px;"></span>
+            <span class="skeleton" style="height:36px;width:100%;border-radius:8px;"></span>
+            <span class="skeleton" style="height:36px;width:100%;border-radius:8px;"></span>
+            <span class="skeleton" style="height:36px;width:100%;border-radius:8px;"></span>
           </div>
         </div>
       </div>
@@ -1137,6 +1135,26 @@ function showSubActionsFromEdit(j, event) {
   overflow: hidden;
 }
 
+/* ======== 骨架屏 base ======== */
+.skeleton {
+  background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton--title { border-radius: 8px; }
+.skeleton--subtitle { border-radius: 6px; }
+.skeleton--list-item { width: 100%; height: 56px; border-radius: 0; }
+.skeleton-list .skeleton--list-item:first-child { border-radius: 8px 8px 0 0; }
+.skeleton-list .skeleton--list-item:last-child { border-radius: 0 0 8px 8px; }
+.skeleton-list .skeleton--list-item:only-child { border-radius: 8px; }
+
 /* ======== 缓冲进度条 ======== */
 .loading-progress {
   position: sticky;
@@ -1144,8 +1162,8 @@ function showSubActionsFromEdit(j, event) {
   z-index: 10;
   width: calc(100% + 96px);
   margin: -32px -48px 32px -48px;
-  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6750a4);
-  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #e6e0e9);
+  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #5538ee);
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
   transition: opacity 400ms ease-out;
 }
 
@@ -1168,13 +1186,13 @@ function showSubActionsFromEdit(j, event) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 24px;
   font-weight: 600;
-  color: #101828;
+  color: #111827;
   margin: 0 0 4px;
 }
 
 .nm-section-header p {
   font-size: 14px;
-  color: #667085;
+  color: #6b7280;
   margin: 0;
 }
 
@@ -1183,7 +1201,7 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #667085;
+  color: #6b7280;
   white-space: nowrap;
 }
 
@@ -1204,10 +1222,10 @@ function showSubActionsFromEdit(j, event) {
   flex: 1 1 0%;
   min-width: 0;
   background: #ffffff;
-  border: 1px solid #E4E7EC;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(16,24,40,0.05);
+  border: 1px solid #F0F0F5;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
 }
 
 /* ======== 操作按钮行 ======== */
@@ -1226,8 +1244,8 @@ function showSubActionsFromEdit(j, event) {
   gap: 6px;
   height: 32px;
   padding: 0 16px;
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: 8px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   border: 1px solid transparent;
@@ -1241,13 +1259,13 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-btn--primary {
-  background: #635BFF;
+  background: #5538ee;
   color: #ffffff;
-  border-color: #635BFF;
+  border-color: #5538ee;
 }
 
 .nm-btn--primary:hover {
-  background: #5249e0;
+  background: #4630c7;
 }
 
 .nm-btn--outlined {
@@ -1288,18 +1306,18 @@ function showSubActionsFromEdit(j, event) {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: none;
   background: transparent;
   cursor: pointer;
-  color: #667085;
+  color: #64748B;
   transition: background 120ms;
   padding: 0;
   flex-shrink: 0;
 }
 
 .nm-icon-btn:hover {
-  background: #F2F4F7;
+  background: #F0F0F5;
 }
 
 .nm-icon-btn .material-symbols-rounded {
@@ -1311,15 +1329,15 @@ function showSubActionsFromEdit(j, event) {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  color: #667085;
+  font-size: 13px;
+  color: #64748B;
   margin-left: auto;
   white-space: nowrap;
 }
 
 .nm-reorder-hint .material-symbols-rounded {
   font-size: 16px;
-  color: #667085;
+  color: #64748B;
 }
 
 /* ======== 菜单列表 ======== */
@@ -1332,36 +1350,40 @@ function showSubActionsFromEdit(j, event) {
 /* 一级菜单行：无缩进，7 列 */
 .nm-row--top {
   display: grid;
-  grid-template-columns: 40px 40px 2fr 80px 2fr 140px 32px;
+  grid-template-columns: 40px 40px 2fr 90px 2fr 140px 32px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 120ms;
+  transition: background 120ms, box-shadow 120ms;
   position: relative;
-  min-height: 48px;
+  min-height: 56px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
 }
 
 /* 二级菜单行：24px 缩进 + 7 列 = 8 列 */
 .nm-row--sub {
   display: grid;
-  grid-template-columns: 24px 40px 40px 2fr 80px 2fr 140px 32px;
+  grid-template-columns: 24px 40px 40px 2fr 90px 2fr 140px 32px;
   align-items: center;
   gap: 12px;
   padding: 12px 16px;
   border-radius: 8px;
   cursor: pointer;
-  transition: background 120ms;
+  transition: background 120ms, box-shadow 120ms;
   position: relative;
-  min-height: 48px;
+  min-height: 56px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
 }
 
 /* 所有行共享样式 */
 .nm-row {
   border-radius: 8px;
   cursor: pointer;
-  transition: background 120ms;
+  transition: background 120ms, box-shadow 120ms;
   position: relative;
 }
 
@@ -1371,11 +1393,13 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-row:hover {
-  background: #F9FAFB;
+  background: #F8F8FC;
 }
 
 .nm-row--selected {
-  background: #F4F3FF !important;
+  background: #EEF2FF !important;
+  box-shadow: inset 3px 0 0 #5538ee;
+  padding-left: 13px;
 }
 
 /* 二级菜单缩进指示符 */
@@ -1390,7 +1414,7 @@ function showSubActionsFromEdit(j, event) {
 /* 拖拽手柄 */
 .nm-row__drag {
   font-size: 20px;
-  color: #D0D5DD;
+  color: #94A3B8;
   cursor: grab;
   justify-self: center;
 }
@@ -1405,21 +1429,21 @@ function showSubActionsFromEdit(j, event) {
 /* 菜单图标 */
 .nm-row__icon {
   font-size: 18px;
-  color: #635BFF;
+  color: #5538ee;
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: #F4F3FF;
+  background: #EEF2FF;
 }
 
 /* 菜单名称 */
 .nm-row__name {
   font-size: 14px;
   font-weight: 500;
-  color: #101828;
+  color: #1E293B;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1430,20 +1454,20 @@ function showSubActionsFromEdit(j, event) {
 .nm-row__path {
   font-family: 'Google Sans Mono', monospace;
   font-size: 12px;
-  color: #98A2B3;
+  color: #94A3B8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 /* ======== 自定义 Toggle 开关（非 M3） ======== */
-/* 效果图规格：40×20px 轨道, 圆角 10px, off=#E4E7EC, on=#635BFF, 把手 16px 白色圆 */
+/* 效果图规格：40×20px 轨道, 圆角 10px, off=#E4E7EC, on=#5538ee, 把手 16px 白色圆 */
 .nm-toggle {
   position: relative;
   width: 40px;
   height: 20px;
   border-radius: 10px;
-  background: #E4E7EC;
+  background: #D0D5DD;
   border: none;
   padding: 2px;
   cursor: pointer;
@@ -1453,7 +1477,7 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-toggle--on {
-  background: #635BFF;
+  background: #5538ee;
 }
 
 .nm-toggle__handle {
@@ -1485,8 +1509,8 @@ function showSubActionsFromEdit(j, event) {
   border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: #F4F3FF;
-  color: #5925DC;
+  background: #EEF2FF;
+  color: #5538ee;
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1520,8 +1544,8 @@ function showSubActionsFromEdit(j, event) {
   border-radius: 9999px;
   white-space: nowrap;
   flex-shrink: 0;
-  background: #F4F3FF;
-  color: #5925DC;
+  background: #EEF2FF;
+  color: #5538ee;
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1554,7 +1578,7 @@ function showSubActionsFromEdit(j, event) {
   align-items: center;
   justify-content: center;
   padding: 48px;
-  color: #667085;
+  color: #64748B;
   gap: 8px;
 }
 
@@ -1575,17 +1599,16 @@ function showSubActionsFromEdit(j, event) {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  background: #F9FAFB;
-  border: 1px solid #E4E7EC;
+  background: #EEF2FF;
   border-radius: 8px;
   font-size: 13px;
-  color: #667085;
+  color: #64748B;
 }
 
 .nm-tip .material-symbols-rounded {
   font-size: 16px;
   flex-shrink: 0;
-  color: #635BFF;
+  color: #5538ee;
 }
 
 /* ======== 右面板：编辑侧栏（独立卡片，高度自适应） ======== */
@@ -1594,9 +1617,9 @@ function showSubActionsFromEdit(j, event) {
   min-width: 280px;
   max-width: 360px;
   background: #ffffff;
-  border: 1px solid #E4E7EC;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(16,24,40,0.05);
+  border: 1px solid #F0F0F5;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
   padding: 20px;
   position: sticky;
   top: 24px;
@@ -1667,28 +1690,28 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-edit-header__icon {
   font-size: 16px;
-  color: #635BFF;
+  color: #5538ee;
   margin-top: 2px;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  background: #F4F3FF;
+  border-radius: 8px;
+  background: #EEF2FF;
 }
 
 .nm-edit-header h3 {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
-  color: #101828;
+  color: #111827;
   margin: 0;
 }
 
 .nm-edit-header__subtitle {
   font-size: 12px;
-  color: #667085;
+  color: #6b7280;
   font-weight: 400;
 }
 
@@ -1721,8 +1744,8 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-input:focus {
-  border-color: #635BFF;
-  box-shadow: 0 0 0 3px rgba(99,91,255,0.1);
+  border-color: #5538ee;
+  box-shadow: 0 0 0 3px rgba(85,56,238,0.1);
 }
 
 .nm-input--small {
@@ -1739,7 +1762,7 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-field-hint {
   font-size: 12px;
-  color: #98A2B3;
+  color: #94A3B8;
   margin-top: 6px;
   display: block;
 }
@@ -1776,8 +1799,8 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-select:focus,
 .nm-select--open {
-  border-color: #635BFF;
-  box-shadow: 0 0 0 3px rgba(99,91,255,0.1);
+  border-color: #5538ee;
+  box-shadow: 0 0 0 3px rgba(85,56,238,0.1);
 }
 
 .nm-select__placeholder {
@@ -1837,8 +1860,8 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-dropdown__item--active {
-  background: #F4F3FF;
-  color: #5925DC;
+  background: #EEF2FF;
+  color: #5538ee;
 }
 
 /* 下拉过渡动画 */
@@ -1875,14 +1898,14 @@ function showSubActionsFromEdit(j, event) {
 
 .nm-icon-preview {
   font-size: 20px;
-  color: #635BFF;
+  color: #5538ee;
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: #F4F3FF;
+  background: #EEF2FF;
 }
 
 .nm-icon-picker {
@@ -1934,7 +1957,7 @@ function showSubActionsFromEdit(j, event) {
 }
 
 .nm-badge {
-  background: #635BFF;
+  background: #5538ee;
   color: white;
   font-size: 11px;
   font-weight: 500;
@@ -2113,11 +2136,6 @@ function showSubActionsFromEdit(j, event) {
   color: #B42318;
 }
 
-/* ======== 骨架屏额外样式 ======== */
-.nm-list-panel .skeleton {
-  border-radius: 8px;
-}
-
 /* ======== fadeIn 动画 ======== */
 .content-fadein {
   animation: admin-fadein 200ms linear 200ms both;
@@ -2134,37 +2152,53 @@ function showSubActionsFromEdit(j, event) {
 }
 
 /* ======== 暗色主题 ======== */
+:global([data-theme="dark"] .nav-manager) {
+  background: #0F172A;
+}
+
+:global([data-theme="dark"] .skeleton) {
+  background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%);
+  background-size: 200% 100%;
+}
+
 :global([data-theme="dark"] .nm-list-panel) {
-  background: #1c1b1f;
-  border-color: #302d42;
+  background: #1E293B;
+  border-color: #334155;
 }
 
 :global([data-theme="dark"] .nm-edit-panel) {
-  background: #1c1b1f;
-  border-color: #302d42;
+  background: #1E293B;
+  border-color: #334155;
   box-shadow: 0 4px 24px rgba(0,0,0,0.3);
 }
 
 :global([data-theme="dark"] .nm-section-header h2) {
-  color: #e5e7eb;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-section-header p) {
-  color: #9ca3af;
+  color: #94A3B8;
+}
+
+:global([data-theme="dark"] .nm-row--top),
+:global([data-theme="dark"] .nm-row--sub) {
+  background: #1E293B;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
 }
 
 :global([data-theme="dark"] .nm-row:hover) {
-  background: #2b2930;
+  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-row--selected) {
-  background: #302d42 !important;
+  background: #1E293B !important;
+  box-shadow: inset 3px 0 0 #818cf8;
 }
 
 :global([data-theme="dark"] .nm-tag--top),
 :global([data-theme="dark"] .nm-tag--sub) {
-  background: #302d42;
-  color: #c4b5fd;
+  background: #312e81;
+  color: #a5b4fc;
 }
 
 :global([data-theme="dark"] .nm-tag--page) {
@@ -2173,8 +2207,8 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-tag--list) {
-  background: #302d42;
-  color: #c4b5fd;
+  background: #312e81;
+  color: #a5b4fc;
 }
 
 :global([data-theme="dark"] .nm-tag--custom) {
@@ -2183,50 +2217,55 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-row__path) {
-  color: #9ca3af;
+  color: #64748B;
 }
 
 :global([data-theme="dark"] .nm-row__name) {
-  color: #e5e7eb;
+  color: #F1F5F9;
+}
+
+:global([data-theme="dark"] .nm-row__drag) {
+  color: #475569;
 }
 
 :global([data-theme="dark"] .nm-toggle) {
-  background: #374151;
+  background: #475569;
 }
 
 :global([data-theme="dark"] .nm-toggle--on) {
-  background: #635BFF;
+  background: #5538ee;
 }
 
 :global([data-theme="dark"] .nm-ctx-item:hover) {
-  background: #2b2930;
+  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-icon-picker) {
-  background: #1c1b1f;
-  border-color: #302d42;
+  background: #1E293B;
+  border-color: #334155;
 }
 
 :global([data-theme="dark"] .nm-sub-row) {
-  border-color: #374151;
+  border-color: #334155;
+  background: #1E293B;
 }
 
 :global([data-theme="dark"] .nm-sub-row:hover) {
-  background: #2b2930;
+  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-sub-row__name) {
-  color: #e5e7eb;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-tip) {
-  background: #302d42;
-  border-color: #302d42;
-  color: #d1d5db;
+  background: #312e81;
+  border: none;
+  color: #94A3B8;
 }
 
 :global([data-theme="dark"] .nm-tip .material-symbols-rounded) {
-  color: #60a5fa;
+  color: #818cf8;
 }
 
 :global([data-theme="dark"] .operation-notice) {
@@ -2239,108 +2278,104 @@ function showSubActionsFromEdit(j, event) {
 
 :global([data-theme="dark"] .nm-edit-header h3),
 :global([data-theme="dark"] .nm-field-label) {
-  color: #e5e7eb;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-edit-header__subtitle),
 :global([data-theme="dark"] .nm-field-hint) {
-  color: #9ca3af;
+  color: #64748B;
 }
 
 :global([data-theme="dark"] .nm-select) {
-  background: #1c1b1f;
-  border-color: #374151;
-  color: #e5e7eb;
+  background: #1E293B;
+  border-color: #334155;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-select__placeholder) {
-  color: #6b7280;
+  color: #475569;
 }
 
 :global([data-theme="dark"] .nm-select__arrow) {
-  color: #9ca3af;
+  color: #64748B;
 }
 
 :global([data-theme="dark"] .nm-dropdown) {
-  background: #1c1b1f;
-  border-color: #302d42;
+  background: #1E293B;
+  border-color: #334155;
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
 }
 
 :global([data-theme="dark"] .nm-dropdown__item) {
-  color: #e5e7eb;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-dropdown__item:hover) {
-  background: #2b2930;
+  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-dropdown__item--active) {
-  background: #302d42;
-  color: #c4b5fd;
+  background: #312e81;
+  color: #a5b4fc;
 }
 
 :global([data-theme="dark"] .nm-input) {
-  background: #1c1b1f;
-  border-color: #374151;
-  color: #e5e7eb;
+  background: #1E293B;
+  border-color: #334155;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-input:focus) {
-  border-color: #8b7ff5;
-  box-shadow: 0 0 0 3px rgba(139,127,245,0.2);
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129,140,248,0.2);
 }
 
 :global([data-theme="dark"] .nm-edit-subs) {
-  border-top-color: #374151;
+  border-top-color: #334155;
 }
 
 :global([data-theme="dark"] .nm-edit-subs-header h4) {
-  color: #e5e7eb;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-sub-row__drag) {
-  color: #6b7280;
-}
-
-:global([data-theme="dark"] .nm-row__drag) {
-  color: #4b5563;
+  color: #475569;
 }
 
 :global([data-theme="dark"] .nm-context-menu) {
-  background: #1c1b1f;
-  border-color: #302d42;
+  background: #1E293B;
+  border-color: #334155;
 }
 
 :global([data-theme="dark"] .nm-ctx-item) {
-  color: #e5e7eb;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-ctx-item:hover) {
-  background: #2b2930;
+  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-btn--primary) {
-  background: #635BFF;
-  border-color: #635BFF;
+  background: #5538ee;
+  border-color: #5538ee;
 }
 
 :global([data-theme="dark"] .nm-btn--outlined) {
-  background: #1c1b1f;
-  color: #e5e7eb;
-  border-color: #374151;
+  background: #1E293B;
+  color: #F1F5F9;
+  border-color: #334155;
 }
 
 :global([data-theme="dark"] .nm-btn--outlined:hover) {
-  background: #2b2930;
+  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-icon-btn) {
-  color: #9ca3af;
+  color: #64748B;
 }
 
 :global([data-theme="dark"] .nm-icon-btn:hover) {
-  background: #2b2930;
+  background: #334155;
 }
 
 :global([data-theme="dark"] .nm-dialog-overlay) {
@@ -2348,16 +2383,34 @@ function showSubActionsFromEdit(j, event) {
 }
 
 :global([data-theme="dark"] .nm-dialog) {
-  background: #1c1b1f;
-  border: 1px solid #302d42;
+  background: #1E293B;
+  border: 1px solid #334155;
 }
 
 :global([data-theme="dark"] .nm-dialog__title) {
-  color: #e5e7eb;
+  color: #F1F5F9;
 }
 
 :global([data-theme="dark"] .nm-dialog__body) {
-  color: #9ca3af;
+  color: #94A3B8;
+}
+
+:global([data-theme="dark"] .nm-last-saved) {
+  color: #94A3B8;
+}
+
+:global([data-theme="dark"] .nm-empty) {
+  color: #64748B;
+}
+
+:global([data-theme="dark"] .nm-edit-header__icon) {
+  background: #312e81;
+  color: #a5b4fc;
+}
+
+:global([data-theme="dark"] .nm-icon-preview) {
+  background: #312e81;
+  color: #a5b4fc;
 }
 
 /* ======== 响应式 ======== */
