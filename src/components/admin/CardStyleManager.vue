@@ -165,7 +165,7 @@
                   <Transition name="csm-dropdown">
                     <div v-if="settingsFeatureOpen" class="csm-dropdown">
                       <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': !getSelectedFeatureDocId() }" @click="updateFeatureArticle(''); settingsFeatureOpen = false">None</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getSelectedFeatureDocId() === art.documentId }" v-for="art in allArticles" :key="art.documentId" @click="updateFeatureArticle(art.documentId); settingsFeatureOpen = false">{{ art.title || '(Untitled)' }}</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getSelectedFeatureDocId() === art.documentId }" v-for="art in publishedArticles" :key="art.documentId" @click="updateFeatureArticle(art.documentId); settingsFeatureOpen = false">{{ art.title || '(Untitled)' }}</button>
                     </div>
                   </Transition>
                 </div>
@@ -209,7 +209,7 @@
                       <div class="csm-grid-card__body">
                         <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
                         <span class="csm-preview-card__title">{{ art.title }}</span>
-                        <span v-if="sec._ga.length <= 2 && art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                        <span v-if="art.description" class="csm-preview-card__desc">{{ art.description }}</span>
                       </div>
                     </div>
                   </div>
@@ -367,7 +367,7 @@
                       <div class="csm-grid-card__body">
                         <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
                         <span class="csm-preview-card__title">{{ art.title }}</span>
-                        <span v-if="sec._ga.length <= 2 && art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                         <span v-if="art.description" class="csm-preview-card__desc">{{ art.description }}</span>
                       </div>
                     </div>
                   </div>
@@ -479,6 +479,8 @@ function showNotice(msg, isError = false) {
 
 // ===== 计算属性 =====
 const visibleSections = computed(() => sections.value.filter(s => !s.noJumplink))
+
+const publishedArticles = computed(() => allArticles.value.filter(a => a.status === 'published'))
 
 const previewSections = computed(() => {
   return visibleSections.value.map(sec => {
@@ -691,7 +693,7 @@ function toggleAddArticleDropdown(si) {
 }
 
 function getAvailableArticlesForSection(sec) {
-  // Articles not already in this section's article list and not the feature article
+  // Only published articles, not already in this section's article list and not the feature article
   const existingIds = new Set()
   if (sec.articles && Array.isArray(sec.articles)) {
     sec.articles.forEach(a => {
@@ -702,7 +704,7 @@ function getAvailableArticlesForSection(sec) {
     const faId = typeof sec.featureArticle === 'string' ? sec.featureArticle : sec.featureArticle.documentId
     if (faId) existingIds.add(faId)
   }
-  return allArticles.value.filter(a => !existingIds.has(a.documentId))
+  return publishedArticles.value.filter(a => !existingIds.has(a.documentId))
 }
 
 async function addArticleToSection(si, docId) {
@@ -1912,6 +1914,7 @@ function onArticleDrop(e, si, ai) {
 
 .csm-featured-card__thumb {
   min-height: 80px;
+  border-radius: 12px;
   background: linear-gradient(135deg, #ECEBFF 0%, #DDD9FE 50%, #ECEBFF 100%);
   display: flex;
   align-items: center;
@@ -1952,6 +1955,7 @@ function onArticleDrop(e, si, ai) {
 .csm-grid-card__thumb {
   width: 100%;
   aspect-ratio: 16 / 9;
+  border-radius: 12px;
   background: linear-gradient(135deg, #ECEBFF 0%, #DDD9FE 50%, #ECEBFF 100%);
   display: flex;
   align-items: center;
