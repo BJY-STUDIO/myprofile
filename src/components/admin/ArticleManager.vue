@@ -1590,10 +1590,11 @@ function getReadTime(content) {
 
 /* ======== 缓冲进度条 ======== */
 .loading-progress {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 10;
-  width: 100%;
+  left: 80px;
+  z-index: 100;
+  width: calc(100% - 80px);
   --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6366F1);
   --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
   transition: opacity 400ms ease-out;
@@ -3732,6 +3733,10 @@ function getReadTime(content) {
     grid-template-columns: 40px 1fr 100px 100px 80px 150px 40px;
     gap: 8px;
   }
+}
+
+@media (max-width: 840px) {
+  .loading-progress { left: 0; width: 100%; }
 }
 
 @media (max-width: 1024px) {

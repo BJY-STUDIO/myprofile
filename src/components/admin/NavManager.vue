@@ -1157,11 +1157,11 @@ function showSubActionsFromEdit(j, event) {
 
 /* ======== 缓冲进度条 ======== */
 .loading-progress {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 10;
-  width: calc(100% + 96px);
-  margin: -32px -48px 32px -48px;
+  left: 80px;
+  z-index: 100;
+  width: calc(100% - 80px);
   --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #5538ee);
   --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
   transition: opacity 400ms ease-out;
@@ -2415,6 +2415,11 @@ function showSubActionsFromEdit(j, event) {
 
 /* ======== 响应式 ======== */
 
+/* 移动端：nav rail 隐藏，progress bar 全宽 */
+@media (max-width: 840px) {
+  .loading-progress { left: 0; width: 100%; }
+}
+
 /* 小视口高度：禁用 sticky 防止内容不可见 */
 @media screen and (max-height: 600px) {
   .nm-edit-panel {
@@ -2430,11 +2435,6 @@ function showSubActionsFromEdit(j, event) {
     padding: 24px 32px;
   }
 
-  .loading-progress {
-    width: calc(100% + 64px);
-    margin: -24px -32px 24px -32px;
-  }
-
   .nm-edit-panel {
     flex: 0 0 320px;
   }
@@ -2444,11 +2444,6 @@ function showSubActionsFromEdit(j, event) {
 @media screen and (max-width: 1024px) {
   .nav-manager {
     padding: 20px 24px;
-  }
-
-  .loading-progress {
-    width: calc(100% + 48px);
-    margin: -20px -24px 20px -24px;
   }
 
   .nm-body {
@@ -2498,11 +2493,6 @@ function showSubActionsFromEdit(j, event) {
 @media screen and (max-width: 768px) {
   .nav-manager {
     padding: 16px;
-  }
-
-  .loading-progress {
-    width: calc(100% + 32px);
-    margin: -16px -16px 16px -16px;
   }
 
   .nm-list-panel {

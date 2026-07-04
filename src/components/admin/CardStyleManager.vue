@@ -469,18 +469,22 @@ function onToggleArticle(docId, checked) {
 
 /* ======== 缓冲进度条 ======== */
 .loading-progress {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 10;
-  width: calc(100% + 48px);
-  margin: -24px -24px 24px -24px;
-  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6750a4);
-  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #e6e0e9);
+  left: 80px;
+  z-index: 100;
+  width: calc(100% - 80px);
+  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6366F1);
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
   transition: opacity 400ms ease-out;
 }
 
 .loading-progress--fading {
   opacity: 0;
+}
+
+@media (max-width: 840px) {
+  .loading-progress { left: 0; width: 100%; }
 }
 
 .section-title {
