@@ -219,22 +219,11 @@
 
           <!-- 右栏：文档设置 -->
           <aside class="ed-settings">
-            <!-- Tabs -->
-            <div class="ed-settings__tabs">
-              <button
-                class="ed-settings__tab"
-                :class="{ 'ed-settings__tab--active': settingsTab === 'document' }"
-                @click="settingsTab = 'document'"
-              >Document</button>
-              <button
-                class="ed-settings__tab"
-                :class="{ 'ed-settings__tab--active': settingsTab === 'history' }"
-                @click="settingsTab = 'history'"
-              >History</button>
-            </div>
+            <!-- Header -->
+            <div class="ed-settings__header">Document</div>
 
-            <!-- Document Tab Content -->
-            <div v-if="settingsTab === 'document'" class="ed-settings__content">
+            <!-- Document Content -->
+            <div class="ed-settings__content">
               <!-- Status -->
               <div class="ed-settings__section ed-settings__status-section">
                 <h4 class="ed-settings__section-title">Status</h4>
@@ -374,14 +363,6 @@
                   <span class="material-symbols-rounded">delete</span>
                   Delete article
                 </button>
-              </div>
-            </div>
-
-            <!-- History Tab Content (placeholder) -->
-            <div v-if="settingsTab === 'history'" class="ed-settings__content">
-              <div class="ed-settings__empty-state">
-                <span class="material-symbols-rounded">history</span>
-                <p>Version history will appear here</p>
               </div>
             </div>
           </aside>
@@ -745,7 +726,6 @@ const showPublishedFilter = ref('all')
 const textareaRef = ref(null)
 
 // ===== 编辑器新增状态 =====
-const settingsTab = ref('document')
 const statusDropdownEditorOpen = ref(false)
 const categoryEditorOpen = ref(false)
 const moreExpanded = ref(false)
@@ -3237,33 +3217,12 @@ function getReadTime(content) {
   overflow-y: auto;
 }
 
-.ed-settings__tabs {
-  display: flex;
-  gap: 8px;
-  padding: 16px 16px 0;
+.ed-settings__header {
+  padding: 16px 16px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1E293B;
   flex-shrink: 0;
-}
-
-.ed-settings__tab {
-  padding: 0 16px;
-  height: 32px;
-  border: none;
-  background: none;
-  font-size: 13px;
-  font-weight: 500;
-  color: #64748B;
-  cursor: pointer;
-  border-radius: 8px;
-  transition: background 0.12s, color 0.12s;
-}
-
-.ed-settings__tab:hover {
-  background: #F3F4F6;
-}
-
-.ed-settings__tab--active {
-  background: #EEF2FF;
-  color: #6366F1;
 }
 
 .ed-settings__content {
@@ -3707,24 +3666,6 @@ function getReadTime(content) {
 }
 
 /* Empty state */
-.ed-settings__empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 32px 16px;
-  color: #94A3B8;
-}
-
-.ed-settings__empty-state .material-symbols-rounded {
-  font-size: 40px;
-}
-
-.ed-settings__empty-state p {
-  margin: 0;
-  font-size: 13px;
-}
-
 /* ======== 操作提示 ======== */
 .operation-notice {
   display: flex;
@@ -4637,21 +4578,8 @@ function getReadTime(content) {
   border-left-color: #334155;
 }
 
-[data-theme="dark"] .ed-settings__tabs {
-  background: transparent;
-}
-
-[data-theme="dark"] .ed-settings__tab {
-  color: #94A3B8;
-}
-
-[data-theme="dark"] .ed-settings__tab:hover {
-  background: #1E293B;
-}
-
-[data-theme="dark"] .ed-settings__tab--active {
-  background: #312E81;
-  color: #A5B4FC;
+[data-theme="dark"] .ed-settings__header {
+  color: #E2E8F0;
 }
 
 [data-theme="dark"] .ed-settings__section {
@@ -4804,10 +4732,6 @@ function getReadTime(content) {
 
 [data-theme="dark"] .ed-settings__delete-btn:hover {
   background: #450A0A;
-}
-
-[data-theme="dark"] .ed-settings__empty-state {
-  color: #475569;
 }
 
 [data-theme="dark"] .ed-btn--outlined {
