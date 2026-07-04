@@ -2045,34 +2045,55 @@ watch(() => route.params.slug, () => {
 /* 移动端（<=600px）已由 base display:none 覆盖，无需额外规则 */
 
 /* ================================================================
-   Up Next — 严格对照 M3 源代码架构
-   纯 CSS 对齐，无需 JS 计算：
+   Up Next — 严格对照 M3 源代码架构 (mobile-first)
    
    M3 对齐原理：
    1. editorial .content-container 与 up-next .content-container 同宽同级
-   2. 两者都用 flex row-reverse + justify-content:center
-   3. .empty 宽度+margin = TOC 宽度+margin（156px + 24px*2）
+   2. 桌面端(≥1295px): content-container 用 flex row-reverse + justify-content:center
+   3. .empty 宽度+margin = TOC 宽度+margin（156px + 24px×2）
    4. .section max-width = .blog-section max-width → 右边缘对齐
    5. .section padding-left = blog-content padding-left → h2 与文本对齐
-   6. 最终：卡片左边缘 = 文本起始，卡片右边缘 = section 右边缘 = blog-section 右边缘
+   6. 移动端(≤1294px): content-container 无 flex，.empty 隐藏，
+      .section width:100% 自然填充宿主边距内的空间
    
-   对应 M3 的值：
-   - .section max-width: 1112px → 我们 840px（= blog-section）
-   - .section padding-left: 116px → 我们 24px（= blog-content padding）
+   对应 M3 的值 → 我们的适配值：
+   - 宿主移动端边距: ≤1294px → 40px, ≤600px → 24px
+   - .section max-width: 1112px → 840px（= blog-section）
+   - .section padding-left: 116px → 24px（= blog-content padding）
    - .empty width: 156px, margin: 0 24px → 与 TOC 尺寸一致
    ================================================================ */
+
+/* 宿主 */
 .mio-up-next {
   display: block;
-  margin: 120px 0 0;
+  margin-top: 120px;
 }
 
+@media screen and (max-width: 1294px) {
+  .mio-up-next {
+    margin-left: 40px;
+    margin-right: 40px;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .mio-up-next {
+    margin-left: 24px;
+    margin-right: 24px;
+  }
+}
+
+/* content-container: mobile-first，仅桌面端 flex */
 .mio-up-next .content-container {
-  display: flex;
-  flex-direction: row-reverse;
-  justify-content: center;
-  max-width: 1200px;
-  width: 100%;
-  margin: 0 auto;
+  /* 移动端：默认 block 流，.empty(display:none) 不占位，.section 自然填充 */
+}
+
+@media screen and (min-width: 1295px) {
+  .mio-up-next .content-container {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: center;
+  }
 }
 
 /* .empty — 与 .toc 尺寸完全一致：width:156px + margin:0 24px
@@ -2088,30 +2109,32 @@ watch(() => route.params.slug, () => {
     width: 156px;
     margin: 0 24px;
   }
-  /* TOC 不可见时，.empty 也隐藏，section 居中 */
   .mio-up-next .content-container.no-toc .empty {
     display: none;
   }
-  .mio-up-next .content-container.no-toc {
-    flex-direction: column;
+  /* 无 TOC 时移除 padding-left，section 自动居中 */
+  .mio-up-next .content-container.no-toc .section {
+    padding-left: 0;
   }
 }
 
 /* .section — 与 .blog-section max-width 一致，纯 CSS 对齐
-   桌面端: max-width:840px + padding-left:24px = 文本对齐
-   移动/平板: padding:0 24px = 与 blog-content 一致 */
+   移动端: width:100% + margin:0 auto 填充宿主边距空间
+   桌面端(≥1295px): flex:1 + padding-left:24px = 文本对齐 */
 .mio-up-next .section {
   display: block;
-  flex: 1;
-  min-width: 0;
+  width: 100%;
   max-width: 840px;
-  padding: 0 24px;
-  margin: 0;
+  margin: 0 auto;
 }
 
 @media screen and (min-width: 1295px) {
   .mio-up-next .section {
+    flex: 1;
+    min-width: 0;
+    max-width: 840px;
     padding-left: 24px;
+    margin: 0;
   }
 }
 
