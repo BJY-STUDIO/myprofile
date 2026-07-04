@@ -1234,7 +1234,7 @@ function removeSubFromEdit(j) {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px 10px 40px;
+  padding: 10px 16px;
   border-radius: 8px;
   cursor: pointer;
   transition: background 120ms, box-shadow 120ms;
@@ -1246,7 +1246,7 @@ function removeSubFromEdit(j) {
 
 /* 子菜单容器 */
 .nm-sub-list {
-  padding-left: 0;
+  padding-left: 24px;
   margin-top: 4px;
   display: flex;
   flex-direction: column;

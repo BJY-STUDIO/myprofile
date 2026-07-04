@@ -85,14 +85,14 @@
                 @click="selectedSectionIndex = i"
               >
                 <span class="material-symbols-rounded csm-section-row__drag">drag_indicator</span>
-                <span class="csm-section-row__icon">{{ (sec.title || 'S')[0].toUpperCase() }}</span>
+                <span class="csm-section-row__icon">{{ i + 1 }}</span>
                 <div class="csm-section-row__info">
                   <div class="csm-section-row__top">
                     <span class="csm-section-row__name">{{ sec.title || '(Untitled)' }}</span>
                     <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
                       {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}
                     </span>
-                    <span v-if="sec.noJumplink" class="csm-section-row__badge csm-section-row__badge--hidden">Hidden</span>
+                    <span v-if="sec.noJumplink" class="csm-section-row__badge csm-section-row__badge--nojumplink">No Jump Links</span>
                   </div>
                 </div>
               </div>
@@ -123,20 +123,20 @@
             <div class="csm-form-grid">
               <div class="csm-field-group">
                 <label class="csm-field-label">Section Title</label>
-                <input type="text" class="csm-input" :value="sections[selectedSectionIndex].title" @change="updateSectionField('title', $event.target.value)" />
+                <input type="text" class="csm-input" v-model="settingsForm.title" @input="settingsForm._dirty = true" />
                 <span class="csm-field-hint">This title will be displayed on the homepage</span>
               </div>
               <div class="csm-field-group">
                 <label class="csm-field-label">Title Style</label>
                 <div class="csm-select-wrapper">
                   <button type="button" class="csm-select" :class="{ 'csm-select--open': titleStyleOpen }" @click="titleStyleOpen = !titleStyleOpen">
-                    <span>{{ sections[selectedSectionIndex].headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}</span>
+                    <span>{{ settingsForm.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}</span>
                     <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
                   </button>
                   <Transition name="csm-dropdown">
                     <div v-if="titleStyleOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedSectionIndex].headingLevel === 'section-header' }" @click="updateSectionField('headingLevel', 'section-header'); titleStyleOpen = false">Section Header</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': sections[selectedSectionIndex].headingLevel === 'sub-heading' }" @click="updateSectionField('headingLevel', 'sub-heading'); titleStyleOpen = false">Sub Heading</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'section-header' }" @click="settingsForm.headingLevel = 'section-header'; settingsForm._dirty = true; titleStyleOpen = false">Section Header</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'sub-heading' }" @click="settingsForm.headingLevel = 'sub-heading'; settingsForm._dirty = true; titleStyleOpen = false">Sub Heading</button>
                     </div>
                   </Transition>
                 </div>
@@ -144,28 +144,28 @@
               </div>
               <div class="csm-field-group">
                 <label class="csm-field-label">Sort Order</label>
-                <input type="number" class="csm-input csm-input--small" min="0" :value="sections[selectedSectionIndex].sortOrder ?? 0" @change="updateSectionField('sortOrder', parseInt($event.target.value) || 0)" />
+                <input type="number" class="csm-input csm-input--small" min="0" v-model.number="settingsForm.sortOrder" @input="settingsForm._dirty = true" />
                 <span class="csm-field-hint">Lower numbers appear higher</span>
               </div>
               <div class="csm-field-group">
-                <label class="csm-field-label">Visibility</label>
-                <label class="csm-switch-field" style="padding:0;" @click.prevent="toggleSectionVisibility(selectedSectionIndex)">
-                  <button type="button" class="csm-toggle" :class="{ 'csm-toggle--on': !sections[selectedSectionIndex].noJumplink }" @click.stop><span class="csm-toggle__handle"></span></button>
-                  <span class="csm-toggle-label">{{ sections[selectedSectionIndex].noJumplink ? 'Hidden (no jump links)' : 'Visible' }}</span>
+                <label class="csm-field-label">No Jump Links</label>
+                <label class="csm-switch-field" style="padding:0;" @click.prevent="settingsForm.noJumplink = !settingsForm.noJumplink; settingsForm._dirty = true">
+                  <button type="button" class="csm-toggle" :class="{ 'csm-toggle--on': settingsForm.noJumplink }" @click.stop><span class="csm-toggle__handle"></span></button>
+                  <span class="csm-toggle-label">{{ settingsForm.noJumplink ? 'Enabled' : 'Disabled' }}</span>
                 </label>
-                <span class="csm-field-hint">Show this section on the homepage</span>
+                <span class="csm-field-hint">When enabled, this section acts as a heading for sections below it and can be empty</span>
               </div>
               <div class="csm-field-group" style="grid-column: 1 / -1;">
                 <label class="csm-field-label">Feature Article</label>
                 <div class="csm-select-wrapper">
                   <button type="button" class="csm-select" :class="{ 'csm-select--open': settingsFeatureOpen }" @click="settingsFeatureOpen = !settingsFeatureOpen">
-                    <span :class="{ 'csm-select__placeholder': !getSelectedFeatureDocId() }">{{ getSelectedFeatureDocId() ? getArticleTitle(getSelectedFeatureDocId()) : 'Select feature article' }}</span>
+                    <span :class="{ 'csm-select__placeholder': !settingsForm.featureArticleDocId }">{{ settingsForm.featureArticleDocId ? getArticleTitle(settingsForm.featureArticleDocId) : 'Select feature article' }}</span>
                     <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
                   </button>
                   <Transition name="csm-dropdown">
                     <div v-if="settingsFeatureOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': !getSelectedFeatureDocId() }" @click="updateFeatureArticle(''); settingsFeatureOpen = false">None</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': getSelectedFeatureDocId() === art.documentId }" v-for="art in publishedArticles" :key="art.documentId" @click="updateFeatureArticle(art.documentId); settingsFeatureOpen = false">{{ art.title || '(Untitled)' }}</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': !settingsForm.featureArticleDocId }" @click="settingsForm.featureArticleDocId = ''; settingsForm._dirty = true; settingsFeatureOpen = false">None</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.featureArticleDocId === art.documentId }" v-for="art in publishedArticles" :key="art.documentId" @click="settingsForm.featureArticleDocId = art.documentId; settingsForm._dirty = true; settingsFeatureOpen = false">{{ art.title || '(Untitled)' }}</button>
                     </div>
                   </Transition>
                 </div>
@@ -174,6 +174,10 @@
             </div>
             <div class="csm-form-actions">
               <button class="csm-btn csm-btn--outlined" @click="selectedSectionIndex = -1">Close</button>
+              <button class="csm-btn csm-btn--primary" :disabled="!settingsForm._dirty || settingsSaving" @click="saveSettings">
+                <span v-if="settingsSaving" class="material-symbols-rounded" style="animation:spin 1s linear infinite;">progress_activity</span>
+                {{ settingsSaving ? 'Saving...' : 'Save' }}
+              </button>
             </div>
           </div>
         </div>
@@ -257,7 +261,7 @@
                   @drop="onSectionDrop($event, si)"
                 >
                   <span class="material-symbols-rounded csm-order-section__drag">drag_indicator</span>
-                  <span class="csm-order-section__icon">{{ (sec.title || 'S')[0].toUpperCase() }}</span>
+                  <span class="csm-order-section__icon">{{ si + 1 }}</span>
                   <span class="csm-order-section__name">{{ sec.title || '(Untitled)' }}</span>
                   <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
                     {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}
@@ -390,12 +394,23 @@
 
     </div><!-- /真实内容 -->
 
+    <!-- ======== 删除确认对话框 ======== -->
+    <div v-if="showDeleteConfirm" class="csm-dialog-overlay" @click.self="showDeleteConfirm = false">
+      <div class="csm-dialog">
+        <h3 class="csm-dialog__title">Confirm Delete</h3>
+        <p class="csm-dialog__body">{{ deleteConfirmMessage }}</p>
+        <div class="csm-dialog__actions">
+          <button class="csm-btn csm-btn--outlined" @click="showDeleteConfirm = false">Cancel</button>
+          <button class="csm-btn csm-btn--danger" @click="onConfirmDeleteSection" :disabled="saving">Delete</button>
+        </div>
+      </div>
+    </div>
 
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, reactive, watch, onMounted } from 'vue'
 import { cmList, cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import '@material/web/progress/linear-progress'
@@ -422,6 +437,32 @@ const tabs = [
 const selectedSectionIndex = ref(-1)
 const titleStyleOpen = ref(false)
 const settingsFeatureOpen = ref(false)
+
+// Settings form (local edit, saves on button click)
+const settingsForm = reactive({
+  title: '',
+  headingLevel: 'sub-heading',
+  sortOrder: 0,
+  noJumplink: false,
+  featureArticleDocId: '',
+  _dirty: false,
+})
+
+function populateSettingsForm() {
+  if (selectedSectionIndex.value < 0 || !sections.value[selectedSectionIndex.value]) {
+    settingsForm._dirty = false
+    return
+  }
+  const sec = sections.value[selectedSectionIndex.value]
+  settingsForm.title = sec.title || ''
+  settingsForm.headingLevel = sec.headingLevel || 'sub-heading'
+  settingsForm.sortOrder = sec.sortOrder ?? 0
+  settingsForm.noJumplink = sec.noJumplink || false
+  settingsForm.featureArticleDocId = getSelectedFeatureDocId()
+  settingsForm._dirty = false
+}
+
+const settingsSaving = ref(false)
 
 // Section Styles (dead code — kept for potential future use)
 const selectedStyleIndex = ref(-1)
@@ -478,7 +519,7 @@ function showNotice(msg, isError = false) {
 }
 
 // ===== 计算属性 =====
-const visibleSections = computed(() => sections.value.filter(s => !s.noJumplink))
+const visibleSections = computed(() => sections.value)
 
 const publishedArticles = computed(() => allArticles.value.filter(a => a.status === 'published'))
 
@@ -582,6 +623,42 @@ async function reloadSections() {
 
 onMounted(loadAll)
 
+// Watch section selection to populate settings form
+watch(selectedSectionIndex, () => {
+  populateSettingsForm()
+})
+
+// Save all settings form fields at once
+async function saveSettings() {
+  if (selectedSectionIndex.value < 0) return
+  const sec = sections.value[selectedSectionIndex.value]
+  settingsSaving.value = true
+  try {
+    const payload = {
+      title: settingsForm.title,
+      headingLevel: settingsForm.headingLevel,
+      sortOrder: settingsForm.sortOrder,
+      noJumplink: settingsForm.noJumplink,
+    }
+    // Handle feature article relation
+    const oldDocId = getSelectedFeatureDocId()
+    const newDocId = settingsForm.featureArticleDocId
+    if (newDocId && newDocId !== oldDocId) {
+      payload.featureArticle = { connect: [newDocId] }
+    } else if (!newDocId && oldDocId) {
+      payload.featureArticle = { disconnect: [{ documentId: oldDocId }] }
+    }
+    await cmUpdate(props.token, HS_UID, sec.documentId, payload)
+    await reloadSections()
+    settingsForm._dirty = false
+    showNotice('Settings saved')
+  } catch (e) {
+    showNotice(parseApiError(e), true)
+  } finally {
+    settingsSaving.value = false
+  }
+}
+
 // ===== Section CRUD =====
 async function onCreateSection() {
   const sortOrder = sections.value.length
@@ -615,30 +692,22 @@ function getSelectedFeatureDocId() {
   return typeof sec.featureArticle === 'string' ? sec.featureArticle : sec.featureArticle.documentId || ''
 }
 
-async function updateFeatureArticle(docId) {
-  if (selectedSectionIndex.value < 0) return
-  const sec = sections.value[selectedSectionIndex.value]
-  const data = {}
-  if (docId) {
-    data.featureArticle = { connect: [docId] }
-  } else {
-    const oldDocId = getSelectedFeatureDocId()
-    if (oldDocId) data.featureArticle = { disconnect: [{ documentId: oldDocId }] }
-  }
-  try {
-    await cmUpdate(props.token, HS_UID, sec.documentId, data)
-    // Reload to get fresh relation data
-    await reloadSections()
-    showNotice(docId ? 'Feature article set' : 'Feature article removed')
-  } catch (e) {
-    showNotice(parseApiError(e), true)
-  }
-}
+const showDeleteConfirm = ref(false)
+const deleteConfirmMessage = ref('')
+const pendingDeleteIndex = ref(-1)
 
 function onRemoveSection(i) {
   const sec = sections.value[i]
-  if (confirm(`Delete section "${sec.title || '(Untitled)'}"? This will not delete the associated articles.`)) {
-    doRemoveSection(i)
+  deleteConfirmMessage.value = `Delete section "${sec.title || '(Untitled)'}"? This will not delete the associated articles.`
+  pendingDeleteIndex.value = i
+  showDeleteConfirm.value = true
+}
+
+function onConfirmDeleteSection() {
+  showDeleteConfirm.value = false
+  if (pendingDeleteIndex.value >= 0) {
+    doRemoveSection(pendingDeleteIndex.value)
+    pendingDeleteIndex.value = -1
   }
 }
 
@@ -648,34 +717,12 @@ async function doRemoveSection(i) {
   try {
     await cmDelete(props.token, HS_UID, sec.documentId)
     showNotice('Section deleted')
+    selectedSectionIndex.value = -1
     await reloadSections()
   } catch (e) {
     showNotice(parseApiError(e), true)
   } finally {
     saving.value = false
-  }
-}
-
-// ===== Inline updates =====
-async function updateSectionField(field, value) {
-  if (selectedSectionIndex.value < 0) return
-  const sec = sections.value[selectedSectionIndex.value]
-  try {
-    await cmUpdate(props.token, HS_UID, sec.documentId, { [field]: value })
-    sec[field] = value
-  } catch (e) {
-    showNotice(parseApiError(e), true)
-  }
-}
-
-async function toggleSectionVisibility(i) {
-  const sec = sections.value[i]
-  const newVal = !sec.noJumplink
-  try {
-    await cmUpdate(props.token, HS_UID, sec.documentId, { noJumplink: newVal })
-    sec.noJumplink = newVal
-  } catch (e) {
-    showNotice(parseApiError(e), true)
   }
 }
 
@@ -1136,9 +1183,9 @@ function onArticleDrop(e, si, ai) {
   color: #334155;
 }
 
-.csm-section-row__badge--hidden {
-  background: #FEF2F2;
-  color: #991B1B;
+.csm-section-row__badge--nojumplink {
+  background: #EFF6FF;
+  color: #1E40AF;
 }
 
 /* ======== Add Section CTA ======== */
@@ -1275,6 +1322,47 @@ function onArticleDrop(e, si, ai) {
 }
 
 .csm-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* ======== 删除确认对话框 ======== */
+.csm-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(52, 64, 84, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.csm-dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  min-width: 360px;
+  max-width: 420px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+}
+
+.csm-dialog__title {
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: #101828;
+  margin: 0 0 8px;
+}
+
+.csm-dialog__body {
+  font-size: 14px;
+  color: #667085;
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.csm-dialog__actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
@@ -2038,6 +2126,11 @@ function onArticleDrop(e, si, ai) {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 .csm-dropdown-enter-active { transition: opacity 150ms cubic-bezier(0.2,0,0,1), transform 150ms cubic-bezier(0.2,0,0,1); }
 .csm-dropdown-leave-active { transition: opacity 100ms cubic-bezier(0.2,0,0,1), transform 100ms cubic-bezier(0.2,0,0,1); }
 .csm-dropdown-enter-from { opacity: 0; transform: translateY(-4px); }
@@ -2090,7 +2183,7 @@ function onArticleDrop(e, si, ai) {
 :global([data-theme="dark"] .csm-section-row__name) { color: #F1F5F9; }
 :global([data-theme="dark"] .csm-section-row__badge--section-header) { background: #312e81; color: #a5b4fc; }
 :global([data-theme="dark"] .csm-section-row__badge--sub-heading) { background: #334155; color: #94A3B8; }
-:global([data-theme="dark"] .csm-section-row__badge--hidden) { background: #450A0A; color: #f87171; }
+:global([data-theme="dark"] .csm-section-row__badge--nojumplink) { background: #1E3A5F; color: #93c5fd; }
 :global([data-theme="dark"] .csm-section-row__icon) { background: #312e81; color: #a5b4fc; }
 
 :global([data-theme="dark"] .csm-style-item) { background: #1E293B; border-color: #334155; }
@@ -2189,4 +2282,10 @@ function onArticleDrop(e, si, ai) {
 :global([data-theme="dark"] .csm-order-empty) { color: #94A3B8; border-color: #334155; }
 :global([data-theme="dark"] .csm-order-add) { border-color: #4338ca; }
 :global([data-theme="dark"] .csm-btn--danger) { background: #DC2626; border-color: #DC2626; }
+
+/* 暗色 — 删除确认对话框 */
+:global([data-theme="dark"] .csm-dialog-overlay) { background: rgba(0,0,0,0.5); }
+:global([data-theme="dark"] .csm-dialog) { background: #1E293B; border: 1px solid #334155; }
+:global([data-theme="dark"] .csm-dialog__title) { color: #F1F5F9; }
+:global([data-theme="dark"] .csm-dialog__body) { color: #94A3B8; }
 </style>
