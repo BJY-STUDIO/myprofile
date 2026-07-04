@@ -11,7 +11,6 @@
 
     <!-- ======== 骨架屏 ======== -->
     <div v-if="!loader.dataLoaded.value" class="skeleton-container">
-      <div class="skeleton skeleton--topbar"></div>
       <section class="dashboard-greeting">
         <div class="skeleton skeleton--title"></div>
         <div class="skeleton skeleton--subtitle"></div>
@@ -374,7 +373,6 @@ function getVisibleTags(tags) {
   100% { background-position: -200% 0; }
 }
 
-.skeleton--topbar { width: 100%; height: 72px; border-radius: 0; }
 .skeleton--title { width: 40%; height: 32px; border-radius: 8px; }
 .skeleton--subtitle { width: 55%; height: 16px; border-radius: 6px; margin-top: 8px; }
 .skeleton--section-title { width: 25%; height: 20px; border-radius: 6px; margin-bottom: 16px; }
