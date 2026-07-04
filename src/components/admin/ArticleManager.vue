@@ -49,7 +49,7 @@
                   {{ saving ? 'Publishing...' : 'Publish' }}
                   <span class="material-symbols-rounded ed-btn__chevron" :class="{ 'ed-btn__chevron--open': publishMenuOpen }">expand_more</span>
                 </button>
-                <div class="ed-topbar__publish-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': publishMenuOpen }">
+                <div class="ed-topbar__publish-menu" :class="{ 'ed-topbar__publish-menu--open': publishMenuOpen }">
                   <button class="ed-topbar__publish-option ed-topbar__publish-option--primary" @click="publishMenuOpen = false; onSavePublish()">
                     <span class="material-symbols-rounded">upload</span>
                     Publish
@@ -2791,12 +2791,20 @@ function getReadTime(content) {
   border-radius: 8px;
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
-  z-index: 100;
   box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  z-index: 100;
+  opacity: 0;
+  transform: scaleY(0.9);
+  transform-origin: top right;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  padding: 4px 0;
 }
 
-.ed-topbar__publish-menu.ed-dropdown-animate--open {
-  padding: 4px 0;
+.ed-topbar__publish-menu--open {
+  opacity: 1;
+  transform: scaleY(1);
+  pointer-events: auto;
 }
 
 .ed-topbar__publish-option {
