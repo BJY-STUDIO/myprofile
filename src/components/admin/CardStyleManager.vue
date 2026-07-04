@@ -90,22 +90,10 @@
                   <div class="csm-section-row__top">
                     <span class="csm-section-row__name">{{ sec.title || '(Untitled)' }}</span>
                     <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
-                      {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}{{ sec.noJumplink ? ' (No Jumplinks)' : '' }}
+                      {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}
                     </span>
+                    <span v-if="sec.noJumplink" class="csm-section-row__badge csm-section-row__badge--hidden">Hidden</span>
                   </div>
-                  <span class="csm-section-row__desc">{{ getSectionDescription(sec) }}</span>
-                </div>
-                <div class="csm-section-row__controls">
-                  <span class="csm-section-row__vis-label">{{ sec.noJumplink ? 'Hidden' : 'Visible' }}</span>
-                  <button
-                    type="button"
-                    class="csm-toggle"
-                    :class="{ 'csm-toggle--on': !sec.noJumplink }"
-                    @click.stop="toggleSectionVisibility(i)"
-                  ><span class="csm-toggle__handle"></span></button>
-                  <button type="button" class="csm-icon-btn" @click.stop="onEditSection(i)"><span class="material-symbols-rounded">edit</span></button>
-                  <button type="button" class="csm-icon-btn" @click.stop="onRemoveSection(i)"><span class="material-symbols-rounded">delete</span></button>
-                  <button type="button" class="csm-icon-btn"><span class="material-symbols-rounded">expand_more</span></button>
                 </div>
               </div>
             </div>
@@ -504,13 +492,6 @@ const previewSections = computed(() => {
 function getArticleCount(sec) {
   if (!sec.articles) return 0
   return Array.isArray(sec.articles) ? sec.articles.length : 0
-}
-
-function getSectionDescription(sec) {
-  const counts = getArticleCount(sec)
-  if (sec.headingLevel === 'section-header') return `Highlight your top featured content.`
-  if (sec.title?.toLowerCase().includes('project')) return `Showcase your projects and case studies.`
-  return `Display your most recent blog posts.`
 }
 
 function getArticleTitle(docId) {
@@ -1153,24 +1134,9 @@ function onArticleDrop(e, si, ai) {
   color: #334155;
 }
 
-.csm-section-row__desc {
-  font-size: 12px;
-  color: #64748B;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.csm-section-row__controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.csm-section-row__vis-label {
-  font-size: 12px;
-  color: #64748B;
+.csm-section-row__badge--hidden {
+  background: #FEF2F2;
+  color: #991B1B;
 }
 
 /* ======== Add Section CTA ======== */
@@ -1937,11 +1903,11 @@ function onArticleDrop(e, si, ai) {
   display: grid;
   grid-template-columns: 1fr 1fr;
   border-radius: 12px;
-  overflow: hidden;
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
   border: 1px solid #F1F5F9;
   margin-bottom: 6px;
+  overflow: hidden;
 }
 
 .csm-featured-card__thumb {
@@ -1975,12 +1941,12 @@ function onArticleDrop(e, si, ai) {
 
 .csm-grid-card {
   border-radius: 12px;
-  overflow: hidden;
   background: #ffffff;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
   border: 1px solid #F1F5F9;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .csm-grid-card__thumb {
@@ -2094,7 +2060,6 @@ function onArticleDrop(e, si, ai) {
   .csm { padding: 16px; }
   .csm-header__title { font-size: 20px; }
   .csm-card { padding: 16px; }
-  .csm-section-row__desc { display: none; }
 }
 
 /* ======== 暗色主题 ======== */
@@ -2119,11 +2084,10 @@ function onArticleDrop(e, si, ai) {
 :global([data-theme="dark"] .csm-section-row) { background: #1E293B; border-color: #334155; }
 :global([data-theme="dark"] .csm-section-row--selected) { background: #312e81; border-color: #4338ca; }
 :global([data-theme="dark"] .csm-section-row__name) { color: #F1F5F9; }
-:global([data-theme="dark"] .csm-section-row__desc) { color: #94A3B8; }
 :global([data-theme="dark"] .csm-section-row__badge--section-header) { background: #312e81; color: #a5b4fc; }
 :global([data-theme="dark"] .csm-section-row__badge--sub-heading) { background: #334155; color: #94A3B8; }
+:global([data-theme="dark"] .csm-section-row__badge--hidden) { background: #450A0A; color: #f87171; }
 :global([data-theme="dark"] .csm-section-row__icon) { background: #312e81; color: #a5b4fc; }
-:global([data-theme="dark"] .csm-section-row__vis-label) { color: #94A3B8; }
 
 :global([data-theme="dark"] .csm-style-item) { background: #1E293B; border-color: #334155; }
 :global([data-theme="dark"] .csm-style-item--active) { background: #312e81; border-color: #4338ca; }
