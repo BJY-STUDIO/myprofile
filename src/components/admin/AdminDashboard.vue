@@ -38,7 +38,7 @@
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
 
       <!-- ======== 顶部导航栏（共享组件） ======== -->
-      <AdminTopbar @new-article="onQuickAction('new-article')" />
+      <Admin-topbar @new-article="onQuickAction('new-article')" />
 
       <!-- 内容区统一 padding -->
       <div class="dashboard-body">
@@ -100,16 +100,16 @@
                 <span class="recent-item__title">{{ art.title || '(无标题)' }}</span>
                 <span class="recent-item__desc">{{ art.description || '暂无描述' }}</span>
               </div>
-              <!-- 状态 — 固定宽度列对齐 -->
+              <!-- 状态 -->
               <span
                 class="recent-item__status"
                 :class="art.publishedAt ? 'recent-item__status--published' : 'recent-item__status--draft'"
               >
                 {{ art.publishedAt ? 'Published' : 'Draft' }}
               </span>
-              <!-- 日期 — 固定宽度列对齐 -->
+              <!-- 日期 -->
               <span class="recent-item__date">{{ formatDate(art.publishedAt || art.createdAt) }}</span>
-              <!-- 分类标签 — 统一组件 -->
+              <!-- 分类标签 -->
               <div class="recent-item__tags" v-if="art.tags && art.tags.length">
                 <AdminTag
                   v-for="(tag, ti) in getVisibleTags(art.tags)"
@@ -134,20 +134,20 @@
           <h2 class="dashboard-section__title">Quick actions</h2>
           <div class="quick-actions-grid">
             <button class="quick-action-card" @click="onQuickAction('new-article')">
-              <div class="quick-action-card__icon quick-action-card__icon--primary">
+              <div class="quick-action-card__icon quick-action-card__icon--purple">
                 <span class="material-symbols-rounded">edit</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__title">New article</span>
+                <span class="quick-action-card__name">New article</span>
                 <span class="quick-action-card__desc">Start writing a new article</span>
               </div>
             </button>
             <button class="quick-action-card" @click="onQuickAction('upload-media')">
               <div class="quick-action-card__icon quick-action-card__icon--green">
-                <span class="material-symbols-rounded">upload</span>
+                <span class="material-symbols-rounded">image</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__title">Upload media</span>
+                <span class="quick-action-card__name">Upload media</span>
                 <span class="quick-action-card__desc">Add image or file</span>
               </div>
             </button>
@@ -156,7 +156,7 @@
                 <span class="material-symbols-rounded">folder</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__title">New category</span>
+                <span class="quick-action-card__name">New category</span>
                 <span class="quick-action-card__desc">Create a new category</span>
               </div>
             </button>
@@ -165,7 +165,7 @@
                 <span class="material-symbols-rounded">bar_chart</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__title">View analytics</span>
+                <span class="quick-action-card__name">View analytics</span>
                 <span class="quick-action-card__desc">Check your blog stats</span>
               </div>
             </button>
@@ -183,7 +183,6 @@ import { useRouter } from 'vue-router'
 import { cmList, strapiAdminMe } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import '@material/web/progress/linear-progress'
-import '@material/web/button/filled-button'
 import AdminTopbar from './AdminTopbar.vue'
 import AdminTag from './AdminTag.vue'
 
@@ -320,9 +319,10 @@ function getVisibleTags(tags) {
 </script>
 
 <style scoped>
-/* ===== 根容器 — M3 surface ===== */
+/* ===== 根容器 ===== */
 .admin-dashboard {
-  background: var(--md-sys-color-surface, #F8F9FC);
+  background: #F9FAFB;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 /* ===== 进度条 ===== */
@@ -332,8 +332,8 @@ function getVisibleTags(tags) {
   left: 80px;
   z-index: 100;
   width: calc(100% - 80px);
-  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6750a4);
-  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #e6e0e9);
+  --md-linear-progress-active-indicator-color: #6366F1;
+  --md-linear-progress-track-color: #E5E7EB;
   transition: opacity 400ms ease-out;
 }
 .loading-progress--fading { opacity: 0; }
@@ -356,19 +356,37 @@ function getVisibleTags(tags) {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 32px 48px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 80px;
 }
-.skeleton--topbar { width: 100%; height: 64px; }
-.skeleton--title { width: 50%; height: 32px; }
-.skeleton--subtitle { width: 65%; height: 16px; margin-top: 8px; }
-.skeleton--section-title { width: 30%; height: 22px; margin-bottom: 12px; }
-.skeleton--card-wide { width: 100%; height: 160px; border-radius: 12px; }
-.skeleton--list-item { width: 100%; height: 72px; border-radius: 12px; }
-.skeleton--action-card { height: 88px; border-radius: 12px; }
 
-/* ===== 内容区统一 padding ===== */
+.skeleton {
+  background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton--topbar { width: 100%; height: 72px; border-radius: 0; }
+.skeleton--title { width: 40%; height: 32px; border-radius: 8px; }
+.skeleton--subtitle { width: 55%; height: 16px; border-radius: 6px; margin-top: 8px; }
+.skeleton--section-title { width: 25%; height: 20px; border-radius: 6px; margin-bottom: 16px; }
+.skeleton--card-wide { width: 100%; height: 180px; border-radius: 16px; }
+.skeleton--list-item { width: 100%; height: 80px; border-radius: 0; }
+.skeleton--list-item:first-of-type { border-radius: 16px 16px 0 0; }
+.skeleton--list-item:last-of-type { border-radius: 0 0 16px 16px; }
+.skeleton--action-card { height: 80px; border-radius: 12px; }
+
+/* ===== 内容区：居中布局 ===== */
 .dashboard-body {
-  padding: 40px 48px 8px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 40px 80px 8px;
 }
 
 /* ===== 问候模块 ===== */
@@ -376,18 +394,18 @@ function getVisibleTags(tags) {
   margin-bottom: 0;
 }
 .dashboard-greeting__title {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface, #101828);
+  color: #111827;
   margin: 0 0 8px;
   line-height: 1.3;
 }
 .dashboard-greeting__subtitle {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 400;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  color: #6B7280;
   margin: 0;
-  line-height: 24px;
+  line-height: 1.5;
 }
 
 /* ===== 通用 section ===== */
@@ -404,9 +422,9 @@ function getVisibleTags(tags) {
   margin-bottom: 16px;
 }
 .dashboard-section__title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface, #101828);
+  color: #111827;
   margin: 0 0 16px;
 }
 /* 标题在 header 内时，margin 由 header 控制 */
@@ -422,7 +440,7 @@ function getVisibleTags(tags) {
   cursor: pointer;
   font-size: 14px;
   font-weight: 500;
-  color: var(--md-sys-color-primary, #635bff);
+  color: #6366F1;
   padding: 4px 0;
   font-family: inherit;
   transition: opacity 200ms ease;
@@ -440,51 +458,48 @@ function getVisibleTags(tags) {
   align-items: center;
   gap: 24px;
   padding: 24px;
-  background: var(--md-sys-color-surface-container-lowest, #FFFFFF);
-  border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   position: relative;
 }
 .continue-card__thumb {
-  width: 180px;
-  height: 120px;
-  border-radius: 8px;
-  background: linear-gradient(135deg,
-    var(--md-sys-color-primary-container, #eaddff) 0%,
-    var(--md-sys-color-secondary-container, #e8def8) 50%,
-    var(--md-sys-color-tertiary-container, #ffd8e4) 100%);
+  width: 220px;
+  height: 140px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #6366F1 0%, #7C3AED 50%, #8B5CF6 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
 }
 .continue-card__thumb-icon {
   font-size: 40px;
-  color: var(--md-sys-color-primary, #635bff);
-  opacity: 0.5;
+  color: rgba(255, 255, 255, 0.4);
 }
 .continue-card__body {
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0;
 }
 .continue-card__title {
   font-size: 20px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface, #101828);
+  color: #111827;
   line-height: 28px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 .continue-card__desc {
   font-size: 14px;
   font-weight: 400;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
-  line-height: 20px;
+  color: #6B7280;
+  line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -494,10 +509,10 @@ function getVisibleTags(tags) {
 .continue-card__meta {
   font-size: 13px;
   font-weight: 400;
-  color: var(--md-sys-color-outline, #64748B);
+  color: #9CA3AF;
 }
 
-/* 右侧操作列：三点菜单 + Continue writing 按钮 */
+/* 右侧操作列 */
 .continue-card__actions {
   display: flex;
   flex-direction: column;
@@ -515,74 +530,79 @@ function getVisibleTags(tags) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   border: none;
   background: transparent;
   cursor: pointer;
   transition: background 200ms ease;
 }
-.continue-card__menu:hover { background: var(--md-sys-color-surface-container-high, #F3F4F6); }
+.continue-card__menu:hover { background: #F3F4F6; }
 .continue-card__menu .material-symbols-rounded {
-  font-size: 16px;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  font-size: 20px;
+  color: #9CA3AF;
 }
 
-/* Continue writing 按钮 — 药丸形 对标mockup */
+/* Continue writing 按钮 */
 .continue-card__action {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 20px;
-  border-radius: 9999px;
-  border: none;
-  background: var(--md-sys-color-primary-container, #eaddff);
-  color: var(--md-sys-color-on-primary-container, #635bff);
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #DDDAFF;
+  background: #F8F7FF;
+  color: #6366F1;
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   font-family: inherit;
-  transition: background 200ms ease;
+  transition: background 200ms ease, border-color 200ms ease;
   flex-shrink: 0;
+  white-space: nowrap;
 }
 .continue-card__action:hover {
-  background: var(--md-sys-color-secondary-container, #e8def8);
+  background: #EEEDFF;
+  border-color: #C7C2FF;
 }
 .continue-card__action .material-symbols-rounded {
   font-size: 16px;
 }
 
 /* ================================================================
-   Recent articles 列表 — 列对齐
+   Recent articles 列表
    ================================================================ */
 .recent-list {
-  background: var(--md-sys-color-surface-container-lowest, #FFFFFF);
-  border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
 .recent-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 48px 1fr 96px 100px 160px 28px;
   align-items: center;
   gap: 16px;
-  padding: 12px 20px;
-  background: var(--md-sys-color-surface-container-lowest, #FFFFFF);
+  padding: 20px 24px;
+  background: #FFFFFF;
   cursor: pointer;
   transition: background 200ms ease;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant, #E5E7EB);
+  border-bottom: 1px solid #F3F4F6;
 }
 .recent-item:last-child,
 .recent-item--last {
   border-bottom: none;
 }
 .recent-item:hover {
-  background: var(--md-sys-color-surface-container, #F3EDF7);
+  background: #F9FAFB;
 }
 
-/* 封面图占位 — 64x48 比例，圆角8px */
+/* 封面图占位 — 48x48, 圆角8px */
 .recent-item__thumb {
-  width: 64px;
+  width: 48px;
   height: 48px;
   border-radius: 8px;
   display: flex;
@@ -592,86 +612,77 @@ function getVisibleTags(tags) {
   overflow: hidden;
 }
 .recent-item__thumb .material-symbols-rounded {
-  font-size: 24px;
-  color: var(--md-sys-color-on-primary, #FFFFFF);
+  font-size: 20px;
+  color: #FFFFFF;
 }
 .recent-item__thumb--purple {
-  background: linear-gradient(135deg,
-    var(--md-sys-color-primary, #635bff),
-    var(--md-sys-color-secondary, #8b7ec8));
+  background: linear-gradient(135deg, #6366F1, #7C3AED);
 }
 .recent-item__thumb--orange {
-  background: linear-gradient(135deg, #EC6C34, #f59e0b);
+  background: linear-gradient(135deg, #F97316, #FBBF24);
 }
 
-/* 文字区域 — flex:1 占据剩余空间 */
+/* 文字区域 */
 .recent-item__body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 .recent-item__title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface, #101828);
+  color: #111827;
   line-height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .recent-item__desc {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
-  line-height: 18px;
+  color: #6B7280;
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* 状态标签 — 药丸形 对标mockup */
+/* 状态标签 — 20px圆角 pill */
 .recent-item__status {
   font-size: 12px;
   font-weight: 500;
   padding: 4px 12px;
-  border-radius: 9999px;
-  flex-shrink: 0;
+  border-radius: 20px;
   white-space: nowrap;
   height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 96px;
-  text-align: center;
 }
 .recent-item__status--published {
-  background: #ecfdf5;
-  color: #065f46;
+  background: #ECFDF5;
+  color: #10B981;
 }
 .recent-item__status--draft {
-  background: #fff7ed;
-  color: #92400e;
+  background: #FFF7ED;
+  color: #F97316;
 }
 
-/* 日期 — 固定宽度 120px 实现列对齐 */
+/* 日期 */
 .recent-item__date {
-  font-size: 13px;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
-  flex-shrink: 0;
+  font-size: 14px;
+  color: #6B7280;
   white-space: nowrap;
-  width: 120px;
 }
 
-/* 分类标签组 — 可收缩, 药丸形 */
+/* 分类标签组 */
 .recent-item__tags {
   display: flex;
-  gap: 8px;
-  flex-shrink: 1;
+  gap: 6px;
   min-width: 0;
   overflow: hidden;
-  width: 180px;
 }
 
 /* 三点菜单 */
@@ -679,19 +690,18 @@ function getVisibleTags(tags) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   border: none;
   background: transparent;
   cursor: pointer;
-  flex-shrink: 0;
   transition: background 200ms ease;
 }
-.recent-item__menu:hover { background: var(--md-sys-color-surface-container-high, #F3F4F6); }
+.recent-item__menu:hover { background: #F3F4F6; }
 .recent-item__menu .material-symbols-rounded {
-  font-size: 16px;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  font-size: 20px;
+  color: #9CA3AF;
 }
 
 /* ===== 空状态 ===== */
@@ -701,51 +711,55 @@ function getVisibleTags(tags) {
   align-items: center;
   gap: 8px;
   padding: 48px 32px;
-  background: var(--md-sys-color-surface-container-lowest, #FFFFFF);
-  border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  background: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  color: #6B7280;
 }
 .empty-state__icon {
   font-size: 40px;
+  color: #9CA3AF;
 }
 .empty-state__text {
   font-size: 14px;
   margin: 0;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  color: #6B7280;
 }
 
 /* ================================================================
-   Quick actions 网格 — 对标mockup: 12px圆角, 40x40图标容器10px圆角
+   Quick actions 网格
    ================================================================ */
 .quick-actions-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
+  gap: 24px;
 }
 .quick-action-card {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 18px 20px;
+  padding: 20px;
+  height: 80px;
   border-radius: 12px;
-  background: var(--md-sys-color-surface-container-lowest, #FFFFFF);
-  border: none;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
-  transition: box-shadow 200ms ease, transform 200ms ease;
+  transition: box-shadow 200ms ease, transform 200ms ease, border-color 200ms ease;
 }
 .quick-action-card:hover {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
   transform: translateY(-1px);
+  border-color: #D1D5DB;
 }
 
-/* 图标容器：40x40, 10px圆角, 浅色背景+彩色图标 对标mockup */
+/* 图标容器：44x44, 10px圆角 */
 .quick-action-card__icon {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -755,39 +769,39 @@ function getVisibleTags(tags) {
 .quick-action-card__icon .material-symbols-rounded {
   font-size: 20px;
 }
-.quick-action-card__icon--primary {
+.quick-action-card__icon--purple {
   background: #F5F3FF;
 }
-.quick-action-card__icon--primary .material-symbols-rounded { color: #635bff; }
+.quick-action-card__icon--purple .material-symbols-rounded { color: #7C3AED; }
 .quick-action-card__icon--green {
-  background: #ECFDF3;
+  background: #ECFDF5;
 }
-.quick-action-card__icon--green .material-symbols-rounded { color: #039855; }
+.quick-action-card__icon--green .material-symbols-rounded { color: #10B981; }
 .quick-action-card__icon--orange {
-  background: #FFF6ED;
+  background: #FFF7ED;
 }
-.quick-action-card__icon--orange .material-symbols-rounded { color: #EC6C34; }
+.quick-action-card__icon--orange .material-symbols-rounded { color: #F97316; }
 .quick-action-card__icon--blue {
-  background: #EFF8FF;
+  background: #EFF6FF;
 }
-.quick-action-card__icon--blue .material-symbols-rounded { color: #2970CC; }
+.quick-action-card__icon--blue .material-symbols-rounded { color: #2563EB; }
 
 .quick-action-card__text {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
-.quick-action-card__title {
-  font-size: 14px;
+.quick-action-card__name {
+  font-size: 16px;
   font-weight: 600;
-  color: var(--md-sys-color-on-surface, #101828);
+  color: #111827;
   line-height: 20px;
 }
 .quick-action-card__desc {
   font-size: 13px;
   font-weight: 400;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
-  line-height: 18px;
+  color: #6B7280;
+  line-height: 1.4;
 }
 
 /* ================================================================
@@ -800,13 +814,15 @@ function getVisibleTags(tags) {
   .dashboard-body {
     padding: 32px 32px 8px;
   }
-  /* 日期列缩窄 */
-  .recent-item__date { width: 100px; }
-  /* tags列缩窄 */
-  .recent-item__tags { width: 140px; }
+  .recent-item {
+    grid-template-columns: 48px 1fr 80px 90px 120px 28px;
+  }
 }
 
 @media (max-width: 1100px) {
+  .recent-item {
+    grid-template-columns: 48px 1fr 80px 90px 28px;
+  }
   .recent-item__tags { display: none; }
 }
 
@@ -814,8 +830,11 @@ function getVisibleTags(tags) {
   .dashboard-body {
     padding: 24px 24px 8px;
   }
-  .continue-card__thumb { width: 140px; height: 94px; }
+  .continue-card__thumb { width: 160px; height: 100px; }
   .continue-card__thumb-icon { font-size: 28px; }
+  .recent-item {
+    grid-template-columns: 48px 1fr 80px 28px;
+  }
   .recent-item__date { display: none; }
 }
 
@@ -827,11 +846,12 @@ function getVisibleTags(tags) {
   .dashboard-body {
     padding: 20px 16px 8px;
   }
-  .recent-item { flex-wrap: wrap; gap: 8px; }
+  .recent-item {
+    grid-template-columns: 40px 1fr auto 28px;
+    gap: 10px;
+  }
   .recent-item__desc { display: none; }
-  .recent-item__tags { flex-wrap: wrap; width: auto; }
-  .recent-item__status { width: auto; padding: 4px 12px; }
-  .recent-item__date { display: none; }
+  .recent-item__thumb { width: 40px; height: 40px; }
   .continue-card {
     flex-direction: column;
     align-items: flex-start;
@@ -839,58 +859,193 @@ function getVisibleTags(tags) {
   .continue-card__thumb { width: 100%; height: 140px; }
   .continue-card__actions { flex-direction: row; align-self: stretch; justify-content: space-between; align-items: center; }
 }
-
 </style>
 
 <style>
 /* ================================================================
-   暗色主题 — 非 scoped 块，M3 CSS 变量自动切换，此处补充
-   非变量层面的暗色专用覆盖（药丸/圆角/阴影等不受变量控制的部分）
+   暗色主题 — 非 scoped 块
    ================================================================ */
 
-/* ---- cards hover/阴影 ---- */
-[data-theme="dark"] .continue-card { box-shadow: none; }
-[data-theme="dark"] .continue-card__menu:hover { background: var(--md-sys-color-surface-container-high, #2b2930); }
-[data-theme="dark"] .recent-list { box-shadow: none; }
-[data-theme="dark"] .recent-item { border-bottom-color: var(--md-sys-color-outline-variant, #49454f); }
-[data-theme="dark"] .recent-item__menu:hover { background: var(--md-sys-color-surface-container-high, #2b2930); }
-[data-theme="dark"] .quick-action-card { box-shadow: none; }
-[data-theme="dark"] .quick-action-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
-[data-theme="dark"] .empty-state { box-shadow: none; }
-
-/* ---- 暗色专用渐变/位图颜色（无法通过变量自动切换的部分）---- */
-[data-theme="dark"] .continue-card__thumb {
-  background: linear-gradient(135deg,
-    var(--md-sys-color-primary-container, #4f378b),
-    var(--md-sys-color-secondary-container, #4a4458),
-    var(--md-sys-color-tertiary-container, #633b48));
+/* ---- 根容器 ---- */
+[data-theme="dark"] .admin-dashboard {
+  background: #111118;
 }
-[data-theme="dark"] .recent-item__thumb--purple {
-  background: linear-gradient(135deg,
-    var(--md-sys-color-primary, #d0bcff),
-    var(--md-sys-color-secondary, #ccc2dc));
-}
-[data-theme="dark"] .recent-item__thumb--orange {
-  background: linear-gradient(135deg, #b45309, #d97706);
-}
-
-/* ---- 状态标签暗色 ---- */
-[data-theme="dark"] .recent-item__status--published { background: #06381f; color: #34d399; }
-[data-theme="dark"] .recent-item__status--draft { background: #3a2200; color: #fbbf24; }
-
-/* ---- Quick actions 图标暗色 ---- */
-[data-theme="dark"] .quick-action-card__icon--primary { background: var(--md-sys-color-primary-container, #4f378b); }
-[data-theme="dark"] .quick-action-card__icon--primary .material-symbols-rounded { color: var(--md-sys-color-on-primary-container, #eaddff); }
-[data-theme="dark"] .quick-action-card__icon--green { background: #06381f; }
-[data-theme="dark"] .quick-action-card__icon--green .material-symbols-rounded { color: #34d399; }
-[data-theme="dark"] .quick-action-card__icon--orange { background: #3a2200; }
-[data-theme="dark"] .quick-action-card__icon--orange .material-symbols-rounded { color: #fbbf24; }
-[data-theme="dark"] .quick-action-card__icon--blue { background: #1e3a5f; }
-[data-theme="dark"] .quick-action-card__icon--blue .material-symbols-rounded { color: #60a5fa; }
 
 /* ---- 进度条 ---- */
 [data-theme="dark"] .loading-progress {
-  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #d0bcff);
-  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #2b2930);
+  --md-linear-progress-active-indicator-color: #a5b4fc;
+  --md-linear-progress-track-color: #2a2a3e;
+}
+
+/* ---- 骨架屏 ---- */
+[data-theme="dark"] .skeleton {
+  background: linear-gradient(90deg, #1e1e32 25%, #2a2a3e 50%, #1e1e32 75%);
+  background-size: 200% 100%;
+}
+
+/* ---- 问候 ---- */
+[data-theme="dark"] .dashboard-greeting__title {
+  color: #F3F4F6;
+}
+
+[data-theme="dark"] .dashboard-greeting__subtitle {
+  color: #9CA3AF;
+}
+
+/* ---- Section 标题 ---- */
+[data-theme="dark"] .dashboard-section__title {
+  color: #F3F4F6;
+}
+
+[data-theme="dark"] .dashboard-section__link {
+  color: #a5b4fc;
+}
+
+/* ---- Continue writing 卡片 ---- */
+[data-theme="dark"] .continue-card {
+  background: #1a1a2e;
+  border-color: #2d2d44;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .continue-card__thumb {
+  background: linear-gradient(135deg, #4338CA 0%, #6366F1 50%, #7C3AED 100%);
+}
+
+[data-theme="dark"] .continue-card__title {
+  color: #F3F4F6;
+}
+
+[data-theme="dark"] .continue-card__desc {
+  color: #9CA3AF;
+}
+
+[data-theme="dark"] .continue-card__meta {
+  color: #6B7280;
+}
+
+[data-theme="dark"] .continue-card__menu:hover {
+  background: #2d2d44;
+}
+
+[data-theme="dark"] .continue-card__menu .material-symbols-rounded {
+  color: #6B7280;
+}
+
+[data-theme="dark"] .continue-card__action {
+  background: #2d2d44;
+  border-color: #3d3d5c;
+  color: #a5b4fc;
+}
+
+[data-theme="dark"] .continue-card__action:hover {
+  background: #3d3d5c;
+  border-color: #6366F1;
+}
+
+/* ---- Recent articles 列表 ---- */
+[data-theme="dark"] .recent-list {
+  background: #1a1a2e;
+  border-color: #2d2d44;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .recent-item {
+  background: #1a1a2e;
+  border-bottom-color: #2d2d44;
+}
+
+[data-theme="dark"] .recent-item:hover {
+  background: #222238;
+}
+
+[data-theme="dark"] .recent-item__thumb--purple {
+  background: linear-gradient(135deg, #4338CA, #6D28D9);
+}
+
+[data-theme="dark"] .recent-item__thumb--orange {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+}
+
+[data-theme="dark"] .recent-item__title {
+  color: #F3F4F6;
+}
+
+[data-theme="dark"] .recent-item__desc {
+  color: #9CA3AF;
+}
+
+[data-theme="dark"] .recent-item__status--published {
+  background: #06381f;
+  color: #34D399;
+}
+
+[data-theme="dark"] .recent-item__status--draft {
+  background: #3a2200;
+  color: #FBBF24;
+}
+
+[data-theme="dark"] .recent-item__date {
+  color: #9CA3AF;
+}
+
+[data-theme="dark"] .recent-item__menu:hover {
+  background: #2d2d44;
+}
+
+[data-theme="dark"] .recent-item__menu .material-symbols-rounded {
+  color: #6B7280;
+}
+
+/* ---- 空状态 ---- */
+[data-theme="dark"] .empty-state {
+  background: #1a1a2e;
+  border-color: #2d2d44;
+  box-shadow: none;
+  color: #9CA3AF;
+}
+
+[data-theme="dark"] .empty-state__icon {
+  color: #6B7280;
+}
+
+/* ---- Quick actions ---- */
+[data-theme="dark"] .quick-action-card {
+  background: #1a1a2e;
+  border-color: #2d2d44;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .quick-action-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  border-color: #3d3d5c;
+}
+
+[data-theme="dark"] .quick-action-card__icon--purple {
+  background: #312e81;
+}
+[data-theme="dark"] .quick-action-card__icon--purple .material-symbols-rounded { color: #a5b4fc; }
+
+[data-theme="dark"] .quick-action-card__icon--green {
+  background: #06381f;
+}
+[data-theme="dark"] .quick-action-card__icon--green .material-symbols-rounded { color: #34D399; }
+
+[data-theme="dark"] .quick-action-card__icon--orange {
+  background: #3a2200;
+}
+[data-theme="dark"] .quick-action-card__icon--orange .material-symbols-rounded { color: #FBBF24; }
+
+[data-theme="dark"] .quick-action-card__icon--blue {
+  background: #1e3a5f;
+}
+[data-theme="dark"] .quick-action-card__icon--blue .material-symbols-rounded { color: #60A5FA; }
+
+[data-theme="dark"] .quick-action-card__name {
+  color: #F3F4F6;
+}
+
+[data-theme="dark"] .quick-action-card__desc {
+  color: #9CA3AF;
 }
 </style>

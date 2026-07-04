@@ -8,10 +8,10 @@
     </div>
     <!-- 右侧操作区 -->
     <div class="admin-topbar__actions">
-      <md-filled-button class="admin-topbar__new-btn" @click="$emit('new-article')">
-        <span class="material-symbols-rounded admin-topbar__new-icon" slot="icon">add</span>
+      <button class="admin-topbar__new-btn" @click="$emit('new-article')">
+        <span class="material-symbols-rounded admin-topbar__new-icon">add</span>
         New Article
-      </md-filled-button>
+      </button>
       <button class="admin-topbar__icon-btn" aria-label="Notifications">
         <span class="material-symbols-rounded">notifications</span>
         <span class="admin-topbar__badge"></span>
@@ -34,10 +34,10 @@ defineEmits(['new-article'])
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 64px;
+  height: 72px;
   padding: 0 32px;
-  background: var(--md-sys-color-surface-container-lowest, #FFFFFF);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant, #E5E7EB);
+  background: #FFFFFF;
+  border-bottom: 1px solid #E5E7EB;
   flex-shrink: 0;
   gap: 16px;
 }
@@ -47,40 +47,45 @@ defineEmits(['new-article'])
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
   max-width: 420px;
+  width: 420px;
   height: 40px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--md-sys-color-surface-container-high, #F3F4F6);
+  padding: 0 12px 0 40px;
+  border-radius: 12px;
+  background: #F9FAFB;
+  border: 1px solid #E5E7EB;
   cursor: pointer;
-  transition: background 200ms ease;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+  position: relative;
 }
 
 .admin-topbar__search:hover {
-  background: var(--md-sys-color-surface-container-highest, #E5E7EB);
+  border-color: #D1D5DB;
+  box-shadow: 0 0 0 1px #D1D5DB;
 }
 
 .admin-topbar__search-icon {
   font-size: 16px;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  color: #9CA3AF;
   flex-shrink: 0;
+  position: absolute;
+  left: 12px;
 }
 
 .admin-topbar__search-placeholder {
   font-size: 14px;
   font-weight: 400;
-  color: var(--md-sys-color-on-surface-variant, #9CA3AF);
+  color: #9CA3AF;
   flex: 1;
 }
 
 .admin-topbar__search-kbd {
   font-size: 12px;
   font-weight: 500;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  color: #6B7280;
   padding: 2px 6px;
   border-radius: 6px;
-  background: var(--md-sys-color-surface-container-highest, #E2E8F0);
+  background: #E5E7EB;
   flex-shrink: 0;
   line-height: 1.4;
 }
@@ -89,20 +94,37 @@ defineEmits(['new-article'])
 .admin-topbar__actions {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
   flex-shrink: 0;
 }
 
-/* New Article 按钮 */
+/* New Article 按钮 — 原生 HTML */
 .admin-topbar__new-btn {
-  --md-filled-button-container-color: var(--md-sys-color-primary, #635bff);
-  --md-filled-button-label-text-color: var(--md-sys-color-on-primary, #FFFFFF);
-  --md-filled-button-container-height: 40px;
-  --md-filled-button-container-shape: 10px;
-  --md-filled-button-label-text-size: 14px;
-  --md-filled-button-label-text-weight: 600;
-  --md-filled-button-leading-space: 20px;
-  --md-filled-button-trailing-space: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: none;
+  background: #6366F1;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 200ms ease, box-shadow 200ms ease;
+  white-space: nowrap;
+}
+
+.admin-topbar__new-btn:hover {
+  background: #4F46E5;
+  box-shadow: 0 2px 8px rgba(94, 92, 230, 0.3);
+}
+
+.admin-topbar__new-btn:active {
+  background: #4338CA;
 }
 
 .admin-topbar__new-icon {
@@ -125,12 +147,12 @@ defineEmits(['new-article'])
 }
 
 .admin-topbar__icon-btn:hover {
-  background: var(--md-sys-color-surface-container-high, #F3F4F6);
+  background: #F3F4F6;
 }
 
 .admin-topbar__icon-btn .material-symbols-rounded {
   font-size: 20px;
-  color: var(--md-sys-color-on-surface-variant, #64748B);
+  color: #4B5563;
 }
 
 /* 通知红点 */
@@ -138,11 +160,11 @@ defineEmits(['new-article'])
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--md-sys-color-primary, #635bff);
-  border: 1.5px solid var(--md-sys-color-surface-container-lowest, #FFFFFF);
+  background: #6366F1;
+  border: 1.5px solid #FFFFFF;
 }
 
 /* 头像 */
@@ -150,7 +172,8 @@ defineEmits(['new-article'])
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--md-sys-color-primary-container, #eaddff);
+  background: #EEEDFF;
+  border: 1px solid #E5E7EB;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -160,17 +183,18 @@ defineEmits(['new-article'])
 }
 
 .admin-topbar__avatar:hover {
-  background: var(--md-sys-color-secondary-container, #e8def8);
+  background: #DDDAFF;
 }
 
 .admin-topbar__avatar .material-symbols-rounded {
   font-size: 20px;
-  color: var(--md-sys-color-on-primary-container, #21005d);
+  color: #6366F1;
 }
 
 /* ======== 响应式 ======== */
 @media (max-width: 1294px) {
   .admin-topbar__search {
+    width: 280px;
     max-width: 280px;
   }
 
@@ -192,19 +216,66 @@ defineEmits(['new-article'])
 
 <!-- 非scoped：暗色主题覆盖 -->
 <style>
+[data-theme="dark"] .admin-topbar {
+  background: #1a1a2e;
+  border-bottom-color: #2d2d44;
+}
+
 [data-theme="dark"] .admin-topbar__search {
-  background: var(--md-sys-color-surface-container-high, #2a2a3e);
+  background: #1e1e32;
+  border-color: #2d2d44;
 }
 
 [data-theme="dark"] .admin-topbar__search:hover {
-  background: var(--md-sys-color-surface-container-highest, #36343b);
+  border-color: #3d3d5c;
+  box-shadow: 0 0 0 1px #3d3d5c;
+}
+
+[data-theme="dark"] .admin-topbar__search-icon {
+  color: #6B7280;
+}
+
+[data-theme="dark"] .admin-topbar__search-placeholder {
+  color: #6B7280;
+}
+
+[data-theme="dark"] .admin-topbar__search-kbd {
+  background: #2d2d44;
+  color: #9CA3AF;
+}
+
+[data-theme="dark"] .admin-topbar__new-btn {
+  background: #6366F1;
+}
+
+[data-theme="dark"] .admin-topbar__new-btn:hover {
+  background: #706df0;
+  box-shadow: 0 2px 8px rgba(94, 92, 230, 0.4);
 }
 
 [data-theme="dark"] .admin-topbar__icon-btn:hover {
-  background: var(--md-sys-color-surface-container-high, #2a2a3e);
+  background: #2a2a3e;
+}
+
+[data-theme="dark"] .admin-topbar__icon-btn .material-symbols-rounded {
+  color: #9CA3AF;
 }
 
 [data-theme="dark"] .admin-topbar__badge {
-  border-color: var(--md-sys-color-surface-container-lowest, #0f0d13);
+  background: #6366F1;
+  border-color: #1a1a2e;
+}
+
+[data-theme="dark"] .admin-topbar__avatar {
+  background: #2d2d44;
+  border-color: #3d3d5c;
+}
+
+[data-theme="dark"] .admin-topbar__avatar:hover {
+  background: #3d3d5c;
+}
+
+[data-theme="dark"] .admin-topbar__avatar .material-symbols-rounded {
+  color: #a5b4fc;
 }
 </style>
