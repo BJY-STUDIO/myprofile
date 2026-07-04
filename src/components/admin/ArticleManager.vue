@@ -264,19 +264,9 @@
               <!-- Date -->
               <div class="ed-settings__section">
                 <h4 class="ed-settings__section-title">Date</h4>
-                <div class="ed-settings__date-fields">
-                  <div class="ed-settings__date-field">
-                    <label class="ed-settings__date-field-label">Year</label>
-                    <input class="ed-settings__date-field-input" type="number" v-model.number="dateYear" min="2000" max="2099" placeholder="2026" />
-                  </div>
-                  <div class="ed-settings__date-field">
-                    <label class="ed-settings__date-field-label">Month</label>
-                    <input class="ed-settings__date-field-input" type="number" v-model.number="dateMonth" min="1" max="12" placeholder="7" />
-                  </div>
-                  <div class="ed-settings__date-field">
-                    <label class="ed-settings__date-field-label">Day</label>
-                    <input class="ed-settings__date-field-input" type="number" v-model.number="dateDay" min="1" max="31" placeholder="4" />
-                  </div>
+                <div class="ed-settings__date-input-wrap">
+                  <span class="material-symbols-rounded ed-settings__date-icon">calendar_today</span>
+                  <input class="ed-settings__date-input" type="date" v-model="form.date" />
                   <button v-if="form.date" class="ed-settings__date-clear" @click="form.date = ''" aria-label="Clear date">
                     <span class="material-symbols-rounded">close</span>
                   </button>
@@ -952,30 +942,6 @@ const formTags = computed(() => {
     ? form.value.tagsDisplay.split(/[,，]/).map(t => t.trim()).filter(Boolean)
     : []
 })
-
-// Date year/month/day — two-way sync with form.date (yyyy-MM-dd)
-const dateYear = computed({
-  get() { return form.value.date ? parseInt(form.value.date.slice(0, 4)) || null : null },
-  set(v) { updateDateFromFields(v, dateMonth.value, dateDay.value) }
-})
-const dateMonth = computed({
-  get() { return form.value.date ? parseInt(form.value.date.slice(5, 7)) || null : null },
-  set(v) { updateDateFromFields(dateYear.value, v, dateDay.value) }
-})
-const dateDay = computed({
-  get() { return form.value.date ? parseInt(form.value.date.slice(8, 10)) || null : null },
-  set(v) { updateDateFromFields(dateYear.value, dateMonth.value, v) }
-})
-
-function updateDateFromFields(y, m, d) {
-  if (y && m && d) {
-    const mm = String(m).padStart(2, '0')
-    const dd = String(d).padStart(2, '0')
-    form.value.date = `${y}-${mm}-${dd}`
-  } else {
-    form.value.date = ''
-  }
-}
 
 function removeTag(tag) {
   const tags = formTags.value.filter(t => t !== tag)
@@ -3231,12 +3197,10 @@ function getReadTime(content) {
 }
 
 .ed-settings__header {
-  padding: 16px 16px 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #64748B;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  padding: 12px 16px 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #94A3B8;
   flex-shrink: 0;
 }
 
@@ -3407,69 +3371,65 @@ function getReadTime(content) {
   font-weight: 400;
 }
 
-/* Date fields — year/month/day */
-.ed-settings__date-fields {
+/* Date input — calendar picker */
+.ed-settings__date-input-wrap {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-}
-
-.ed-settings__date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-}
-
-.ed-settings__date-field-label {
-  font-size: 11px;
-  color: #64748B;
-  font-weight: 400;
-}
-
-.ed-settings__date-field-input {
-  width: 100%;
-  padding: 0 8px;
+  align-items: center;
   height: 32px;
   border: 1px solid #E2E8F0;
   border-radius: 6px;
-  font-size: 13px;
-  outline: none;
   background: #FFFFFF;
-  color: #1E293B;
-  box-sizing: border-box;
-  font-family: inherit;
-  -moz-appearance: textfield;
+  overflow: hidden;
+  transition: border-color 0.15s;
 }
 
-.ed-settings__date-field-input::-webkit-outer-spin-button,
-.ed-settings__date-field-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.ed-settings__date-field-input:focus {
+.ed-settings__date-input-wrap:focus-within {
   border-color: #6366F1;
 }
 
-.ed-settings__date-field-input::placeholder {
-  color: #94A3B8;
+.ed-settings__date-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  color: #64748B;
+  flex-shrink: 0;
+}
+
+.ed-settings__date-input {
+  flex: 1;
+  height: 100%;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #1E293B;
+  background: transparent;
+  padding: 0 4px 0 0;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.ed-settings__date-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.5;
 }
 
 .ed-settings__date-clear {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border: none;
   background: none;
   color: #94A3B8;
   cursor: pointer;
   padding: 0;
-  border-radius: 6px;
+  margin-right: 2px;
+  border-radius: 4px;
   flex-shrink: 0;
-  margin-bottom: 0;
 }
 
 .ed-settings__date-clear:hover {
@@ -3478,7 +3438,7 @@ function getReadTime(content) {
 }
 
 .ed-settings__date-clear .material-symbols-rounded {
-  font-size: 16px;
+  font-size: 14px;
 }
 
 /* Tags */
@@ -4596,7 +4556,7 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__header {
-  color: #64748B;
+  color: #475569;
 }
 
 [data-theme="dark"] .ed-settings__section {
@@ -4661,22 +4621,25 @@ function getReadTime(content) {
   color: #64748B;
 }
 
-[data-theme="dark"] .ed-settings__date-field-label {
-  color: #94A3B8;
-}
-
-[data-theme="dark"] .ed-settings__date-field-input {
+[data-theme="dark"] .ed-settings__date-input-wrap {
   background: #334155;
   border-color: #475569;
-  color: #E2E8F0;
 }
 
-[data-theme="dark"] .ed-settings__date-field-input:focus {
+[data-theme="dark"] .ed-settings__date-input-wrap:focus-within {
   border-color: #818CF8;
 }
 
-[data-theme="dark"] .ed-settings__date-field-input::placeholder {
-  color: #475569;
+[data-theme="dark"] .ed-settings__date-icon {
+  color: #64748B;
+}
+
+[data-theme="dark"] .ed-settings__date-input {
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .ed-settings__date-input::-webkit-calendar-picker-indicator {
+  filter: invert(1);
 }
 
 [data-theme="dark"] .ed-settings__date-clear:hover {
