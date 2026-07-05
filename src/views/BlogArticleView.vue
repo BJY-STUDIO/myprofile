@@ -1115,7 +1115,7 @@ watch(() => route.params.slug, () => {
 }
 
 .toc__link {
-  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-family: 'Google Sans Text', 'Noto Sans SC', sans-serif;
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
@@ -1126,7 +1126,8 @@ watch(() => route.params.slug, () => {
   font-variation-settings: "GRAD" 0;
   transition: color 200ms cubic-bezier(0.2, 0, 0, 1),
               font-variation-settings 200ms cubic-bezier(0.2, 0, 0, 1),
-              font-weight 200ms cubic-bezier(0.2, 0, 0, 1);
+              font-weight 200ms cubic-bezier(0.2, 0, 0, 1),
+              font-family 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* 对照 m3: .toc-item.toc-item-selected — font-family display (Google Sans), color on-secondary-container, GRAD 125, font-weight 500 */
@@ -1171,6 +1172,7 @@ watch(() => route.params.slug, () => {
   }
   /* 文字样式调整（对照 M3: title-m 16px/500, primary 色） */
   .toc__link {
+    font-family: 'Google Sans Text', 'Noto Sans SC', sans-serif;
     font-size: 16px;
     font-weight: 500;
     line-height: 24px;
