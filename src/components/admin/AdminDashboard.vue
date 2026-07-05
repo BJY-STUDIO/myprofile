@@ -170,6 +170,15 @@
                 <span class="quick-action-card__desc">Check your blog stats</span>
               </div>
             </button>
+            <button class="quick-action-card" @click="onQuickAction('api-docs')">
+              <div class="quick-action-card__icon quick-action-card__icon--teal">
+                <span class="material-symbols-rounded">api</span>
+              </div>
+              <div class="quick-action-card__text">
+                <span class="quick-action-card__name">API Docs</span>
+                <span class="quick-action-card__desc">Swagger UI & GraphQL Playground</span>
+              </div>
+            </button>
           </div>
         </section>
 
@@ -276,6 +285,14 @@ function onQuickAction(action) {
     case 'new-article':
       router.push('/admin?tab=articles')
       break
+    case 'api-docs': {
+      const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api'
+      const root = apiBase.replace(/\/api$/, '')
+      // 同时打开 Swagger UI 和 GraphQL Playground
+      window.open(`${root}/documentation`, '_blank')
+      window.open(`${root}/graphql`, '_blank')
+      break
+    }
     case 'upload-media':
     case 'new-category':
     case 'view-analytics':
@@ -733,7 +750,7 @@ function getVisibleTags(tags) {
    ================================================================ */
 .quick-actions-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 24px;
 }
 .quick-action-card {
@@ -786,6 +803,10 @@ function getVisibleTags(tags) {
   background: #EFF6FF;
 }
 .quick-action-card__icon--blue .material-symbols-rounded { color: #2563EB; }
+.quick-action-card__icon--teal {
+  background: #F0FDFA;
+}
+.quick-action-card__icon--teal .material-symbols-rounded { color: #0D9488; }
 
 .quick-action-card__text {
   display: flex;
@@ -1035,6 +1056,10 @@ function getVisibleTags(tags) {
   background: #1e3a5f;
 }
 [data-theme="dark"] .quick-action-card__icon--blue .material-symbols-rounded { color: #60A5FA; }
+[data-theme="dark"] .quick-action-card__icon--teal {
+  background: #134e4a;
+}
+[data-theme="dark"] .quick-action-card__icon--teal .material-symbols-rounded { color: #2DD4BF; }
 
 [data-theme="dark"] .quick-action-card__name {
   color: #F3F4F6;

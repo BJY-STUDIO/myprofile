@@ -4,18 +4,18 @@
  * 支持两种数据源模式：
  *   - auto（默认）：优先从 Strapi API 获取，不可达时回退到本地
  *   - local：仅使用 import.meta.glob 自动发现 src/articles/ 下的 .js 文件
- *   - api：仅从 Strapi REST API 获取
+ *   - api：仅从 Strapi API 获取
  *
  * 配置方式：
  *   环境变量 VITE_ARTICLE_SOURCE=auto|local|api
  *   环境变量 VITE_API_BASE_URL=http://localhost:1337/api
  *
- * Strapi 响应格式（v5）：
- *   GET /api/articles?populate=*
- *   → { data: [{ id, documentId, title, slug, description, content, tags, publishedAt, author: { ... } }], meta: { pagination } }
+ * 公共 API 使用 GraphQL（精确字段选择，避免 over-fetching）：
+ *   POST /graphql
+ *   → { data: { articles: [...], homeSections: [...], navItems: [...] } }
  *
- *   GET /api/articles?filters[slug][$eq]=xxx&populate=*
- *   → { data: [Article], meta: { pagination } }
+ * 管理 API 仍使用 REST content-manager endpoints：
+ *   GET/POST/PUT/DELETE /content-manager/collection-types/{uid}/...
  *
  * 内部统一格式：
  *   ArticleMeta {
@@ -469,6 +469,32 @@ const MAX_RETRY_ATTEMPTS = 3
 const RETRY_BASE_DELAY = 5000
 const RETRY_MAX_DELAY = 20000
 
+// ===== GraphQL 请求封装 =====
+
+const GRAPHQL_URL = API_BASE_URL.replace(/\/api$/, '') + '/graphql'
+
+/**
+ * 发送 GraphQL 请求
+ * @param {string} query - GraphQL query 或 mutation
+ * @param {object} [variables] - 查询变量
+ * @param {number} [timeoutMs] - 超时时间
+ * @returns {Promise<object>} - GraphQL response 的 data 字段
+ */
+async function graphqlRequest(query, variables = {}, timeoutMs = API_FETCH_TIMEOUT) {
+  const res = await fetchWithTimeout(GRAPHQL_URL, timeoutMs, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query, variables }),
+  })
+  if (!res.ok) throw new Error(`GraphQL ${res.status}`)
+  const json = await res.json()
+  if (json.errors?.length) {
+    console.error('[GraphQL] errors:', json.errors)
+    throw new Error(json.errors[0].message || 'GraphQL error')
+  }
+  return json.data
+}
+
 let _apiAvailable = null  // null=未检测, true=已确认可用。永远不缓存 false
 let _apiCache = { list: null, detail: {} }
 let _apiListPromise = null
@@ -496,13 +522,25 @@ async function fetchArticleList(timeoutMs = API_FETCH_TIMEOUT) {
   if (_apiCache.list) return _apiCache.list
 
   if (!_apiListPromise) {
-    _apiListPromise = fetchWithTimeout(`${API_BASE_URL}/articles?populate=*`, timeoutMs)
-      .then(res => {
-        if (!res.ok) throw new Error(`API ${res.status}`)
-        return res.json()
-      })
-      .then(json => {
-        const items = json.data || []
+    _apiListPromise = graphqlRequest(`
+      query {
+        articles {
+          documentId
+          slug
+          title
+          description
+          date
+          publishedAt
+          createdAt
+          tags
+          showUpNext
+          relatedArticles
+          author { name role avatar { url } }
+        }
+      }
+    `, {}, timeoutMs)
+      .then(data => {
+        const items = data.articles || []
         _apiCache.list = items.reduce((acc, item) => {
           const mapped = mapStrapiArticle(item, false)
           if (mapped) acc[mapped.slug] = mapped
@@ -515,8 +553,7 @@ async function fetchArticleList(timeoutMs = API_FETCH_TIMEOUT) {
       .catch(err => {
         console.error('[ArticleService] fetchArticleList failed:', err)
         _apiListPromise = null
-        // 不缓存 _apiAvailable = false，下次调用会重试
-        return null  // 返回 null 表示失败，调用方决定降级策略
+        return null
       })
   }
 
@@ -527,14 +564,26 @@ async function fetchArticleDetail(slug, timeoutMs = API_FETCH_TIMEOUT) {
   if (_apiCache.detail[slug]) return _apiCache.detail[slug]
 
   try {
-    // populate=* 返回所有字段，relatedArticles 是 json 字段会自动包含
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/articles?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=*`,
-      timeoutMs
-    )
-    if (!res.ok) throw new Error(`API ${res.status}`)
-    const json = await res.json()
-    const items = json.data || []
+    const data = await graphqlRequest(`
+      query ArticleBySlug($slug: String!) {
+        articles(filters: { slug: { eq: $slug } }) {
+          documentId
+          slug
+          title
+          description
+          content
+          date
+          publishedAt
+          createdAt
+          tags
+          showUpNext
+          relatedArticles
+          author { name role avatar { url } }
+        }
+      }
+    `, { slug }, timeoutMs)
+
+    const items = data.articles || []
     if (items.length === 0) return null
 
     const mapped = mapStrapiArticle(items[0], true)
@@ -543,7 +592,6 @@ async function fetchArticleDetail(slug, timeoutMs = API_FETCH_TIMEOUT) {
     return mapped
   } catch (err) {
     console.error(`[ArticleService] fetchArticleDetail(${slug}) failed:`, err)
-    // 不缓存 _apiAvailable = false，下次调用会重试
     return null
   }
 }
@@ -805,15 +853,29 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
   if (_homeSectionsCache) return _homeSectionsCache
 
   try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/home-sections?populate[featureArticle][populate]=*&populate[articles][populate]=*&sort=sortOrder:asc`,
-      timeoutMs
-    )
-    if (!res.ok) throw new Error(`API ${res.status}`)
-    const json = await res.json()
-    const items = json.data || []
+    const data = await graphqlRequest(`
+      query {
+        homeSections(sort: "sortOrder:asc") {
+          documentId
+          title
+          headingLevel
+          noJumplink
+          sortOrder
+          featureArticle {
+            slug title description date publishedAt createdAt tags showUpNext relatedArticles
+            author { name role avatar { url } }
+          }
+          articles {
+            slug title description date publishedAt createdAt tags showUpNext relatedArticles
+            author { name role avatar { url } }
+          }
+        }
+      }
+    `, {}, timeoutMs)
 
-    _homeSectionsCache = items.map(section => {
+    const sections = data.homeSections || []
+
+    _homeSectionsCache = sections.map(section => {
       // 映射 featureArticle → feature card
       let feature = null
       if (section.featureArticle) {
@@ -976,13 +1038,33 @@ async function fetchNavItems(timeoutMs = API_FETCH_TIMEOUT) {
   if (_navItemsCache) return _navItemsCache
 
   try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/nav-items?populate[children][populate]=*&populate[parent][fields][]=documentId&sort=sortOrder:asc`,
-      timeoutMs
-    )
-    if (!res.ok) throw new Error(`API ${res.status}`)
-    const json = await res.json()
-    const items = json.data || []
+    const data = await graphqlRequest(`
+      query {
+        navItems(sort: "sortOrder:asc") {
+          documentId
+          navId
+          title
+          icon
+          route
+          persistent
+          linkedPage
+          sortOrder
+          parent { documentId }
+          children(sort: "sortOrder:asc") {
+            documentId
+            navId
+            title
+            icon
+            route
+            persistent
+            linkedPage
+            sortOrder
+          }
+        }
+      }
+    `, {}, timeoutMs)
+
+    const items = data.navItems || []
 
     // 过滤出顶层项目（没有 parent 字段或 parent 为 null）并按 sortOrder 排序
     _navItemsCache = items
