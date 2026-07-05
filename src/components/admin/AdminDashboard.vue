@@ -175,8 +175,8 @@
                 <span class="material-symbols-rounded">api</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__name">API Docs</span>
-                <span class="quick-action-card__desc">Swagger UI & GraphQL Playground</span>
+                <span class="quick-action-card__name">API Explorer</span>
+                <span class="quick-action-card__desc">GraphQL Playground</span>
               </div>
             </button>
           </div>
@@ -288,8 +288,6 @@ function onQuickAction(action) {
     case 'api-docs': {
       const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api'
       const root = apiBase.replace(/\/api$/, '')
-      // 同时打开 Swagger UI 和 GraphQL Playground
-      window.open(`${root}/documentation`, '_blank')
       window.open(`${root}/graphql`, '_blank')
       break
     }
