@@ -1128,8 +1128,9 @@ watch(() => route.params.slug, () => {
               font-variation-settings 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* 对照 m3: .toc-item.toc-item-selected — color on-secondary-container, GRAD 125 */
+/* 对照 m3: .toc-item.toc-item-selected — display font-family, on-secondary-container, GRAD 125 */
 .toc__link--selected {
+  font-family: var(--md-sys-typescale-display-l-font-family);
   color: var(--md-sys-color-on-secondary-container, #1d192b);
   font-variation-settings: "GRAD" 125;
 }
@@ -1174,6 +1175,7 @@ watch(() => route.params.slug, () => {
     letter-spacing: 0;
   }
   .toc__link--selected {
+    font-family: var(--md-sys-typescale-display-l-font-family);
     color: var(--md-sys-color-on-secondary-container, #1d192b);
     font-variation-settings: "GRAD" 125;
   }
