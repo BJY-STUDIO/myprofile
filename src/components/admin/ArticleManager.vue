@@ -493,7 +493,7 @@
               </div>
               <button class="am-sort-btn" @click="toggleSort">
                 <span class="material-symbols-rounded">{{ sortAsc ? 'arrow_upward' : 'arrow_downward' }}</span>
-                <span>Sort: {{ sortField }}</span>
+                <span>时间排序</span>
               </button>
             </div>
 
@@ -784,7 +784,6 @@ const headingLabel = computed(() => {
 
 // ===== 列表视图状态 =====
 const searchQuery = ref('')
-const sortField = ref('Updated')
 const sortAsc = ref(true)
 const categoryFilter = ref('')
 const currentPage = ref(1)
@@ -2037,6 +2036,7 @@ function getReadTime(content) {
   gap: 12px;
   margin-bottom: 16px;
   flex-wrap: wrap;
+  justify-content: space-between;
 }
 
 .am-filter-bar__search {
