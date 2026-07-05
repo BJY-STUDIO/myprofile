@@ -786,6 +786,7 @@ const headingLabel = computed(() => {
 const searchQuery = ref('')
 const sortField = ref('Updated')
 const sortAsc = ref(true)
+const categoryFilter = ref('')
 const currentPage = ref(1)
 const pageSize = 7
 const selectedIds = ref(new Set())
