@@ -124,7 +124,7 @@
                 <button class="ed-toolbar__icon-btn" @click="insertMd('link')" title="Insert link">
                   <span class="material-symbols-rounded">link</span>
                 </button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('image')" title="Insert image">
+                <button class="ed-toolbar__icon-btn" @click="imageDialogOpen = true" title="Insert image">
                   <span class="material-symbols-rounded">image</span>
                 </button>
                 <div class="ed-toolbar__divider"></div>
@@ -663,6 +663,68 @@
       </div>
     </div>
 
+    <!-- ======== 图片插入对话框 ======== -->
+    <Teleport to="body">
+      <div v-show="imageDialogOpen" class="ed-dialog-overlay" @click.self="imageDialogOpen = false" @keydown.esc="imageDialogOpen = false">
+        <div class="ed-dialog">
+          <div class="ed-dialog__header">
+            <span class="ed-dialog__title">Insert Image</span>
+            <button class="ed-dialog__close" @click="imageDialogOpen = false">
+              <span class="material-symbols-rounded">close</span>
+            </button>
+          </div>
+          <div class="ed-dialog__body">
+            <!-- URL 输入 -->
+            <label class="ed-dialog__label">Image URL</label>
+            <input
+              v-model="imageUrl"
+              class="ed-dialog__input"
+              type="text"
+              placeholder="https://example.com/image.png"
+              @keydown.enter="confirmImageInsert"
+            />
+            <!-- Caption 输入 -->
+            <label class="ed-dialog__label" style="margin-top: 12px;">Caption</label>
+            <input
+              v-model="imageCaption"
+              class="ed-dialog__input"
+              type="text"
+              placeholder="描述图片内容（可选）"
+              @keydown.enter="confirmImageInsert"
+            />
+            <!-- 分隔 -->
+            <div class="ed-dialog__divider"><span>or</span></div>
+            <!-- 上传到 Strapi -->
+            <label class="ed-dialog__label">Upload to Strapi</label>
+            <div class="ed-dialog__upload-area" @click="triggerStrapiUpload" :class="{ 'ed-dialog__upload-area--loading': imageUploading }">
+              <template v-if="imageUploading">
+                <span class="material-symbols-rounded ed-spin">progress_activity</span>
+                <span>Uploading...</span>
+              </template>
+              <template v-else-if="imageUploadError">
+                <span class="material-symbols-rounded" style="color: #dc2626;">error</span>
+                <span style="color: #dc2626; font-size: 13px;">{{ imageUploadError }}</span>
+              </template>
+              <template v-else>
+                <span class="material-symbols-rounded">cloud_upload</span>
+                <span>Click to select file</span>
+              </template>
+            </div>
+            <input ref="strapiFileInput" type="file" accept="image/*" style="display: none;" @change="onStrapiFileSelected" />
+            <!-- 预览 -->
+            <div v-if="imageUrl" class="ed-dialog__preview">
+              <img :src="imageUrl" alt="Preview" @error="imagePreviewError = true" />
+              <div v-if="imagePreviewError" class="ed-dialog__preview-error">图片加载失败</div>
+            </div>
+          </div>
+          <div class="ed-dialog__footer">
+            <button class="ed-btn ed-btn--text" @click="imageDialogOpen = false">Cancel</button>
+            <button class="ed-btn ed-btn--filled" @click="confirmImageInsert" :disabled="!imageUrl">Insert</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <!-- ======== 博客预览弹窗（完全复刻 BlogArticleView 发布页面布局）======== -->
     <Teleport to="body">
       <div v-show="showPreviewDialog" class="ed-preview-overlay" :class="{ 'ed-preview-overlay--leave': previewClosing }" @click.self="closePreview" @keydown.esc="closePreview">
@@ -811,6 +873,90 @@ const headingLabel = computed(() => {
   return 'Heading 2' // default
 })
 
+// ===== 图片插入对话框 =====
+const imageDialogOpen = ref(false)
+const imageUrl = ref('')
+const imageCaption = ref('')
+const imageUploading = ref(false)
+const imageUploadError = ref('')
+const imagePreviewError = ref(false)
+const strapiFileInput = ref(null)
+
+// 打开对话框时重置状态
+watch(imageDialogOpen, (open) => {
+  if (open) {
+    imageUrl.value = ''
+    imageCaption.value = ''
+    imageUploading.value = false
+    imageUploadError.value = ''
+    imagePreviewError.value = false
+  }
+})
+
+// URL 变化时重置预览错误
+watch(imageUrl, () => { imagePreviewError.value = false })
+
+async function triggerStrapiUpload() {
+  if (imageUploading.value) return
+  strapiFileInput.value?.click()
+}
+
+async function onStrapiFileSelected(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  imageUploading.value = true
+  imageUploadError.value = ''
+  try {
+    const adminBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api').replace(/\/api$/, '')
+    const formData = new FormData()
+    formData.append('files', file)
+    const res = await fetch(`${adminBase}/api/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${props.token}` },
+      body: formData,
+    })
+    if (!res.ok) throw new Error(`上传失败 (${res.status})`)
+    const data = await res.json()
+    if (data?.[0]?.url) {
+      imageUrl.value = data[0].url.startsWith('http') ? data[0].url : `${adminBase}${data[0].url}`
+    } else {
+      throw new Error('服务器未返回图片地址')
+    }
+  } catch (e) {
+    imageUploadError.value = e.message || '上传失败'
+  } finally {
+    imageUploading.value = false
+    // 重置 file input 以允许重复选择同一文件
+    if (strapiFileInput.value) strapiFileInput.value.value = ''
+  }
+}
+
+function confirmImageInsert() {
+  if (!imageUrl.value) return
+  const alt = imageCaption.value || ''
+  const md = `![${alt}](${imageUrl.value})`
+  const ta = textareaRef.value
+  if (!ta) {
+    form.value.content += '\n' + md + '\n'
+    imageDialogOpen.value = false
+    return
+  }
+  const start = ta.selectionStart
+  const end = ta.selectionEnd
+  const before = ta.value.substring(0, start)
+  const after = ta.value.substring(end)
+  // 确保图片前后有换行
+  const prefix = before.length > 0 && !before.endsWith('\n') ? '\n' : ''
+  const suffix = after.length > 0 && !after.startsWith('\n') ? '\n' : ''
+  form.value.content = before + prefix + md + suffix + after
+  imageDialogOpen.value = false
+  requestAnimationFrame(() => {
+    ta.focus()
+    const newPos = start + prefix.length + md.length + suffix.length
+    ta.setSelectionRange(newPos, newPos)
+  })
+}
+
 // ===== 列表视图状态 =====
 const searchQuery = ref('')
 const sortAsc = ref(true)
@@ -921,6 +1067,29 @@ const form = ref({
 // ===== Markdown 渲染 =====
 // 使用独立的 Marked 实例，避免 articleService 全局配置的 m3Renderer（copy-link 等）
 const editorMarked = new Marked()
+
+// 编辑器预览：自定义 image renderer，生成 mio-image-elem 结构
+editorMarked.use({
+  renderer: {
+    image(href, title, text) {
+      let src, caption, alt
+      if (typeof href === 'object' && href !== null) {
+        src = href.href || ''
+        caption = href.title || ''
+        alt = href.text || ''
+      } else {
+        src = href || ''
+        caption = title || ''
+        alt = text || ''
+      }
+      const displayCaption = alt || caption
+      const figcaption = displayCaption
+        ? `\n      <figcaption>\n        <span class="caption">${displayCaption}</span>\n      </figcaption>`
+        : ''
+      return `<div class="mio-image-elem">\n    <figure>\n      <div class="bordered">\n        <img src="${src}" alt="${displayCaption}" loading="lazy">\n      </div>${figcaption}\n    </figure>\n  </div>`
+    }
+  }
+})
 
 const renderedMarkdown = computed(() => {
   try {
@@ -4134,6 +4303,172 @@ function getReadTime(content) {
     padding-right: 24px;
   }
 }
+
+/* ── 图片插入对话框 ── */
+.ed-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0,0,0,0.32);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ed-dialog {
+  background: #FFFFFF;
+  border-radius: 16px;
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+}
+.ed-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+}
+.ed-dialog__title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1c1b1f;
+}
+.ed-dialog__close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #49454f;
+}
+.ed-dialog__close:hover {
+  background: #f3f0f4;
+}
+.ed-dialog__body {
+  padding: 0 20px 16px;
+}
+.ed-dialog__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #49454f;
+  margin-bottom: 6px;
+}
+.ed-dialog__input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #cac4d0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1c1b1f;
+  background: #FFFFFF;
+  outline: none;
+  transition: border-color 0.15s;
+  box-sizing: border-box;
+}
+.ed-dialog__input:focus {
+  border-color: #6366F1;
+}
+.ed-dialog__divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: #49454f;
+  font-size: 12px;
+}
+.ed-dialog__divider::before,
+.ed-dialog__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #cac4d0;
+}
+.ed-dialog__upload-area {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 1.5px dashed #cac4d0;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #49454f;
+  transition: border-color 0.15s, background 0.15s;
+}
+.ed-dialog__upload-area:hover {
+  border-color: #6366F1;
+  background: #f5f3ff;
+}
+.ed-dialog__upload-area--loading {
+  pointer-events: none;
+  opacity: 0.7;
+}
+.ed-dialog__preview {
+  margin-top: 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+.ed-dialog__preview img {
+  display: block;
+  width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+  background: #fafafa;
+}
+.ed-dialog__preview-error {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #dc2626;
+}
+.ed-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 16px;
+}
+
+/* ── 编辑器预览中的 mio-image-elem ── */
+.ed-content__preview :deep(.mio-image-elem) {
+  display: block;
+  margin: 24px 0;
+  overflow: hidden;
+}
+.ed-content__preview :deep(.mio-image-elem figure) {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.ed-content__preview :deep(.mio-image-elem .bordered) {
+  display: flex;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+}
+.ed-content__preview :deep(.mio-image-elem .bordered img) {
+  display: block;
+  width: 100%;
+  border-radius: 0;
+  margin: 0;
+}
+.ed-content__preview :deep(.mio-image-elem figcaption) {
+  display: flex;
+  flex-direction: column;
+}
+.ed-content__preview :deep(.mio-image-elem .caption) {
+  font-size: 13px;
+  line-height: 20px;
+  margin: 6px 10px 0;
+  color: #64748b;
+}
 </style>
 
 <!-- 非scoped样式：硬编码颜色 + 暗色主题覆盖 -->
@@ -5574,6 +5909,45 @@ function getReadTime(content) {
   margin: 24px 0;
 }
 
+/* mio-image-elem — M3 博客图片 figure 组件 */
+.ed-preview-blog-content .mio-image-elem {
+  display: block;
+  overflow: hidden;
+  margin: 56px 0 0 0;
+}
+.ed-preview-blog-content .mio-image-elem + p,
+.ed-preview-blog-content .mio-image-elem + ol,
+.ed-preview-blog-content .mio-image-elem + ul {
+  margin-top: 56px;
+}
+.ed-preview-blog-content .mio-image-elem figure {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.ed-preview-blog-content .mio-image-elem .bordered {
+  display: flex;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #cac4d0;
+}
+.ed-preview-blog-content .mio-image-elem .bordered img {
+  display: block;
+  width: 100%;
+  border-radius: 0;
+  margin: 0;
+}
+.ed-preview-blog-content .mio-image-elem figcaption {
+  display: flex;
+  flex-direction: column;
+}
+.ed-preview-blog-content .mio-image-elem .caption {
+  font-size: 14px;
+  line-height: 20px;
+  margin: 8px 10px 0;
+  color: #49454f;
+}
+
 /* links */
 .ed-preview-blog-content a {
   color: var(--md-sys-color-primary);
@@ -6018,5 +6392,70 @@ function getReadTime(content) {
 [data-theme="dark"] .ed-preview-blog-content .tooltip {
   background: #fefbff;
   color: #1f1f1f;
+}
+
+/* ======== 暗色主题：图片插入对话框 ======== */
+[data-theme="dark"] .ed-dialog {
+  background: #2b2930;
+}
+[data-theme="dark"] .ed-dialog__title {
+  color: #e6e1e5;
+}
+[data-theme="dark"] .ed-dialog__close {
+  color: #cac4d0;
+}
+[data-theme="dark"] .ed-dialog__close:hover {
+  background: #3c3841;
+}
+[data-theme="dark"] .ed-dialog__label {
+  color: #cac4d0;
+}
+[data-theme="dark"] .ed-dialog__input {
+  background: #1c1b1f;
+  border-color: #49454f;
+  color: #e6e1e5;
+}
+[data-theme="dark"] .ed-dialog__input:focus {
+  border-color: #6366F1;
+}
+[data-theme="dark"] .ed-dialog__divider::before,
+[data-theme="dark"] .ed-dialog__divider::after {
+  background: #49454f;
+}
+[data-theme="dark"] .ed-dialog__divider {
+  color: #938f99;
+}
+[data-theme="dark"] .ed-dialog__upload-area {
+  border-color: #49454f;
+  color: #cac4d0;
+}
+[data-theme="dark"] .ed-dialog__upload-area:hover {
+  border-color: #6366F1;
+  background: rgba(99, 102, 241, 0.08);
+}
+[data-theme="dark"] .ed-dialog__preview {
+  border-color: #49454f;
+}
+[data-theme="dark"] .ed-dialog__preview img {
+  background: #1c1b1f;
+}
+
+/* ======== 暗色主题：编辑器预览 mio-image-elem ======== */
+[data-theme="dark"] .ed-content__preview .mio-image-elem .bordered {
+  border-color: #49454f;
+}
+[data-theme="dark"] .ed-content__preview .mio-image-elem .caption {
+  color: #938f99;
+}
+
+/* ======== 暗色主题：博客预览弹窗 mio-image-elem ======== */
+[data-theme="dark"] .ed-preview-blog-content .mio-image-elem {
+  overflow: hidden;
+}
+[data-theme="dark"] .ed-preview-blog-content .mio-image-elem .bordered {
+  border-color: var(--md-sys-color-surface-variant, #49454f);
+}
+[data-theme="dark"] .ed-preview-blog-content .mio-image-elem .caption {
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 </style>

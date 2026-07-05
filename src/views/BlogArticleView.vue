@@ -1790,6 +1790,53 @@ watch(() => route.params.slug, () => {
   margin: 24px 0;
 }
 
+/* ── mio-image-elem：M3 博客图片 figure 组件 ── */
+/* 结构：.mio-image-elem > figure > (div.bordered > img) + (figcaption > span.caption) */
+.blog-content :deep(.mio-image-elem) {
+  display: block;
+  overflow: hidden;
+  margin-top: 56px;
+  margin-bottom: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+.blog-content :deep(.mio-image-elem) + p,
+.blog-content :deep(.mio-image-elem) + ol,
+.blog-content :deep(.mio-image-elem) + ul {
+  margin-top: 56px;
+}
+.blog-content :deep(.mio-image-elem figure) {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+}
+.blog-content :deep(.mio-image-elem .bordered) {
+  display: flex;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--md-sys-color-surface-variant, #cac4d0);
+}
+.blog-content :deep(.mio-image-elem .bordered img) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border-radius: 0;
+  margin: 0;
+}
+.blog-content :deep(.mio-image-elem figcaption) {
+  display: flex;
+  flex-direction: column;
+  white-space: break-spaces;
+}
+.blog-content :deep(.mio-image-elem .caption) {
+  font-size: 14px;
+  line-height: 20px;
+  margin: 8px 10px 0;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+/* 非 mio-image-elem 内的独立 img 保留原有 24px 间距 */
+
 .blog-content :deep(a) {
   color: var(--md-sys-color-primary);
   text-decoration: none;
@@ -2495,6 +2542,14 @@ watch(() => route.params.slug, () => {
 :global([data-theme="dark"] .blog-content .tooltip) {
   background: #fefbff;
   color: #1f1f1f;
+}
+
+/* 暗色主题 — mio-image-elem */
+:global([data-theme="dark"] .blog-content .mio-image-elem .bordered) {
+  border-color: var(--md-sys-color-surface-variant, #49454f);
+}
+:global([data-theme="dark"] .blog-content .mio-image-elem .caption) {
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 </style>

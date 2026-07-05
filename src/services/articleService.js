@@ -355,6 +355,28 @@ m3Renderer.table = function(header, body) {
   return `<div class="mio-table"><div class="table-wrapper"><table>${thead}${bodyContent}</table></div></div>`
 }
 
+// mio-image-elem：图片 figure 组件
+// M3 官方博客结构：mio-image-elem > mio-figure > figure > div.bordered + figcaption > span.caption
+// Markdown 语法：![caption](url) 或 ![caption](url "title")
+m3Renderer.image = function(href, title, text) {
+  // 兼容 marked v12 (href, title, text) 和 marked v13+ ({href, title, text})
+  let src, caption, alt
+  if (typeof href === 'object' && href !== null) {
+    src = href.href || ''
+    caption = href.title || ''
+    alt = href.text || ''
+  } else {
+    src = href || ''
+    caption = title || ''
+    alt = text || ''
+  }
+  const displayCaption = alt || caption
+  const figcaption = displayCaption
+    ? `\n      <figcaption>\n        <span class="caption">${displayCaption}</span>\n      </figcaption>`
+    : ''
+  return `<div class="mio-image-elem">\n    <figure>\n      <div class="bordered">\n        <img src="${src}" alt="${displayCaption}" loading="lazy">\n      </div>${figcaption}\n    </figure>\n  </div>`
+}
+
 marked.use({ renderer: m3Renderer })
 
 function markdownToHtml(md) {
