@@ -5431,7 +5431,7 @@ function getReadTime(content) {
 .ed-preview-blog-content ul li::before {
   display: inline-block;
   position: absolute;
-  top: 8px;
+  top: calc((var(--md-sys-typescale-article-body-line-height, 24px) - 8px) / 2);
   left: -16px;
   width: 8px;
   height: 8px;
