@@ -525,7 +525,6 @@ async function fetchArticleList(timeoutMs = API_FETCH_TIMEOUT) {
     _apiListPromise = graphqlRequest(`
       query {
         articles {
-          documentId
           slug
           title
           description
@@ -533,8 +532,6 @@ async function fetchArticleList(timeoutMs = API_FETCH_TIMEOUT) {
           publishedAt
           createdAt
           tags
-          showUpNext
-          relatedArticles
           author { name role avatar { url } }
         }
       }
@@ -564,10 +561,54 @@ async function fetchArticleDetail(slug, timeoutMs = API_FETCH_TIMEOUT) {
   if (_apiCache.detail[slug]) return _apiCache.detail[slug]
 
   try {
+    // 如果 list 缓存已有该文章元数据，只请求详情专有字段，减少传输量
+    const cached = _apiCache.list?.[slug]
+    if (cached) {
+      const data = await graphqlRequest(`
+        query ArticleDetailBySlug($slug: String!) {
+          articles(filters: { slug: { eq: $slug } }) {
+            content
+            showUpNext
+            relatedArticles
+          }
+        }
+      `, { slug }, timeoutMs)
+
+      const items = data.articles || []
+      if (items.length === 0) return null
+
+      const raw = items[0]
+      const result = { ...cached }
+
+      // 合并详情字段
+      if (raw.content) {
+        result.content = markdownToHtml(raw.content)
+        result.contentFormat = 'html'
+      }
+      result.showUpNext = raw.showUpNext !== false
+
+      // 关联文章映射（json 字段存储 slug 数组）
+      result.relatedArticles = []
+      if (Array.isArray(raw.relatedArticles) && raw.relatedArticles.length > 0) {
+        result.relatedArticles = raw.relatedArticles.map(a => {
+          if (typeof a === 'object' && a !== null) {
+            return { slug: a.slug || '', title: a.title || '', description: a.description || '', date: formatDate(a.date || a.publishedAt || a.createdAt) }
+          }
+          const s = String(a)
+          const found = _apiCache.list?.[s] || _localArticles[s]
+          return { slug: s, title: found?.title || '', description: found?.description || '', date: found?.date || '' }
+        })
+      }
+
+      _apiCache.detail[slug] = result
+      _apiAvailable = true
+      return result
+    }
+
+    // 无 list 缓存时，完整请求
     const data = await graphqlRequest(`
       query ArticleBySlug($slug: String!) {
         articles(filters: { slug: { eq: $slug } }) {
-          documentId
           slug
           title
           description
@@ -862,12 +903,10 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
           noJumplink
           sortOrder
           featureArticle {
-            slug title description date publishedAt createdAt tags showUpNext relatedArticles
-            author { name role avatar { url } }
+            slug title description date
           }
           articles {
-            slug title description date publishedAt createdAt tags showUpNext relatedArticles
-            author { name role avatar { url } }
+            slug title description date
           }
         }
       }
@@ -876,20 +915,32 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
     const sections = data.homeSections || []
 
     _homeSectionsCache = sections.map(section => {
-      // 映射 featureArticle → feature card
+      // featureArticle → feature card（直接从精简字段构建，无需走 mapStrapiArticle）
       let feature = null
       if (section.featureArticle) {
-        const mapped = mapStrapiArticle(section.featureArticle, false)
-        if (mapped) feature = mapArticleToCardFormat(mapped)
+        const a = section.featureArticle
+        feature = {
+          id: `api-${a.slug}`,
+          title: a.title || '',
+          excerpt: a.description || '',
+          date: formatDate(a.date),
+          icon: 'article',
+          route: `/article/${a.slug}`,
+          image: '',
+        }
       }
 
-      // 映射 articles → regular cards（按 date 降序排列）
+      // articles → regular cards（按 date 降序排列）
       const items = (section.articles || [])
-        .map(a => {
-          const mapped = mapStrapiArticle(a, false)
-          return mapped ? mapArticleToCardFormat(mapped) : null
-        })
-        .filter(Boolean)
+        .map(a => ({
+          id: `api-${a.slug}`,
+          title: a.title || '',
+          excerpt: a.description || '',
+          date: formatDate(a.date),
+          icon: 'article',
+          route: `/article/${a.slug}`,
+          image: '',
+        }))
         .sort((a, b) => new Date(b.date) - new Date(a.date))
 
       return {
@@ -911,20 +962,6 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
   }
 }
 
-/**
- * 内部辅助：将 mapStrapiArticle 的结果映射为 HomeView 卡片格式
- */
-function mapArticleToCardFormat(article) {
-  return {
-    id: `api-${article.slug}`,
-    title: article.title,
-    excerpt: article.description,
-    date: article.date,
-    icon: article.icon || 'article',
-    route: `/article/${article.slug}`,
-    image: '',
-  }
-}
 
 /**
  * 获取 Home Section 配置
