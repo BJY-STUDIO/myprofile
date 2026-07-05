@@ -4468,6 +4468,7 @@ function getReadTime(content) {
   font-size: 13px;
   font-weight: 400;
   letter-spacing: 0;
+  font-variation-settings: "GRAD" 0, "opsz" 17;
   line-height: 20px;
   margin: 6px 10px 0;
   color: #64748b;
@@ -5949,6 +5950,7 @@ function getReadTime(content) {
   font-size: 14px;
   font-weight: 400;
   letter-spacing: 0;
+  font-variation-settings: "GRAD" 0, "opsz" 17;
   line-height: 20px;
   margin: 8px 10px 0;
   color: #49454f;
