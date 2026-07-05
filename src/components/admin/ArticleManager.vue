@@ -382,7 +382,7 @@
                   </div>
 
                   <!-- 搜索添加关联文章 -->
-                  <div class="ed-related-search">
+                  <div class="ed-related-search" ref="relatedSearchRef">
                     <input
                       class="ed-settings__alt-input"
                       :value="relatedSearchQuery"
@@ -390,20 +390,25 @@
                       placeholder="Search articles to add..."
                       @focus="relatedSearchQuery && searchRelatedArticles(relatedSearchQuery)"
                     />
-                    <!-- 搜索结果下拉 -->
-                    <div v-if="relatedSearchOpen && (relatedSearchResults.length > 0 || relatedSearchLoading)" class="ed-related-dropdown">
-                      <div v-if="relatedSearchLoading" class="ed-related-dropdown__loading">Searching...</div>
-                      <button
-                        v-for="result in relatedSearchResults"
-                        :key="result.documentId"
-                        class="ed-related-dropdown__item"
-                        @click="addRelatedArticle(result)"
-                        type="button"
+                    <!-- 搜索结果下拉 — Teleport 到 body 避免 overflow 裁切 -->
+                    <Teleport to="body">
+                      <div v-if="relatedSearchOpen && (relatedSearchResults.length > 0 || relatedSearchLoading)"
+                        class="ed-related-dropdown"
+                        :style="relatedDropdownStyle"
                       >
-                        <span class="ed-related-dropdown__title">{{ result.title }}</span>
-                        <span class="ed-related-dropdown__slug">{{ result.slug }}</span>
-                      </button>
-                    </div>
+                        <div v-if="relatedSearchLoading" class="ed-related-dropdown__loading">Searching...</div>
+                        <button
+                          v-for="result in relatedSearchResults"
+                          :key="result.documentId"
+                          class="ed-related-dropdown__item"
+                          @click="addRelatedArticle(result)"
+                          type="button"
+                        >
+                          <span class="ed-related-dropdown__title">{{ result.title }}</span>
+                          <span class="ed-related-dropdown__slug">{{ result.slug }}</span>
+                        </button>
+                      </div>
+                    </Teleport>
                   </div>
                 </div>
               </div>
@@ -860,6 +865,24 @@ const relatedSearchQuery = ref('')
 const relatedSearchResults = ref([])
 const relatedSearchOpen = ref(false)
 const relatedSearchLoading = ref(false)
+const relatedSearchRef = ref(null)
+const relatedDropdownStyle = ref({})
+
+// 当 dropdown 打开时，动态计算 fixed 定位
+watch(relatedSearchOpen, (open) => {
+  if (open && relatedSearchRef.value) {
+    nextTick(() => {
+      const rect = relatedSearchRef.value.getBoundingClientRect()
+      relatedDropdownStyle.value = {
+        position: 'fixed',
+        top: `${rect.bottom + 4}px`,
+        left: `${rect.left}px`,
+        width: `${rect.width}px`,
+        zIndex: 9999,
+      }
+    })
+  }
+})
 
 // ===== Heading 选项 =====
 const headingOptions = [
@@ -1352,7 +1375,7 @@ function handleClickOutside(e) {
   if (categoryEditorOpen.value && !e.target.closest('.ed-settings__category-section')) {
     categoryEditorOpen.value = false
   }
-  if (relatedSearchOpen.value && !e.target.closest('.ed-related-search')) {
+  if (relatedSearchOpen.value && !e.target.closest('.ed-related-search') && !e.target.closest('.ed-related-dropdown')) {
     relatedSearchOpen.value = false
   }
 }
@@ -3641,18 +3664,15 @@ function getReadTime(content) {
 }
 
 .ed-related-dropdown {
-  position: absolute;
-  top: 100%;
+  position: fixed;
   left: 0;
   right: 0;
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  z-index: 100;
-  max-height: 200px;
+  max-height: 240px;
   overflow-y: auto;
-  margin-top: 4px;
 }
 
 .ed-related-dropdown__loading {
