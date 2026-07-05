@@ -373,8 +373,8 @@
 
                   <!-- 已关联文章列表 -->
                   <div v-if="form.relatedArticles.length > 0" class="ed-related-list">
-                    <div v-for="(ra, ri) in form.relatedArticles" :key="ra.documentId" class="ed-related-item">
-                      <span class="ed-related-item__title">{{ ra.title || ra.slug || ra.documentId }}</span>
+                    <div v-for="(ra, ri) in form.relatedArticles" :key="ra.slug" class="ed-related-item">
+                      <span class="ed-related-item__title">{{ ra.title || ra.slug }}</span>
                       <button class="ed-related-item__remove" @click="removeRelatedArticle(ri)" type="button" title="Remove">
                         <span class="material-symbols-rounded">close</span>
                       </button>
@@ -939,7 +939,7 @@ const form = ref({
   featuredImage: '',
   featuredImageAlt: '',
   showUpNext: true,
-  relatedArticles: [],   // [{ documentId, title, slug }]
+  relatedArticles: [],   // [{ slug, title }] — json 字段存储 slug 数组
 })
 
 // ===== Markdown 渲染 =====
@@ -1255,11 +1255,12 @@ function onEdit(i) {
   editorTransition.value = 'enter'
   editingIndex.value = i
   const tags = Array.isArray(art.tags) ? art.tags : []
-  // 关联文章映射（Strapi content-manager API 返回的 relatedArticles 是对象数组或 documentId 数组）
-  const relatedArticles = Array.isArray(art.relatedArticles)
-    ? art.relatedArticles.map(a => typeof a === 'object'
-      ? { documentId: a.documentId, title: a.title || '', slug: a.slug || '' }
-      : { documentId: a, title: '', slug: '' }
+  // 关联文章映射（relatedArticles 是 json 字段，存储 slug 数组）
+  const rawRelated = art.relatedArticles
+  const relatedArticles = Array.isArray(rawRelated) && rawRelated.length > 0
+    ? rawRelated.map(a => typeof a === 'object' && a !== null
+      ? { slug: a.slug || '', title: a.title || '' }
+      : { slug: String(a), title: '' }
     )
     : []
   form.value = {
@@ -1311,10 +1312,10 @@ async function searchRelatedArticles(query) {
       },
     })
     // 排除当前编辑的文章和已关联的文章
-    const currentDocId = editingIndex.value >= 0 ? articles.value[editingIndex.value]?.documentId : null
-    const existingIds = new Set(form.value.relatedArticles.map(a => a.documentId))
-    if (currentDocId) existingIds.add(currentDocId)
-    relatedSearchResults.value = results.filter(a => !existingIds.has(a.documentId))
+    const currentSlug = editingIndex.value >= 0 ? articles.value[editingIndex.value]?.slug : null
+    const existingSlugs = new Set(form.value.relatedArticles.map(a => a.slug))
+    if (currentSlug) existingSlugs.add(currentSlug)
+    relatedSearchResults.value = results.filter(a => !existingSlugs.has(a.slug))
   } catch (e) {
     console.error('[ArticleManager] 搜索关联文章失败:', e)
     relatedSearchResults.value = []
@@ -1332,9 +1333,8 @@ function onRelatedSearchInput(e) {
 
 function addRelatedArticle(art) {
   form.value.relatedArticles.push({
-    documentId: art.documentId,
-    title: art.title || '',
     slug: art.slug || '',
+    title: art.title || '',
   })
   relatedSearchQuery.value = ''
   relatedSearchResults.value = []
@@ -1362,8 +1362,8 @@ function collectFormData(publish) {
   const featuredImage = form.value.featuredImage || undefined
   const featuredImageAlt = form.value.featuredImageAlt || undefined
   const showUpNext = form.value.showUpNext
-  // Strapi manyToMany 关联：发送 documentId 数组
-  const relatedArticles = form.value.relatedArticles.map(a => a.documentId)
+  // Strapi json 字段：发送 slug 数组
+  const relatedArticles = form.value.relatedArticles.map(a => a.slug)
 
   return { title, slug, description, content, date, sortOrder, tags, featuredImage, featuredImageAlt, showUpNext, relatedArticles }
 }

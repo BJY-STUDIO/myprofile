@@ -430,14 +430,23 @@ function mapStrapiArticle(strapiArticle, includeContent = false) {
     }]
   }
 
-  // 关联文章映射（manyToMany self-relation，已在 populate=* 中加载）
+  // 关联文章映射（json 字段存储 slug 数组，如 ["slug-1", "slug-2"]）
   if (Array.isArray(strapiArticle.relatedArticles) && strapiArticle.relatedArticles.length > 0) {
-    result.relatedArticles = strapiArticle.relatedArticles.map(a => ({
-      slug: a.slug || '',
-      title: a.title || '',
-      description: a.description || '',
-      date: formatDate(a.date || a.publishedAt || a.createdAt),
-    }))
+    result.relatedArticles = strapiArticle.relatedArticles.map(a => {
+      if (typeof a === 'object' && a !== null) {
+        // 兼容：万一返回的是对象格式
+        return {
+          slug: a.slug || '',
+          title: a.title || '',
+          description: a.description || '',
+          date: formatDate(a.date || a.publishedAt || a.createdAt),
+        }
+      }
+      // 标准情况：slug 字符串，从 articleList 补全 title/description/date
+      const slug = String(a)
+      const found = _apiCache.list?.[slug] || _localArticles[slug]
+      return { slug, title: found?.title || '', description: found?.description || '', date: found?.date || '' }
+    })
   }
 
   // 内容映射
@@ -519,6 +528,7 @@ async function fetchArticleDetail(slug, timeoutMs = API_FETCH_TIMEOUT) {
   if (_apiCache.detail[slug]) return _apiCache.detail[slug]
 
   try {
+    // populate=* 返回所有字段，relatedArticles 是 json 字段会自动包含
     const res = await fetchWithTimeout(
       `${API_BASE_URL}/articles?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=*`,
       timeoutMs

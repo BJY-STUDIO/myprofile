@@ -578,28 +578,67 @@ function scrollToHeading(id) {
   }
 }
 
-// Up Next 数据 — 优先使用后端 relatedArticles，fallback 自动筛选
+// Up Next 数据 — 三级优先：后端 relatedArticles > 标签相关度 > 最新文章
 const upNextArticles = computed(() => {
   // showUpNext=false 时隐藏 Up Next 区域
   if (article.value && article.value.showUpNext === false) return []
 
-  // 优先使用后端指定的关联文章
+  const currentSlug = route.params.slug
+  const currentTags = article.value?.tags || []
+  const allArticles = Object.values(articleList.value)
+    .filter(a => a.slug !== currentSlug)
+
+  // 第一优先：后端手动指定的关联文章（纳管数据）
   if (article.value?.relatedArticles?.length > 0) {
-    return article.value.relatedArticles.map(ra => ({
-      slug: ra.slug,
-      title: ra.title,
-      description: ra.description || '',
-      date: ra.date || '',
-      icon: 'article',
-    }))
+    // 用后端 relatedArticles 的 slug 从 articleList 找完整数据（确保日期等字段可用）
+    const raSlugs = new Set(article.value.relatedArticles.map(ra => ra.slug))
+    const managed = allArticles.filter(a => raSlugs.has(a.slug))
+    if (managed.length >= 2) return managed.slice(0, 2).map(normalizeUpNextItem)
+    // 后端数据不够 2 篇时，用标签相关度补充
+    const supplemented = supplementByRelevance(managed, allArticles, currentTags, 2 - managed.length)
+    return supplemented.map(normalizeUpNextItem)
   }
 
-  // fallback: 自动筛选（排除当前文章，取前2篇）
-  const currentSlug = route.params.slug
-  return Object.values(articleList.value)
-    .filter(a => a.slug !== currentSlug)
+  // 第二优先：基于标签相关度自动匹配
+  if (currentTags.length > 0) {
+    const byRelevance = allArticles
+      .map(a => ({
+        article: a,
+        score: (a.tags || []).filter(t => currentTags.includes(t)).length
+      }))
+      .filter(x => x.score > 0)
+      .sort((a, b) => b.score - a.score || new Date(b.article.date) - new Date(a.article.date))
+      .slice(0, 2)
+      .map(x => x.article)
+
+    if (byRelevance.length > 0) return byRelevance.map(normalizeUpNextItem)
+  }
+
+  // 第三优先：按日期倒序取最新 2 篇
+  return allArticles
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 2)
+    .map(normalizeUpNextItem)
 })
+
+/** 统一 Up Next 卡片数据格式 */
+function normalizeUpNextItem(a) {
+  return { slug: a.slug, title: a.title, description: a.description || '', date: a.date || '', icon: 'article' }
+}
+
+/** 用标签相关度补充关联文章（排除已有） */
+function supplementByRelevance(existing, candidates, tags, count) {
+  const existingSlugs = new Set(existing.map(a => a.slug))
+  return candidates
+    .filter(a => !existingSlugs.has(a.slug))
+    .map(a => ({
+      article: a,
+      score: (a.tags || []).filter(t => tags.includes(t)).length
+    }))
+    .sort((a, b) => b.score - a.score || new Date(b.article.date) - new Date(a.article.date))
+    .slice(0, count)
+    .map(x => x.article)
+}
 
 // 卡片涟漪动效（严格对照 @material/web ripple/internal/ripple.ts 实现）
 // 核心原理：mousedown 创建 <div class="ripple">，Web Animations API 驱动 translate+scale
