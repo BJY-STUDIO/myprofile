@@ -4464,7 +4464,10 @@ function getReadTime(content) {
   flex-direction: column;
 }
 .ed-content__preview :deep(.mio-image-elem .caption) {
+  font-family: 'Google Sans Text', 'Noto Sans SC', sans-serif;
   font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 20px;
   margin: 6px 10px 0;
   color: #64748b;
@@ -5942,7 +5945,10 @@ function getReadTime(content) {
   flex-direction: column;
 }
 .ed-preview-blog-content .mio-image-elem .caption {
+  font-family: 'Google Sans Text', 'Noto Sans SC', sans-serif;
   font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 20px;
   margin: 8px 10px 0;
   color: #49454f;

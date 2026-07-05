@@ -1830,7 +1830,10 @@ watch(() => route.params.slug, () => {
   white-space: break-spaces;
 }
 .blog-content :deep(.mio-image-elem .caption) {
+  font-family: 'Google Sans Text', 'Noto Sans SC', sans-serif;
   font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
   line-height: 20px;
   margin: 8px 10px 0;
   color: var(--md-sys-color-on-surface-variant, #49454f);
