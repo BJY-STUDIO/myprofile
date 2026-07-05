@@ -217,65 +217,65 @@ defineEmits(['new-article'])
 <!-- 非scoped：暗色主题覆盖 -->
 <style>
 [data-theme="dark"] .admin-topbar {
-  background: #1a1a2e;
-  border-bottom-color: #2d2d44;
+  background: #1c1c1e;
+  border-bottom-color: #2c2c2e;
 }
 
 [data-theme="dark"] .admin-topbar__search {
-  background: #1e1e32;
-  border-color: #2d2d44;
+  background: #242426;
+  border-color: #2c2c2e;
 }
 
 [data-theme="dark"] .admin-topbar__search:hover {
-  border-color: #3d3d5c;
-  box-shadow: 0 0 0 1px #3d3d5c;
+  border-color: #3a3a3c;
+  box-shadow: 0 0 0 1px #3a3a3c;
 }
 
 [data-theme="dark"] .admin-topbar__search-icon {
-  color: #6B7280;
+  color: #636366;
 }
 
 [data-theme="dark"] .admin-topbar__search-placeholder {
-  color: #6B7280;
+  color: #636366;
 }
 
 [data-theme="dark"] .admin-topbar__search-kbd {
-  background: #2d2d44;
-  color: #9CA3AF;
+  background: #2c2c2e;
+  color: #8E8E93;
 }
 
 [data-theme="dark"] .admin-topbar__new-btn {
-  background: #6366F1;
+  background: #48484a;
 }
 
 [data-theme="dark"] .admin-topbar__new-btn:hover {
-  background: #706df0;
-  box-shadow: 0 2px 8px rgba(94, 92, 230, 0.4);
+  background: #555558;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 [data-theme="dark"] .admin-topbar__icon-btn:hover {
-  background: #2a2a3e;
+  background: #2c2c2e;
 }
 
 [data-theme="dark"] .admin-topbar__icon-btn .material-symbols-rounded {
-  color: #9CA3AF;
+  color: #8E8E93;
 }
 
 [data-theme="dark"] .admin-topbar__badge {
-  background: #6366F1;
-  border-color: #1a1a2e;
+  background: #48484a;
+  border-color: #1c1c1e;
 }
 
 [data-theme="dark"] .admin-topbar__avatar {
-  background: #2d2d44;
-  border-color: #3d3d5c;
+  background: #2c2c2e;
+  border-color: #3a3a3c;
 }
 
 [data-theme="dark"] .admin-topbar__avatar:hover {
-  background: #3d3d5c;
+  background: #3a3a3c;
 }
 
 [data-theme="dark"] .admin-topbar__avatar .material-symbols-rounded {
-  color: #a5b4fc;
+  color: #AEAEB2;
 }
 </style>
