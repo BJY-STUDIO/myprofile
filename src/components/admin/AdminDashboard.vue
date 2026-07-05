@@ -883,189 +883,188 @@ function getVisibleTags(tags) {
 
 <style>
 /* ================================================================
-   暗色主题 — 非 scoped 块
+   暗色主题 — 非 scoped 块 — M3 token 统一配色
    ================================================================ */
 
 /* ---- 根容器 ---- */
 [data-theme="dark"] .admin-dashboard {
-  background: #111113;
+  background: var(--md-sys-color-surface-dim, #141314);
 }
 
 /* ---- 骨架屏 ---- */
 [data-theme="dark"] .skeleton {
-  background: linear-gradient(90deg, #1c1c1e 25%, #2a2a2c 50%, #1c1c1e 75%);
+  background: linear-gradient(90deg, var(--md-sys-color-surface-container-low, #1c1b1f) 25%, var(--md-sys-color-surface-container-high, #2b2930) 50%, var(--md-sys-color-surface-container-low, #1c1b1f) 75%);
   background-size: 200% 100%;
 }
 
 /* ---- 问候 ---- */
 [data-theme="dark"] .dashboard-greeting__title {
-  color: #E5E5E7;
+  color: var(--md-sys-color-on-surface, #e6e1e5);
 }
 
 [data-theme="dark"] .dashboard-greeting__subtitle {
-  color: #8E8E93;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 /* ---- Section 标题 ---- */
 [data-theme="dark"] .dashboard-section__title {
-  color: #E5E5E7;
+  color: var(--md-sys-color-on-surface, #e6e1e5);
 }
 
 [data-theme="dark"] .dashboard-section__link {
-  color: #8E8E93;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 /* ---- Continue writing 卡片 ---- */
 [data-theme="dark"] .continue-card {
-  background: #1c1c1e;
-  border-color: #2c2c2e;
+  background: var(--md-sys-color-surface-container, #211f26);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
   box-shadow: none;
 }
 
 [data-theme="dark"] .continue-card__thumb {
-  background: linear-gradient(135deg, #3a3a3c 0%, #48484a 50%, #555558 100%);
+  background: linear-gradient(135deg, var(--md-sys-color-surface-container-high, #2b2930) 0%, var(--md-sys-color-surface-container-highest, #36343b) 100%);
 }
 
 [data-theme="dark"] .continue-card__title {
-  color: #E5E5E7;
+  color: var(--md-sys-color-on-surface, #e6e1e5);
 }
 
 [data-theme="dark"] .continue-card__desc {
-  color: #8E8E93;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 [data-theme="dark"] .continue-card__meta {
-  color: #636366;
+  color: var(--md-sys-color-outline, #938f99);
 }
 
 [data-theme="dark"] .continue-card__menu:hover {
-  background: #2c2c2e;
+  background: var(--md-sys-color-surface-container-high, #2b2930);
 }
 
 [data-theme="dark"] .continue-card__menu .material-symbols-rounded {
-  color: #636366;
+  color: var(--md-sys-color-outline, #938f99);
 }
 
 [data-theme="dark"] .continue-card__action {
-  background: #2c2c2e;
-  border-color: #3a3a3c;
-  color: #C7C7CC;
+  background: var(--md-sys-color-surface-container-high, #2b2930);
+  border-color: var(--md-sys-color-surface-container-highest, #36343b);
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 [data-theme="dark"] .continue-card__action:hover {
-  background: #3a3a3c;
-  border-color: #48484a;
+  background: var(--md-sys-color-surface-container-highest, #36343b);
 }
 
 /* ---- Recent articles 列表 ---- */
 [data-theme="dark"] .recent-list {
-  background: #1c1c1e;
-  border-color: #2c2c2e;
+  background: var(--md-sys-color-surface-container, #211f26);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
   box-shadow: none;
 }
 
 [data-theme="dark"] .recent-item {
-  background: #1c1c1e;
-  border-bottom-color: #2c2c2e;
+  background: var(--md-sys-color-surface-container, #211f26);
+  border-bottom-color: var(--md-sys-color-outline-variant, #49454f);
 }
 
 [data-theme="dark"] .recent-item:hover {
-  background: #242426;
+  background: var(--md-sys-color-surface-container-high, #2b2930);
 }
 
 [data-theme="dark"] .recent-item__thumb--purple {
-  background: linear-gradient(135deg, #3a3a3c, #48484a);
+  background: linear-gradient(135deg, var(--md-sys-color-surface-container-high, #2b2930), var(--md-sys-color-surface-container-highest, #36343b));
 }
 
 [data-theme="dark"] .recent-item__thumb--orange {
-  background: linear-gradient(135deg, #4a3f2c, #5a4f3c);
+  background: linear-gradient(135deg, var(--md-sys-color-tertiary-container, #633b48), var(--md-sys-color-surface-container-highest, #36343b));
 }
 
 [data-theme="dark"] .recent-item__title {
-  color: #E5E5E7;
+  color: var(--md-sys-color-on-surface, #e6e1e5);
 }
 
 [data-theme="dark"] .recent-item__desc {
-  color: #8E8E93;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 [data-theme="dark"] .recent-item__status--published {
-  background: #1a2e1e;
-  color: #6B9E78;
+  background: var(--md-sys-color-tertiary-container, #633b48);
+  color: var(--md-sys-color-on-tertiary-container, #ffd8e4);
 }
 
 [data-theme="dark"] .recent-item__status--draft {
-  background: #2e2a1a;
-  color: #A89856;
+  background: var(--md-sys-color-secondary-container, #4a4458);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 [data-theme="dark"] .recent-item__date {
-  color: #8E8E93;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 [data-theme="dark"] .recent-item__menu:hover {
-  background: #2c2c2e;
+  background: var(--md-sys-color-surface-container-high, #2b2930);
 }
 
 [data-theme="dark"] .recent-item__menu .material-symbols-rounded {
-  color: #636366;
+  color: var(--md-sys-color-outline, #938f99);
 }
 
 /* ---- 空状态 ---- */
 [data-theme="dark"] .empty-state {
-  background: #1c1c1e;
-  border-color: #2c2c2e;
+  background: var(--md-sys-color-surface-container, #211f26);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
   box-shadow: none;
-  color: #8E8E93;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 [data-theme="dark"] .empty-state__icon {
-  color: #636366;
+  color: var(--md-sys-color-outline, #938f99);
 }
 
 /* ---- Quick actions ---- */
 [data-theme="dark"] .quick-action-card {
-  background: #1c1c1e;
-  border-color: #2c2c2e;
+  background: var(--md-sys-color-surface-container, #211f26);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
   box-shadow: none;
 }
 
 [data-theme="dark"] .quick-action-card:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  border-color: #3a3a3c;
+  border-color: var(--md-sys-color-surface-container-highest, #36343b);
 }
 
 [data-theme="dark"] .quick-action-card__icon--purple {
-  background: #2c2c2e;
+  background: var(--md-sys-color-surface-container-high, #2b2930);
 }
-[data-theme="dark"] .quick-action-card__icon--purple .material-symbols-rounded { color: #AEAEB2; }
+[data-theme="dark"] .quick-action-card__icon--purple .material-symbols-rounded { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 
 [data-theme="dark"] .quick-action-card__icon--green {
-  background: #1a2e1e;
+  background: var(--md-sys-color-tertiary-container, #633b48);
 }
-[data-theme="dark"] .quick-action-card__icon--green .material-symbols-rounded { color: #6B9E78; }
+[data-theme="dark"] .quick-action-card__icon--green .material-symbols-rounded { color: var(--md-sys-color-on-tertiary-container, #ffd8e4); }
 
 [data-theme="dark"] .quick-action-card__icon--orange {
-  background: #2e2a1a;
+  background: var(--md-sys-color-secondary-container, #4a4458);
 }
-[data-theme="dark"] .quick-action-card__icon--orange .material-symbols-rounded { color: #A89856; }
+[data-theme="dark"] .quick-action-card__icon--orange .material-symbols-rounded { color: var(--md-sys-color-on-secondary-container, #e8def8); }
 
 [data-theme="dark"] .quick-action-card__icon--blue {
-  background: #1e2630;
+  background: var(--md-sys-color-primary-container, #4f378b);
 }
-[data-theme="dark"] .quick-action-card__icon--blue .material-symbols-rounded { color: #7B8FA3; }
+[data-theme="dark"] .quick-action-card__icon--blue .material-symbols-rounded { color: var(--md-sys-color-on-primary-container, #eaddff); }
 
 [data-theme="dark"] .quick-action-card__icon--teal {
-  background: #1a2a2a;
+  background: var(--md-sys-color-surface-container-high, #2b2930);
 }
-[data-theme="dark"] .quick-action-card__icon--teal .material-symbols-rounded { color: #6B9494; }
+[data-theme="dark"] .quick-action-card__icon--teal .material-symbols-rounded { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 
 [data-theme="dark"] .quick-action-card__name {
-  color: #E5E5E7;
+  color: var(--md-sys-color-on-surface, #e6e1e5);
 }
 
 [data-theme="dark"] .quick-action-card__desc {
-  color: #8E8E93;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 

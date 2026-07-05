@@ -1115,26 +1115,22 @@ watch(() => route.params.slug, () => {
 }
 
 .toc__link {
-  font-family: 'Google Sans Text', 'Noto Sans SC', sans-serif;
+  font-family: var(--md-sys-typescale-body-m-font-family);
   font-size: 14px;
-  font-weight: 400;
+  font-weight: var(--md-sys-typescale-body-m-font-weight);
   line-height: 20px;
-  letter-spacing: 0.1px;
+  letter-spacing: var(--md-sys-typescale-body-m-letter-spacing);
   color: var(--md-sys-color-on-surface-variant, #49454f);
   text-decoration: none;
   border-radius: 4px;
   font-variation-settings: "GRAD" 0;
   transition: color 200ms cubic-bezier(0.2, 0, 0, 1),
-              font-variation-settings 200ms cubic-bezier(0.2, 0, 0, 1),
-              font-weight 200ms cubic-bezier(0.2, 0, 0, 1),
-              font-family 200ms cubic-bezier(0.2, 0, 0, 1);
+              font-variation-settings 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* 对照 m3: .toc-item.toc-item-selected — font-family display (Google Sans), color on-secondary-container, GRAD 125, font-weight 500 */
+/* 对照 m3: .toc-item.toc-item-selected — color on-secondary-container, GRAD 125 */
 .toc__link--selected {
-  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   color: var(--md-sys-color-on-secondary-container, #1d192b);
-  font-weight: 500;
   font-variation-settings: "GRAD" 125;
 }
 
@@ -1172,17 +1168,13 @@ watch(() => route.params.slug, () => {
   }
   /* 文字样式调整（对照 M3: title-m 16px/500, primary 色） */
   .toc__link {
-    font-family: 'Google Sans Text', 'Noto Sans SC', sans-serif;
     font-size: 16px;
-    font-weight: 500;
     line-height: 24px;
     color: var(--md-sys-color-primary, #6750a4);
     letter-spacing: 0;
   }
   .toc__link--selected {
-    font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
     color: var(--md-sys-color-on-secondary-container, #1d192b);
-    font-weight: 500;
     font-variation-settings: "GRAD" 125;
   }
   /* content-container 切换为 column 布局 */

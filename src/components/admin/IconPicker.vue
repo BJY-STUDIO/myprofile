@@ -201,38 +201,38 @@ const filteredIcons = computed(() => {
   color: #667085;
 }
 
-/* 暗色主题 */
+/* 暗色主题 — M3 token 统一配色 */
 :global([data-theme="dark"] .icon-picker__search) {
-  background: #1c1b1f;
-  border-color: #374151;
-  color: #e5e7eb;
+  background: var(--md-sys-color-surface-container-low, #1c1b1f);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
+  color: var(--md-sys-color-on-surface, #e6e1e5);
 }
 
 :global([data-theme="dark"] .icon-picker__search:focus) {
-  border-color: #8b7ff5;
-  box-shadow: 0 0 0 3px rgba(139,127,245,0.2);
+  border-color: var(--md-sys-color-primary, #d0bcff);
+  box-shadow: 0 0 0 3px rgba(208,188,255,0.2);
 }
 
 :global([data-theme="dark"] .icon-picker__grid) {
-  background: #1c1b1f;
-  border-color: #302d42;
+  background: var(--md-sys-color-surface-container-low, #1c1b1f);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
 }
 
 :global([data-theme="dark"] .icon-picker__item) {
-  color: #d1d5db;
+  color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
 :global([data-theme="dark"] .icon-picker__item:hover) {
-  background: #2b2930;
+  background: var(--md-sys-color-surface-container-high, #2b2930);
 }
 
 :global([data-theme="dark"] .icon-picker__item--selected) {
-  background: #302d42;
-  color: #8b7ff5;
-  border-color: #8b7ff5;
+  background: var(--md-sys-color-secondary-container, #4a4458);
+  color: var(--md-sys-color-primary, #d0bcff);
+  border-color: var(--md-sys-color-primary, #d0bcff);
 }
 
 :global([data-theme="dark"] .icon-picker__search-icon) {
-  color: #6b7280;
+  color: var(--md-sys-color-outline, #938f99);
 }
 </style>
