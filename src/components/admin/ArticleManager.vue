@@ -982,9 +982,9 @@ const showTagColorDialog = ref(false)
 // 预设分类颜色池：每个 tag 从此池中轮转分配，或可通过编辑按钮自定义
 const PRESET_COLORS = [
   { color: '#3b82f6', bg: '#EFF8FF', text: '#3b82f6', darkBg: '#1e3a5f', darkText: '#60a5fa' },
-  { color: '#4f46e5', bg: '#F5F3FF', text: '#4f46e5', darkBg: '#312e81', darkText: '#a5b4fc' },
+  { color: '#4f46e5', bg: '#F5F3FF', text: '#4f46e5', darkBg: '#48484a', darkText: '#C7C7CC' },
   { color: '#10b981', bg: '#ECFDF3', text: '#10b981', darkBg: '#06381f', darkText: '#34d399' },
-  { color: '#8b5cf6', bg: '#F5F3FF', text: '#8b5cf6', darkBg: '#312e81', darkText: '#c4b5fd' },
+  { color: '#8b5cf6', bg: '#F5F3FF', text: '#8b5cf6', darkBg: '#48484a', darkText: '#AEAEB2' },
   { color: '#f59e0b', bg: '#FFF6ED', text: '#f59e0b', darkBg: '#3a2200', darkText: '#fbbf24' },
   { color: '#ef4444', bg: '#FEF2F2', text: '#ef4444', darkBg: '#450a0a', darkText: '#fca5a5' },
   { color: '#06b6d4', bg: '#ECFEFF', text: '#06b6d4', darkBg: '#083344', darkText: '#67e8f9' },
