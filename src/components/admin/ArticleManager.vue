@@ -802,7 +802,6 @@ const relatedSearchLoading = ref(false)
 // ===== Heading 选项 =====
 const headingOptions = [
   { key: 'paragraph', label: 'Paragraph' },
-  { key: 'h1', label: 'Heading 1' },
   { key: 'h2', label: 'Heading 2' },
   { key: 'h3', label: 'Heading 3' },
   { key: 'h4', label: 'Heading 4' },
@@ -1472,8 +1471,6 @@ function insertMd(type) {
         }
         return
       }
-    case 'h1':
-      before = '# '; after = ''; newCursorOffset = before.length; break
     case 'h2':
     case 'heading':
       before = '## '; after = ''; newCursorOffset = before.length; break
@@ -3078,7 +3075,6 @@ function getReadTime(content) {
 }
 
 .ed-toolbar__heading-preview--paragraph { font-size: 14px; font-weight: 400; }
-.ed-toolbar__heading-preview--h1 { font-size: 20px; font-weight: 700; }
 .ed-toolbar__heading-preview--h2 { font-size: 18px; font-weight: 600; }
 .ed-toolbar__heading-preview--h3 { font-size: 16px; font-weight: 600; }
 .ed-toolbar__heading-preview--h4 { font-size: 14px; font-weight: 600; }
