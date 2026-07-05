@@ -464,15 +464,6 @@ function populateSettingsForm() {
 
 const settingsSaving = ref(false)
 
-// Section Styles (dead code — kept for potential future use)
-const selectedStyleIndex = ref(-1)
-const styleTitleStyleOpen = ref(false)
-const styleSectionTypeOpen = ref(false)
-const styleTitleSizeOpen = ref(false)
-const styleTopSpacingOpen = ref(false)
-const styleBottomSpacingOpen = ref(false)
-const styleDividerStyleOpen = ref(false)
-
 // Article Order
 const selectedOrderSection = ref(-1)
 const expandedOrderSections = ref(new Set())
@@ -481,11 +472,6 @@ const previewMode = ref('desktop') // 'desktop' | 'mobile'
 
 // Click outside to close dropdowns
 function closeAllDropdowns() {
-  styleSectionTypeOpen.value = false
-  styleTitleSizeOpen.value = false
-  styleTopSpacingOpen.value = false
-  styleBottomSpacingOpen.value = false
-  styleDividerStyleOpen.value = false
   settingsFeatureOpen.value = false
   titleStyleOpen.value = false
   addArticleOpen.value = -1
@@ -588,7 +574,7 @@ function formatDate(dateStr) {
 
 // ===== 数据加载 =====
 const HS_PARAMS = { pageSize: 100, sort: ['sortOrder:asc'], populate: '*' }
-const ART_PARAMS = { pageSize: 100, sort: ['sortOrder:asc', 'createdAt:desc'] }
+const ART_PARAMS = { pageSize: 100, sort: ['createdAt:desc'] }
 
 function loadAll() {
   loader.loadWithRetry(props.token, HS_UID, HS_PARAMS, (results) => { sections.value = results })

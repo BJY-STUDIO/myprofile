@@ -415,7 +415,6 @@ function mapStrapiArticle(strapiArticle, includeContent = false) {
     date: formatDate(strapiArticle.date || strapiArticle.publishedAt || strapiArticle.createdAt),
     icon: 'article',
     tags: strapiArticle.tags || [],
-    sortOrder: strapiArticle.sortOrder ?? 0,
     showUpNext: strapiArticle.showUpNext !== false,
     relatedArticles: [],
     authors: [],
@@ -822,17 +821,14 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
         if (mapped) feature = mapArticleToCardFormat(mapped)
       }
 
-      // 映射 articles → regular cards（按 sortOrder 排序，sortOrder 相同按 date 降序）
+      // 映射 articles → regular cards（按 date 降序排列）
       const items = (section.articles || [])
         .map(a => {
           const mapped = mapStrapiArticle(a, false)
           return mapped ? mapArticleToCardFormat(mapped) : null
         })
         .filter(Boolean)
-        .sort((a, b) => {
-          if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder
-          return new Date(b.date) - new Date(a.date)
-        })
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
 
       return {
         id: `s-${section.documentId}`,
@@ -865,7 +861,6 @@ function mapArticleToCardFormat(article) {
     icon: article.icon || 'article',
     route: `/article/${article.slug}`,
     image: '',
-    sortOrder: article.sortOrder ?? 0,
   }
 }
 

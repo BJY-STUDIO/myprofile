@@ -933,7 +933,6 @@ const form = ref({
   description: '',
   content: '',
   date: '',
-  sortOrder: 0,
   tagsDisplay: '',
   isPublished: false,
   featuredImage: '',
@@ -1162,7 +1161,7 @@ function findOriginalIndex(art) {
 }
 
 // ===== 数据加载 =====
-const LIST_PARAMS = { pageSize: 100, sort: ['sortOrder:asc', 'createdAt:desc'] }
+const LIST_PARAMS = { pageSize: 100, sort: ['createdAt:desc'] }
 
 function loadArticles() {
   loader.loadWithRetry(
@@ -1233,7 +1232,6 @@ function onCreate() {
     description: '',
     content: '',
     date: new Date().toISOString().slice(0, 10),
-    sortOrder: articles.value.length,
     tagsDisplay: '',
     isPublished: false,
     featuredImage: '',
@@ -1269,7 +1267,6 @@ function onEdit(i) {
     description: art.description || '',
     content: art.content || '',
     date: art.date || (art.createdAt ? art.createdAt.slice(0, 10) : ''),
-    sortOrder: art.sortOrder ?? 0,
     tagsDisplay: tags.join(', '),
     isPublished: isArticlePublished(art),
     featuredImage: art.featuredImage || '',
@@ -1311,11 +1308,11 @@ async function searchRelatedArticles(query) {
         title: { $containsi: query.trim() },
       },
     })
-    // 排除当前编辑的文章和已关联的文章
+    // 排除当前编辑的文章、已关联的文章、以及草稿文章（仅允许关联已发布文章）
     const currentSlug = editingIndex.value >= 0 ? articles.value[editingIndex.value]?.slug : null
     const existingSlugs = new Set(form.value.relatedArticles.map(a => a.slug))
     if (currentSlug) existingSlugs.add(currentSlug)
-    relatedSearchResults.value = results.filter(a => !existingSlugs.has(a.slug))
+    relatedSearchResults.value = results.filter(a => !existingSlugs.has(a.slug) && a.status === 'published')
   } catch (e) {
     console.error('[ArticleManager] 搜索关联文章失败:', e)
     relatedSearchResults.value = []
@@ -1357,7 +1354,6 @@ function collectFormData(publish) {
   const content = form.value.content
   // Strapi date type expects 'yyyy-MM-dd' or null — empty string causes "Invalid format" error
   const date = form.value.date || null
-  const sortOrder = form.value.sortOrder ?? 0
   const tags = formTags.value
   const featuredImage = form.value.featuredImage || undefined
   const featuredImageAlt = form.value.featuredImageAlt || undefined
@@ -1365,7 +1361,7 @@ function collectFormData(publish) {
   // Strapi json 字段：发送 slug 数组
   const relatedArticles = form.value.relatedArticles.map(a => a.slug)
 
-  return { title, slug, description, content, date, sortOrder, tags, featuredImage, featuredImageAlt, showUpNext, relatedArticles }
+  return { title, slug, description, content, date, tags, featuredImage, featuredImageAlt, showUpNext, relatedArticles }
 }
 
 async function onSaveDraft() {

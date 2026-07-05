@@ -177,10 +177,7 @@ const sections = computed(() => {
 
   return years.map(year => {
     const items = yearMap[year]
-      .sort((a, b) => {
-        if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder
-        return new Date(b.date) - new Date(a.date)
-      })
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
       .map(article => ({
         id: `api-${article.slug}`,
         title: article.title,
@@ -189,7 +186,6 @@ const sections = computed(() => {
         icon: article.icon || 'article',
         route: `/article/${article.slug}`,
         image: '',
-        sortOrder: article.sortOrder ?? 0,
       }))
 
     // 第一个年份 section 的第一篇文章作为 feature card
