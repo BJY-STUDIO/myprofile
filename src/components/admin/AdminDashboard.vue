@@ -277,7 +277,7 @@ function onContinueWriting(art) {
 }
 
 function onArticleClick(art) {
-  router.push('/admin?tab=articles')
+  router.push(`/admin?tab=articles&editDocId=${art.documentId}`)
 }
 
 function onQuickAction(action) {

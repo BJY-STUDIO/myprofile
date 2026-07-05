@@ -1537,12 +1537,16 @@ async function saveArticle() {
 
     if (docId) {
       const wantPublished = form.value.isPublished
-      const wasPublished = isArticlePublished(articles.value[editingIndex.value])
 
-      if (wantPublished && !wasPublished) {
+      if (wantPublished) {
+        // cmUpdate on a published article creates a modified draft;
+        // always re-publish to make edits live
         await cmPublish(props.token, UID, docId)
-      } else if (!wantPublished && wasPublished) {
-        await cmUnpublish(props.token, UID, docId)
+      } else {
+        const wasPublished = isArticlePublished(articles.value[editingIndex.value])
+        if (wasPublished) {
+          await cmUnpublish(props.token, UID, docId)
+        }
       }
     }
 
