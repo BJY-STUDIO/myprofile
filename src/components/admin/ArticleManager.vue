@@ -447,28 +447,6 @@
               </button>
             </div>
 
-            <!-- Collections 分组 -->
-            <div class="am-subnav__divider"></div>
-            <div class="am-subnav__group">
-              <div class="am-subnav__group-header">
-                <span class="am-subnav__group-title am-subnav__group-title--small">Collections</span>
-                <button class="am-subnav__group-add" aria-label="Add collection" @click="showNotice('收藏集功能开发中')">
-                  <span class="material-symbols-rounded">add</span>
-                </button>
-              </div>
-              <button
-                v-for="item in subnavCollections"
-                :key="item.value"
-                class="am-subnav__item"
-                :class="{ 'am-subnav__item--active': activeSubnav === item.value }"
-                @click="activeSubnav = item.value; showPublishedFilter = 'all'; categoryFilter = ''; currentPage = 1"
-              >
-                <span class="material-symbols-rounded" style="font-size:16px;color:#9CA3AF;">{{ item.icon }}</span>
-                <span class="am-subnav__item-label">{{ item.label }}</span>
-                <span class="am-subnav__item-count">{{ item.count }}</span>
-              </button>
-            </div>
-
             <!-- Categories 分组 -->
             <div class="am-subnav__divider"></div>
             <div class="am-subnav__group">
@@ -513,31 +491,10 @@
                 <span class="material-symbols-rounded">search</span>
                 <input v-model="searchQuery" type="text" placeholder="Search articles..." class="am-filter-bar__search-input" />
               </div>
-              <button class="am-dropdown" @click="statusDropdownOpen = !statusDropdownOpen">
-                <span>{{ statusFilter || 'Status' }}</span>
-                <span class="material-symbols-rounded am-dropdown__chevron">expand_more</span>
-              </button>
-              <button class="am-dropdown" @click="categoryDropdownOpen = !categoryDropdownOpen">
-                <span>{{ categoryFilter || 'Category' }}</span>
-                <span class="material-symbols-rounded am-dropdown__chevron">expand_more</span>
-              </button>
-              <button class="am-dropdown" @click="tagDropdownOpen = !tagDropdownOpen">
-                <span>{{ tagFilter || 'Tag' }}</span>
-                <span class="material-symbols-rounded am-dropdown__chevron">expand_more</span>
-              </button>
               <button class="am-sort-btn" @click="toggleSort">
                 <span class="material-symbols-rounded">{{ sortAsc ? 'arrow_upward' : 'arrow_downward' }}</span>
                 <span>Sort: {{ sortField }}</span>
               </button>
-              <div class="am-filter-bar__spacer"></div>
-              <div class="am-view-toggle">
-                <button class="am-view-toggle__btn" :class="{ 'am-view-toggle__btn--active': viewMode === 'list' }" @click="viewMode = 'list'" aria-label="List view">
-                  <span class="material-symbols-rounded">view_list</span>
-                </button>
-                <button class="am-view-toggle__btn" :class="{ 'am-view-toggle__btn--active': viewMode === 'grid' }" @click="viewMode = 'grid'" aria-label="Grid view">
-                  <span class="material-symbols-rounded">grid_view</span>
-                </button>
-              </div>
             </div>
 
             <!-- 文章列表表格 -->
@@ -829,18 +786,9 @@ const headingLabel = computed(() => {
 const searchQuery = ref('')
 const sortField = ref('Updated')
 const sortAsc = ref(true)
-const viewMode = ref('list')
 const currentPage = ref(1)
 const pageSize = 7
 const selectedIds = ref(new Set())
-
-// ===== 下拉筛选状态 =====
-const statusFilter = ref('')
-const categoryFilter = ref('')
-const tagFilter = ref('')
-const statusDropdownOpen = ref(false)
-const categoryDropdownOpen = ref(false)
-const tagDropdownOpen = ref(false)
 
 // ===== 二级子导航状态 =====
 const activeSubnav = ref('all')
@@ -1132,13 +1080,6 @@ const filteredArticles = computed(() => {
       return tags.some(t => (t || '').toLowerCase() === cat)
     })
   }
-  if (tagFilter.value) {
-    const tg = tagFilter.value.toLowerCase()
-    result = result.filter(a => {
-      const tags = Array.isArray(a.tags) ? a.tags : []
-      return tags.some(t => (t || '').toLowerCase().includes(tg))
-    })
-  }
   result = [...result].sort((a, b) => {
     const da = new Date(a.updatedAt || a.createdAt || 0).getTime()
     const db = new Date(b.updatedAt || b.createdAt || 0).getTime()
@@ -1199,15 +1140,6 @@ function handleClickOutside(e) {
   }
   if (categoryEditorOpen.value && !e.target.closest('.ed-settings__category-section')) {
     categoryEditorOpen.value = false
-  }
-  if (statusDropdownOpen.value && !e.target.closest('.am-dropdown, .am-dropdown-menu')) {
-    statusDropdownOpen.value = false
-  }
-  if (categoryDropdownOpen.value && !e.target.closest('.am-dropdown, .am-dropdown-menu')) {
-    categoryDropdownOpen.value = false
-  }
-  if (tagDropdownOpen.value && !e.target.closest('.am-dropdown, .am-dropdown-menu')) {
-    tagDropdownOpen.value = false
   }
   if (relatedSearchOpen.value && !e.target.closest('.ed-related-search')) {
     relatedSearchOpen.value = false
@@ -1567,12 +1499,6 @@ const subnavArticles = computed(() => [
   { label: 'Trash', value: 'trash', count: trashedArticles.value.length, filter: 'trash' },
 ])
 
-const subnavCollections = computed(() => [
-  { label: 'Pinned', value: 'pinned', icon: 'push_pin', count: 0 },
-  { label: 'Favorites', value: 'favorites', icon: 'favorite', count: 0 },
-  { label: 'Recently Edited', value: 'recent', icon: 'schedule', count: Math.min(10, articles.value.length) },
-])
-
 // 动态提取所有文章中的 tag 及其文章数量
 const subnavCategories = computed(() => {
   const tagMap = {}
@@ -1603,7 +1529,7 @@ const pageNumbers = computed(() => {
 })
 
 // 筛选条件变化时重置到第 1 页
-watch([searchQuery, categoryFilter, tagFilter, showPublishedFilter], () => {
+watch([searchQuery, categoryFilter, showPublishedFilter], () => {
   currentPage.value = 1
 })
 
@@ -1957,27 +1883,7 @@ function getReadTime(content) {
   background-color: #F3F4F6;
 }
 
-.am-subnav__group-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  background: transparent;
-  border-radius: 4px;
-  color: #6B7280;
-  cursor: pointer;
-  transition: all 150ms;
-}
-
-.am-subnav__group-add:hover {
-  background-color: #F3F4F6;
-  color: #6366F1;
-}
-
-.am-subnav__group-edit .material-symbols-rounded,
-.am-subnav__group-add .material-symbols-rounded {
+.am-subnav__group-edit .material-symbols-rounded {
   font-size: 16px;
 }
 
@@ -2164,36 +2070,6 @@ function getReadTime(content) {
   color: #9CA3AF;
 }
 
-.am-filter-bar__spacer {
-  flex: 1;
-}
-
-/* ======== 下拉选择器 ======== */
-.am-dropdown {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 40px;
-  padding: 0 16px;
-  border: 1px solid #E5E7EB;
-  background-color: #FFFFFF;
-  border-radius: 8px;
-  font-size: 14px;
-  color: #374151;
-  cursor: pointer;
-  transition: all 150ms;
-  font-family: inherit;
-}
-
-.am-dropdown:hover {
-  border-color: #6366F1;
-}
-
-.am-dropdown__chevron {
-  font-size: 14px;
-  color: #6B7280;
-}
-
 .am-sort-btn {
   display: flex;
   align-items: center;
@@ -2218,39 +2094,6 @@ function getReadTime(content) {
 .am-sort-btn .material-symbols-rounded {
   font-size: 16px;
   color: #6B7280;
-}
-
-.am-view-toggle {
-  display: flex;
-  height: 40px;
-  border: 1px solid #E5E7EB;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.am-view-toggle__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  border: none;
-  background: #FFFFFF;
-  color: #6B7280;
-  cursor: pointer;
-  transition: all 150ms;
-}
-
-.am-view-toggle__btn:first-child {
-  border-right: 1px solid #E5E7EB;
-}
-
-.am-view-toggle__btn--active {
-  background-color: #EEF2FF;
-  color: #6366F1;
-}
-
-.am-view-toggle__btn .material-symbols-rounded {
-  font-size: 16px;
 }
 
 /* ======== 文章列表表格 ======== */
@@ -4329,12 +4172,7 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .am-subnav__group-edit,
-[data-theme="dark"] .am-subnav__group-add {
-  color: #9CA3AF;
-}
-
-[data-theme="dark"] .am-subnav__group-edit:hover,
-[data-theme="dark"] .am-subnav__group-add:hover {
+[data-theme="dark"] .am-subnav__group-edit:hover {
   background-color: #374151;
 }
 
@@ -4412,20 +4250,6 @@ function getReadTime(content) {
   color: #6B7280;
 }
 
-[data-theme="dark"] .am-dropdown {
-  background-color: #1F2937;
-  border-color: #374151;
-  color: #D1D5DB;
-}
-
-[data-theme="dark"] .am-dropdown:hover {
-  border-color: #818CF8;
-}
-
-[data-theme="dark"] .am-dropdown__chevron {
-  color: #9CA3AF;
-}
-
 [data-theme="dark"] .am-sort-btn {
   background-color: #1F2937;
   border-color: #374151;
@@ -4439,24 +4263,6 @@ function getReadTime(content) {
 
 [data-theme="dark"] .am-sort-btn .material-symbols-rounded {
   color: #9CA3AF;
-}
-
-[data-theme="dark"] .am-view-toggle {
-  border-color: #374151;
-}
-
-[data-theme="dark"] .am-view-toggle__btn {
-  background: #1F2937;
-  color: #9CA3AF;
-}
-
-[data-theme="dark"] .am-view-toggle__btn:first-child {
-  border-right-color: #374151;
-}
-
-[data-theme="dark"] .am-view-toggle__btn--active {
-  background-color: #312E81;
-  color: #A5B4FC;
 }
 
 /* ======== 暗色主题：文章列表 ======== */
