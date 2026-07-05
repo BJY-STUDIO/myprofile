@@ -910,7 +910,7 @@ async function onStrapiFileSelected(event) {
     const adminBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api').replace(/\/api$/, '')
     const formData = new FormData()
     formData.append('files', file)
-    const res = await fetch(`${adminBase}/api/upload`, {
+    const res = await fetch(`${adminBase}/upload`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${props.token}` },
       body: formData,
