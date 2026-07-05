@@ -946,7 +946,7 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
       return {
         id: `s-${section.documentId}`,
         label: section.title,
-        headingLevel: section.headingLevel,
+        headingLevel: (section.headingLevel || '').replace(/_/g, '-'),
         noJumplink: section.noJumplink || false,
         sortOrder: section.sortOrder ?? 0,
         feature,

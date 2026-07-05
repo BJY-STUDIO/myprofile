@@ -493,7 +493,7 @@
               </div>
               <button class="am-sort-btn" @click="toggleSort">
                 <span class="material-symbols-rounded">{{ sortAsc ? 'arrow_upward' : 'arrow_downward' }}</span>
-                <span>时间排序</span>
+                <span>发布日期排序</span>
               </button>
             </div>
 
@@ -727,6 +727,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, cmList, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { Marked } from 'marked'
@@ -738,6 +739,8 @@ import AdminTag from './AdminTag.vue'
 const UID = 'api::article.article'
 
 const props = defineProps({ token: { type: String, required: true } })
+const route = useRoute()
+const router = useRouter()
 
 // ===== 共享加载控制器 =====
 const loader = useAdminLoader()
@@ -751,8 +754,35 @@ const editorTransition = ref('') // 'enter' | 'leave' | ''
 const markdownTab = ref('edit')
 const showPublishedFilter = ref('all')
 
-// 回收站：本地暂存被"移入回收站"的文章
-const trashedArticles = ref([])
+// 回收站：localStorage 持久化（存储 documentId 列表）
+const TRASH_STORAGE_KEY = 'admin-trashed-articles'
+const trashedIds = ref(JSON.parse(localStorage.getItem(TRASH_STORAGE_KEY) || '[]'))
+
+function persistTrashedIds() {
+  localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(trashedIds.value))
+}
+
+// trashedArticles 是 articles 中被标记为已移入回收站的子集
+const trashedArticles = computed(() =>
+  articles.value.filter(a => trashedIds.value.includes(a.documentId))
+)
+
+function moveToTrash(docId) {
+  if (!trashedIds.value.includes(docId)) {
+    trashedIds.value.push(docId)
+    persistTrashedIds()
+  }
+}
+
+function restoreFromTrash(docId) {
+  trashedIds.value = trashedIds.value.filter(id => id !== docId)
+  persistTrashedIds()
+}
+
+function removeFromTrash(docId) {
+  trashedIds.value = trashedIds.value.filter(id => id !== docId)
+  persistTrashedIds()
+}
 const textareaRef = ref(null)
 
 // ===== 编辑器新增状态 =====
@@ -1058,11 +1088,12 @@ function toggleFullscreen() {
 
 // ===== 筛选 =====
 const filteredArticles = computed(() => {
-  // 回收站视图：显示 trashedArticles
+  // 回收站视图：只显示已移入回收站的文章
   if (showPublishedFilter.value === 'trash') {
     return trashedArticles.value
   }
-  let result = articles.value
+  // 正常视图：排除已移入回收站的文章
+  let result = articles.value.filter(a => !trashedIds.value.includes(a.documentId))
   if (showPublishedFilter.value === 'published') result = result.filter(a => a.status === 'published')
   if (showPublishedFilter.value === 'draft') result = result.filter(a => a.status !== 'published')
   if (searchQuery.value) {
@@ -1081,8 +1112,8 @@ const filteredArticles = computed(() => {
     })
   }
   result = [...result].sort((a, b) => {
-    const da = new Date(a.updatedAt || a.createdAt || 0).getTime()
-    const db = new Date(b.updatedAt || b.createdAt || 0).getTime()
+    const da = new Date(a.date || a.publishedAt || a.createdAt || 0).getTime()
+    const db = new Date(b.date || b.publishedAt || b.createdAt || 0).getTime()
     return sortAsc.value ? da - db : db - da
   })
   return result
@@ -1129,6 +1160,18 @@ onMounted(() => {
     }
   })
 })
+
+// 从 Dashboard "Continue writing" 跳转：自动打开指定文章编辑器
+watch([articles, () => route.query.editDocId], ([arts, docId]) => {
+  if (docId && arts.length > 0 && editingIndex.value === -1) {
+    const idx = arts.findIndex(a => a.documentId === docId)
+    if (idx >= 0) {
+      onEdit(idx)
+      // 清除 URL 参数，避免重复触发
+      router.replace({ query: { ...route.query, editDocId: undefined } })
+    }
+  }
+}, { immediate: true })
 
 // ===== Click-outside: 关闭所有下拉菜单 =====
 function handleClickOutside(e) {
@@ -1355,9 +1398,7 @@ function onRemove(i) {
   } else {
     // 主列表/编辑器删除 → 移入回收站
     const art = articles.value[i]
-    trashedArticles.value.unshift({ ...art })
-    // 从主列表移除（仅本地，不调 API）
-    articles.value = articles.value.filter(a => a.documentId !== art.documentId)
+    moveToTrash(art.documentId)
     // 如果在编辑器中删除，关闭编辑器回到列表
     if (editingIndex.value >= 0) {
       editingIndex.value = -1
@@ -1377,7 +1418,7 @@ async function confirmDelete() {
       const ids = [...selectedIds.value]
       for (const id of ids) {
         await cmDelete(props.token, UID, id)
-        trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== id)
+        removeFromTrash(id)
       }
       showDeleteConfirm.value = false
       selectedIds.value = new Set()
@@ -1387,8 +1428,7 @@ async function confirmDelete() {
       // 单篇永久删除
       await cmDelete(props.token, UID, deleteTarget.value.documentId)
       showDeleteConfirm.value = false
-      // 从回收站中移除
-      trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== deleteTarget.value.documentId)
+      removeFromTrash(deleteTarget.value.documentId)
       if (editingIndex.value >= 0 && articles.value[editingIndex.value]?.documentId === deleteTarget.value?.documentId) {
         editingIndex.value = -1
       }
@@ -1560,9 +1600,7 @@ function toggleSelect(documentId) {
 
 // ===== 恢复（从回收站恢复到主列表） =====
 function restoreArticle(art) {
-  trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== art.documentId)
-  // 恢复到主列表（加到顶部）
-  articles.value.unshift({ ...art })
+  restoreFromTrash(art.documentId)
   selectedIds.value = new Set([...selectedIds.value].filter(id => id !== art.documentId))
   showNotice('文章已从回收站恢复')
 }
@@ -1570,11 +1608,7 @@ function restoreArticle(art) {
 async function bulkRestore() {
   const ids = [...selectedIds.value]
   for (const id of ids) {
-    const art = trashedArticles.value.find(a => a.documentId === id)
-    if (art) {
-      articles.value.unshift({ ...art })
-      trashedArticles.value = trashedArticles.value.filter(a => a.documentId !== id)
-    }
+    restoreFromTrash(id)
   }
   selectedIds.value = new Set()
   showNotice(`已恢复 ${ids.length} 篇文章`)
@@ -1612,10 +1646,8 @@ async function bulkDelete() {
   // 主列表批量删除 → 移入回收站
   const ids = [...selectedIds.value]
   for (const id of ids) {
-    const art = articles.value.find(a => a.documentId === id)
-    if (art) trashedArticles.value.unshift({ ...art })
+    moveToTrash(id)
   }
-  articles.value = articles.value.filter(a => !ids.includes(a.documentId))
   showNotice(`已将 ${ids.length} 篇文章移入回收站`)
   selectedIds.value = new Set()
 }

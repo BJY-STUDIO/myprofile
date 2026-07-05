@@ -150,7 +150,7 @@
               <div class="csm-field-group">
                 <label class="csm-field-label">No Jump Links</label>
                 <label class="csm-switch-field" style="padding:0;" @click.prevent="settingsForm.noJumplink = !settingsForm.noJumplink; settingsForm._dirty = true">
-                  <button type="button" class="csm-toggle" :class="{ 'csm-toggle--on': settingsForm.noJumplink }" @click.stop><span class="csm-toggle__handle"></span></button>
+                  <button type="button" class="csm-toggle" :class="{ 'csm-toggle--on': settingsForm.noJumplink }"><span class="csm-toggle__handle"></span></button>
                   <span class="csm-toggle-label">{{ settingsForm.noJumplink ? 'Enabled' : 'Disabled' }}</span>
                 </label>
                 <span class="csm-field-hint">When enabled, this section acts as a heading for sections below it and can be empty</span>
@@ -2112,10 +2112,7 @@ function onArticleDrop(e, si, ai) {
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
+
 
 .csm-dropdown-enter-active { transition: opacity 150ms cubic-bezier(0.2,0,0,1), transform 150ms cubic-bezier(0.2,0,0,1); }
 .csm-dropdown-leave-active { transition: opacity 100ms cubic-bezier(0.2,0,0,1), transform 100ms cubic-bezier(0.2,0,0,1); }
@@ -2274,4 +2271,11 @@ function onArticleDrop(e, si, ai) {
 :global([data-theme="dark"] .csm-dialog) { background: #1E293B; border: 1px solid #334155; }
 :global([data-theme="dark"] .csm-dialog__title) { color: #F1F5F9; }
 :global([data-theme="dark"] .csm-dialog__body) { color: #94A3B8; }
+</style>
+
+<style>
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
 </style>

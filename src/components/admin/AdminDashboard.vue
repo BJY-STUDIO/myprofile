@@ -273,7 +273,7 @@ function goToArticles() {
 }
 
 function onContinueWriting(art) {
-  router.push('/admin?tab=articles')
+  router.push(`/admin?tab=articles&editDocId=${art.documentId}`)
 }
 
 function onArticleClick(art) {
