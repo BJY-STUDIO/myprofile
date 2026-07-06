@@ -441,6 +441,7 @@ function buildToc() {
 
 let observer = null
 let contentMutationObserver = null
+let imageLazyObserver = null
 let scrollRoot = null
 let programmaticScrolling = false
 
@@ -531,6 +532,67 @@ function setupScrollObserver() {
       }
     })
   })
+}
+
+/**
+ * 自定义图片懒加载
+ * 替代浏览器原生 loading="lazy"（在非 document 滚动容器下移动端有 bug）
+ * 使用 IntersectionObserver + root: .app-main 精确计算图片与视口距离
+ */
+function setupImageLazyLoader() {
+  if (imageLazyObserver) imageLazyObserver.disconnect()
+  if (!blogContentRef.value) return
+
+  const root = document.querySelector('.app-main')
+  if (!root) return
+
+  const images = blogContentRef.value.querySelectorAll('img[data-src]')
+  if (!images.length) return
+
+  // 提前加载视口附近 200% 范围的图片，避免用户快速滚动时看到空白
+  imageLazyObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const img = entry.target
+          const src = img.getAttribute('data-src')
+          if (src) {
+            img.src = src
+            img.removeAttribute('data-src')
+          }
+          imageLazyObserver.unobserve(img)
+        }
+      }
+    },
+    {
+      root,
+      rootMargin: '200% 0px',
+      threshold: 0,
+    }
+  )
+
+  images.forEach(img => imageLazyObserver.observe(img))
+}
+
+/**
+ * 图片加载错误重试
+ * 移动端弱网环境下图片可能加载失败，自动重试一次
+ */
+function handleImageError(event) {
+  const img = event.target
+  if (!img || img.tagName !== 'IMG') return
+  if (img.dataset.retried) return
+  // 仅处理文章内容区的图片
+  if (!blogContentRef.value?.contains(img)) return
+  img.dataset.retried = '1'
+  const src = img.src || img.getAttribute('data-src')
+  if (src) {
+    // 延迟 1s 重试，给网络恢复时间
+    setTimeout(() => {
+      img.src = ''
+      requestAnimationFrame(() => { img.src = src })
+    }, 1000)
+  }
 }
 
 function scrollToHeading(id) {
@@ -809,6 +871,10 @@ watch(article, (val) => {
       // 为 v-html 内容绑定 copy link 事件委托
       bindVHtmlEvents()
       applyBulletRotations()
+      // 自定义图片懒加载（替代浏览器原生 loading="lazy"）
+      setupImageLazyLoader()
+      // 图片加载错误重试
+      blogContentRef.value.addEventListener('error', handleImageError, true)
       // 处理 URL hash 跳转（copy link 场景）
       handleHashNavigation()
       return
@@ -824,6 +890,9 @@ watch(article, (val) => {
         // 异步组件也需要绑定事件
         bindVHtmlEvents()
         applyBulletRotations()
+        // 自定义图片懒加载 + 错误重试
+        setupImageLazyLoader()
+        blogContentRef.value?.addEventListener('error', handleImageError, true)
         // 处理 URL hash 跳转
         handleHashNavigation()
       }
@@ -850,6 +919,7 @@ function handleHashNavigation() {
 
 onUnmounted(() => {
   if (observer) observer.disconnect()
+  if (imageLazyObserver) imageLazyObserver.disconnect()
   if (contentMutationObserver) contentMutationObserver.disconnect()
   if (cancelArticleRetry) cancelArticleRetry()
   if (cancelListRetry) cancelListRetry()
@@ -858,6 +928,7 @@ onUnmounted(() => {
   // 清理 v-html 事件委托
   if (blogContentRef.value) {
     blogContentRef.value.removeEventListener('click', handleVHtmlClick)
+    blogContentRef.value.removeEventListener('error', handleImageError, true)
   }
 })
 

@@ -374,7 +374,7 @@ m3Renderer.image = function(href, title, text) {
   const figcaption = displayCaption
     ? `\n      <figcaption>\n        <span class="caption">${displayCaption}</span>\n      </figcaption>`
     : ''
-  return `<div class="mio-image-elem">\n    <figure>\n      <div class="bordered">\n        <img src="${src}" alt="${displayCaption}" loading="lazy">\n      </div>${figcaption}\n    </figure>\n  </div>`
+  return `<div class="mio-image-elem">\n    <figure>\n      <div class="bordered">\n        <img data-src="${src}" alt="${displayCaption}" decoding="async">\n      </div>${figcaption}\n    </figure>\n  </div>`
 }
 
 marked.use({ renderer: m3Renderer })
