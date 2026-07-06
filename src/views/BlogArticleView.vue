@@ -1064,13 +1064,14 @@ watch(() => route.params.slug, () => {
 }
 
 .toc__title {
-  font-size: 24px;
+  font-family: var(--md-sys-typescale-headline-s-font-family);
+  font-size: var(--md-sys-typescale-headline-s-font-size);
   font-weight: 475;
-  line-height: 32px;
+  letter-spacing: var(--md-sys-typescale-headline-s-letter-spacing);
+  line-height: var(--md-sys-typescale-headline-s-line-height);
+  font-variation-settings: "GRAD" var(--md-sys-typescale-headline-s-font-variation-GRAD), "opsz" var(--md-sys-typescale-headline-s-font-variation-opsz);
   color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0 16px 8px;
-  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
-  font-variation-settings: "GRAD" 0, "opsz" 18;
 }
 
 /* indicator: border-only pill（与首页完全一致） */
@@ -1114,16 +1115,17 @@ watch(() => route.params.slug, () => {
   background: color-mix(in srgb, var(--md-sys-color-on-surface, #1c1b1f) 8%, transparent);
 }
 
+/* 对照 m3: .toc-item — body-m 字号 */
 .toc__link {
   font-family: var(--md-sys-typescale-body-m-font-family);
-  font-size: 14px;
+  font-size: var(--md-sys-typescale-body-m-font-size);
   font-weight: var(--md-sys-typescale-body-m-font-weight);
-  line-height: 20px;
   letter-spacing: var(--md-sys-typescale-body-m-letter-spacing);
+  line-height: var(--md-sys-typescale-body-m-line-height);
+  font-variation-settings: "GRAD" var(--md-sys-typescale-body-m-font-variation-GRAD), "opsz" var(--md-sys-typescale-body-m-font-variation-opsz);
   color: var(--md-sys-color-on-surface-variant, #49454f);
   text-decoration: none;
   border-radius: 4px;
-  font-variation-settings: "GRAD" 0;
   transition: color 200ms cubic-bezier(0.2, 0, 0, 1),
               font-variation-settings 200ms cubic-bezier(0.2, 0, 0, 1);
 }
@@ -1169,10 +1171,13 @@ watch(() => route.params.slug, () => {
   }
   /* 文字样式调整（对照 M3: title-m 16px/500, primary 色） */
   .toc__link {
-    font-size: 16px;
-    line-height: 24px;
+    font-family: var(--md-sys-typescale-title-m-font-family);
+    font-size: var(--md-sys-typescale-title-m-font-size);
+    font-weight: var(--md-sys-typescale-title-m-font-weight);
+    line-height: var(--md-sys-typescale-title-m-line-height);
+    letter-spacing: var(--md-sys-typescale-title-m-letter-spacing);
+    font-variation-settings: "GRAD" var(--md-sys-typescale-title-m-font-variation-GRAD), "opsz" var(--md-sys-typescale-title-m-font-variation-opsz);
     color: var(--md-sys-color-primary, #6750a4);
-    letter-spacing: 0;
   }
   .toc__link--selected {
     font-family: var(--md-sys-typescale-display-l-font-family);
