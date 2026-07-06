@@ -1815,6 +1815,8 @@ watch(() => route.params.slug, () => {
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--md-sys-color-surface-variant, #cac4d0);
+  line-height: 0;
+  font-size: 0;
 }
 .blog-content :deep(.mio-image-elem .bordered img) {
   display: block;

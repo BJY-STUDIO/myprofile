@@ -4476,6 +4476,8 @@ function getReadTime(content) {
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid #e2e8f0;
+  line-height: 0;
+  font-size: 0;
 }
 .ed-content__preview :deep(.mio-image-elem .bordered img) {
   display: block;
@@ -5958,6 +5960,8 @@ function getReadTime(content) {
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid #cac4d0;
+  line-height: 0;
+  font-size: 0;
 }
 .ed-preview-blog-content .mio-image-elem .bordered img {
   display: block;
