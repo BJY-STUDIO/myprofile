@@ -293,9 +293,8 @@ function onQuickAction(action) {
       window.open(`${root}/graphql`, '_blank')
       break
     case 'upload-media':
-      // 打开 Strapi 媒体库（上传/管理图片等资源）
-      window.open(`${root}/admin/content-manager/collectionType/plugin::upload.file`, '_blank')
-      showToast('已在浏览器新标签页打开媒体库', 'success')
+      // 导航到内嵌媒体库模块
+      router.push('/admin?tab=media')
       break
     case 'new-category':
       // 分类/标签在文章编辑器「设置 → 标签」中维护，跳转过去并提示

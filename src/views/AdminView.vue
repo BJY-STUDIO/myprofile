@@ -71,7 +71,7 @@
           <CardStyleManager v-else-if="activeModule === 'cards'" key="cards" :token="authToken" />
           <PagesManager v-else-if="activeModule === 'pages'" key="pages" :token="authToken" />
           <NavManager v-else-if="activeModule === 'navigation'" key="navigation" :token="authToken" />
-          <AdminComingSoon v-else-if="activeModule === 'media'" key="media" title="媒体库" icon="image" hint="P3 将内嵌 Strapi 媒体管理（上传 / 缩略图网格 / 引用），取代跳转 Strapi 后台的逃生舱。" />
+          <MediaManager v-else-if="activeModule === 'media'" key="media" :token="authToken" />
           <AdminComingSoon v-else-if="activeModule === 'settings'" key="settings" title="设置" icon="settings" hint="P3 将收纳主题选择器（源色 + HCT）、账户信息与密度切换。" />
         </Transition>
       </div>
@@ -94,6 +94,7 @@ import PagesManager from '@/components/admin/PagesManager.vue'
 import AdminDashboard from '@/components/admin/AdminDashboard.vue'
 import AdminSnackbar from '@/components/admin/AdminSnackbar.vue'
 import AdminComingSoon from '@/components/admin/AdminComingSoon.vue'
+import MediaManager from '@/components/admin/MediaManager.vue'
 import '@material/web/button/filled-button'
 import '@material/web/textfield/outlined-text-field'
 import '@material/web/progress/linear-progress'
