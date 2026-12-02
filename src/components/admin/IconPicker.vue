@@ -88,6 +88,7 @@ const filteredIcons = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  font-family: 'Google Sans', 'Noto Sans SC', system-ui, sans-serif;
 }
 
 /* 搜索框容器 */
@@ -101,7 +102,7 @@ const filteredIcons = computed(() => {
   position: absolute;
   left: 10px;
   font-size: 18px;
-  color: #98A2B3;
+  color: var(--md-sys-color-outline, #cac4d0);
   pointer-events: none;
 }
 
@@ -111,22 +112,22 @@ const filteredIcons = computed(() => {
   height: 32px;
   padding: 0 12px 0 32px;
   font-size: 13px;
-  color: #101828;
-  background: #F9FAFB;
-  border: 1px solid #E4E7EC;
-  border-radius: 8px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  background: var(--md-sys-color-surface, #fffbfe);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   outline: none;
   transition: border-color 120ms, box-shadow 120ms;
   box-sizing: border-box;
 }
 
 .icon-picker__search:focus {
-  border-color: #635BFF;
-  box-shadow: 0 0 0 3px rgba(99,91,255,0.1);
+  border-color: var(--md-sys-color-primary, #6750a4);
+  box-shadow: 0 0 0 3px rgba(103,80,164,0.12);
 }
 
 .icon-picker__search::placeholder {
-  color: #98A2B3;
+  color: var(--md-sys-color-outline, #cac4d0);
 }
 
 /* 图标网格 */
@@ -137,11 +138,11 @@ const filteredIcons = computed(() => {
   max-height: 200px;
   overflow-y: auto;
   padding: 4px;
-  border-radius: 8px;
-  border: 1px solid #E4E7EC;
-  background: #F9FAFB;
+  border-radius: var(--md-sys-shape-corner-small);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  background: var(--md-sys-color-surface, #fffbfe);
   scrollbar-width: thin;
-  scrollbar-color: #D0D5DD transparent;
+  scrollbar-color: var(--md-sys-color-outline-variant, #e6e0e9) transparent;
 }
 
 .icon-picker__grid::-webkit-scrollbar {
@@ -149,8 +150,8 @@ const filteredIcons = computed(() => {
 }
 
 .icon-picker__grid::-webkit-scrollbar-thumb {
-  background: #D0D5DD;
-  border-radius: 2px;
+  background: var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
 /* 图标项：非 M3 */
@@ -161,10 +162,10 @@ const filteredIcons = computed(() => {
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   background: none;
   cursor: pointer;
-  color: #344054;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   transition: background 120ms, color 120ms, border-color 120ms;
   padding: 0;
   appearance: none;
@@ -176,29 +177,29 @@ const filteredIcons = computed(() => {
 }
 
 .icon-picker__item:hover {
-  background: #F2F4F7;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .icon-picker__item:active {
-  background: #E4E7EC;
+  background: var(--md-sys-color-surface-container-highest, #e6e0e9);
 }
 
 /* 选中态 */
 .icon-picker__item--selected {
-  background: #F4F3FF;
-  color: #635BFF;
-  border-color: #635BFF;
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  color: var(--md-sys-color-primary, #6750a4);
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 .icon-picker__item--selected:hover {
-  background: #EDEAFF;
+  background: var(--md-sys-color-primary-container, #eaddff);
 }
 
 .icon-picker__empty {
   padding: 16px;
   text-align: center;
   font-size: 13px;
-  color: #667085;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 /* 暗色主题 — M3 token 统一配色 */

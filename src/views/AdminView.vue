@@ -69,10 +69,16 @@
           <AdminDashboard v-if="activeModule === 'dashboard'" key="dashboard" :token="authToken" />
           <ArticleManager v-else-if="activeModule === 'articles'" key="articles" :token="authToken" />
           <CardStyleManager v-else-if="activeModule === 'cards'" key="cards" :token="authToken" />
+          <PagesManager v-else-if="activeModule === 'pages'" key="pages" :token="authToken" />
           <NavManager v-else-if="activeModule === 'navigation'" key="navigation" :token="authToken" />
+          <AdminComingSoon v-else-if="activeModule === 'media'" key="media" title="媒体库" icon="image" hint="P3 将内嵌 Strapi 媒体管理（上传 / 缩略图网格 / 引用），取代跳转 Strapi 后台的逃生舱。" />
+          <AdminComingSoon v-else-if="activeModule === 'settings'" key="settings" title="设置" icon="settings" hint="P3 将收纳主题选择器（源色 + HCT）、账户信息与密度切换。" />
         </Transition>
       </div>
     </Transition>
+
+    <!-- 全局操作反馈 snackbar -->
+    <AdminSnackbar />
   </div>
 </template>
 
@@ -84,7 +90,10 @@ import { useAdminLoader } from '@/composables/useAdminLoader'
 import ArticleManager from '@/components/admin/ArticleManager.vue'
 import CardStyleManager from '@/components/admin/CardStyleManager.vue'
 import NavManager from '@/components/admin/NavManager.vue'
+import PagesManager from '@/components/admin/PagesManager.vue'
 import AdminDashboard from '@/components/admin/AdminDashboard.vue'
+import AdminSnackbar from '@/components/admin/AdminSnackbar.vue'
+import AdminComingSoon from '@/components/admin/AdminComingSoon.vue'
 import '@material/web/button/filled-button'
 import '@material/web/textfield/outlined-text-field'
 import '@material/web/progress/linear-progress'
@@ -108,60 +117,23 @@ const retryStatus = ref('')
 // ===== 进度条 + 冷启动重试 =====
 const loader = useAdminLoader()
 
-// 冷启动重试常量
-const RETRY_BASE_DELAY = 5000
-const RETRY_MAX_DELAY = 20000
-const MAX_RETRY_ATTEMPTS = 3
-
 async function onLogin() {
   loginLoading.value = true
   loginError.value = ''
   retryStatus.value = ''
 
-  // 启动进度条
-  loader.startProgressAnimation(0, 0.2)
+  // 复用 useAdminLoader 的共享冷启动重试（收敛自原先重复的退避循环）
+  const token = await loader.loginWithRetry(
+    () => strapiAdminLogin(loginEmail.value, loginPassword.value),
+    (msg) => { retryStatus.value = msg }
+  )
 
-  // 首次尝试
-  try {
-    const token = await strapiAdminLogin(loginEmail.value, loginPassword.value)
-    if (token) {
-      onLoginSuccess(token)
-      return
-    }
-    loginError.value = '登录失败：未获取到令牌'
-    loader.transitionToLoaded(true)
-  } catch (e) {
-    console.warn('[AdminView] 首次登录失败，启动冷启动重试:', e.message)
-    // 开始指数退避重试
-    let attempt = 0
-    while (attempt < MAX_RETRY_ATTEMPTS) {
-      attempt++
-      const delay = Math.min(RETRY_BASE_DELAY * Math.pow(2, attempt - 1), RETRY_MAX_DELAY)
-      retryStatus.value = `服务器唤醒中，第 ${attempt}/${MAX_RETRY_ATTEMPTS} 次重试（${Math.round(delay / 1000)}秒后）...`
-
-      // 进度条跳进
-      loader.onRetryAttempt(attempt)
-
-      await new Promise(resolve => setTimeout(resolve, delay))
-
-      try {
-        retryStatus.value = `正在尝试第 ${attempt}/${MAX_RETRY_ATTEMPTS} 次登录...`
-        const token = await strapiAdminLogin(loginEmail.value, loginPassword.value)
-        if (token) {
-          onLoginSuccess(token)
-          return
-        }
-      } catch {
-        console.warn(`[AdminView] 重试 ${attempt}/${MAX_RETRY_ATTEMPTS} 失败`)
-      }
-    }
-
-    // 所有重试耗尽
+  loginLoading.value = false
+  if (token) {
+    onLoginSuccess(token)
+  } else {
     loginError.value = '登录失败：服务器无法连接，请稍后再试'
     retryStatus.value = ''
-    loader.transitionToLoaded(true)
-  } finally {
-    loginLoading.value = false
   }
 }
 
@@ -231,9 +203,12 @@ onBeforeUnmount(() => {
 }
 
 /* ===== 登录↔内容切换过渡（Vue Transition） ===== */
-.admin-switch-enter-active,
+.admin-switch-enter-active {
+  transition: opacity 200ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
 .admin-switch-leave-active {
-  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 150ms var(--md-sys-motion-easing-emphasized-accelerate);
 }
 
 .admin-switch-enter-from,
@@ -242,9 +217,12 @@ onBeforeUnmount(() => {
 }
 
 /* ===== Tab 切换过渡 ===== */
-.admin-tab-enter-active,
+.admin-tab-enter-active {
+  transition: opacity 200ms var(--md-sys-motion-easing-emphasized-decelerate);
+}
+
 .admin-tab-leave-active {
-  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 150ms var(--md-sys-motion-easing-emphasized-accelerate);
 }
 
 .admin-tab-enter-from,
@@ -287,7 +265,7 @@ onBeforeUnmount(() => {
   width: calc(100% - 80px);
   --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6750a4);
   --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #e6e0e9);
-  transition: opacity 400ms ease-out;
+  transition: opacity var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard-decelerate);
 }
 
 .loading-progress--fading {
@@ -301,10 +279,10 @@ onBeforeUnmount(() => {
   max-width: 420px;
   width: 100%;
   padding: 48px 32px;
-  border-radius: 28px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
   background: var(--md-sys-color-surface-container-low, #f8f1f6);
-  transition: opacity 0.3s ease;
-  animation: login-card-enter 200ms linear 200ms both;
+  transition: opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-standard);
+  animation: login-card-enter var(--md-sys-motion-duration-short2) linear var(--md-sys-motion-duration-short2) both;
 }
 
 .admin-login__card--loading {
@@ -389,7 +367,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin-top: 12px;
   padding: 8px 16px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   background: var(--md-sys-color-tertiary-container, #ffd8e4);
 }
 

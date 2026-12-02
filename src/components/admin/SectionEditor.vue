@@ -426,7 +426,7 @@ function removeCard(si, type, ci) {
   margin-bottom: 20px;
   padding: 12px 16px;
   background: var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .toc-preview {
@@ -452,7 +452,7 @@ function removeCard(si, type, ci) {
   font-size: 10px;
   font-weight: 600;
   padding: 1px 6px;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   background: var(--md-sys-color-primary-container, #eaddff);
   color: var(--md-sys-color-on-primary-container, #21005d);
 }
@@ -471,7 +471,7 @@ function removeCard(si, type, ci) {
 
 .section-block {
   border: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   padding: 16px;
   background: var(--md-sys-color-surface-container-low, #f7f2fa);
 }
@@ -515,7 +515,7 @@ function removeCard(si, type, ci) {
 /* 卡片块 */
 .card-block {
   border: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
   padding: 12px;
   margin: 8px 0;
   background: var(--md-sys-color-surface-container, #f3edf7);
@@ -544,7 +544,7 @@ function removeCard(si, type, ci) {
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   background: var(--md-sys-color-surface-container-high, #ece6f0);
   color: var(--md-sys-color-on-surface-variant, #49454f);
 }

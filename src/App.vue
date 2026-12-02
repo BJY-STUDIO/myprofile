@@ -47,11 +47,23 @@ function onThemeMobileClick() {
 const ADMIN_TOKEN_KEY = 'strapi-admin-token'
 const isAdminRoute = computed(() => route.path === '/admin' || route.path.startsWith('/admin/'))
 const adminNavItems = [
-  { id: 'dashboard', label: '管理', icon: 'dashboard', route: '/admin?tab=dashboard' },
-  { id: 'articles', label: '文章', icon: 'article', route: '/admin?tab=articles' },
-  { id: 'cards', label: '卡片', icon: 'dashboard_customize', route: '/admin?tab=cards' },
-  { id: 'navigation', label: '导航', icon: 'menu', route: '/admin?tab=navigation' },
+  { id: 'dashboard', label: '概览', icon: 'dashboard', route: '/admin?tab=dashboard', group: '内容' },
+  { id: 'articles', label: '文章', icon: 'article', route: '/admin?tab=articles', group: '内容' },
+  { id: 'pages', label: '页面', icon: 'web_asset', route: '/admin?tab=pages', group: '内容' },
+  { id: 'media', label: '媒体', icon: 'image', route: '/admin?tab=media', group: '内容' },
+  { id: 'navigation', label: '导航', icon: 'menu', route: '/admin?tab=navigation', group: '结构' },
+  { id: 'cards', label: '卡片', icon: 'dashboard_customize', route: '/admin?tab=cards', group: '结构' },
+  { id: 'settings', label: '设置', icon: 'settings', route: '/admin?tab=settings', group: '系统' },
 ]
+
+// Admin 导航分组（仅 admin 路由用，按 内容/结构/系统 分组渲染小标题）
+const ADMIN_NAV_GROUPS = ['内容', '结构', '系统']
+const groupedAdminNav = computed(() => {
+  if (!isAdminRoute.value) return null
+  return ADMIN_NAV_GROUPS
+    .map(g => ({ group: g, items: adminNavItems.filter(i => i.group === g) }))
+    .filter(g => g.items.length)
+})
 
 // 当前使用的 nav items：admin 路由用 admin 项，否则用博客导航
 const navItems = computed(() => isAdminRoute.value ? adminNavItems : blogNavItems.value)
@@ -506,17 +518,34 @@ const bodyMarginLeft = computed(() => {
           <Transition :name="drawerDirection === 'forward' ? 'drawer-section' : 'drawer-section'">
             <div v-if="!drawerSubMenu" key="main" class="nav-drawer__page">
               <nav class="nav-drawer__items">
-                <a
-                  v-for="item in navItems"
-                  :key="item.id"
-                  class="nav-drawer__item"
-                  :class="{ 'nav-drawer__item--active': activeNavId === item.id }"
-                  @click.prevent="onDrawerItemClick(item)"
-                >
-                  <span class="material-symbols-rounded nav-drawer__icon">{{ item.icon }}</span>
-                  <span class="nav-drawer__label">{{ item.label }}</span>
-                  <span v-if="item.children?.length" class="material-symbols-rounded nav-drawer__arrow">arrow_forward</span>
-                </a>
+                <template v-if="groupedAdminNav">
+                  <div v-for="grp in groupedAdminNav" :key="grp.group" class="nav-drawer__group">
+                    <div class="nav-drawer__group-label">{{ grp.group }}</div>
+                    <a
+                      v-for="item in grp.items"
+                      :key="item.id"
+                      class="nav-drawer__item"
+                      :class="{ 'nav-drawer__item--active': activeNavId === item.id }"
+                      @click.prevent="onDrawerItemClick(item)"
+                    >
+                      <span class="material-symbols-rounded nav-drawer__icon">{{ item.icon }}</span>
+                      <span class="nav-drawer__label">{{ item.label }}</span>
+                    </a>
+                  </div>
+                </template>
+                <template v-else>
+                  <a
+                    v-for="item in navItems"
+                    :key="item.id"
+                    class="nav-drawer__item"
+                    :class="{ 'nav-drawer__item--active': activeNavId === item.id }"
+                    @click.prevent="onDrawerItemClick(item)"
+                  >
+                    <span class="material-symbols-rounded nav-drawer__icon">{{ item.icon }}</span>
+                    <span class="nav-drawer__label">{{ item.label }}</span>
+                    <span v-if="item.children?.length" class="material-symbols-rounded nav-drawer__arrow">arrow_forward</span>
+                  </a>
+                </template>
               </nav>
             </div>
           </Transition>
@@ -998,6 +1027,18 @@ const bodyMarginLeft = computed(() => {
   flex-direction: column;
   gap: 0;
   overflow-y: auto;
+}
+
+/* ======== Admin 分组小标题（内容/结构/系统） ======== */
+.nav-drawer__group-label {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  padding: 16px 16px 4px;
+}
+.nav-drawer__group + .nav-drawer__group {
+  margin-top: 4px;
 }
 
 /* ======== Drawer 项目（严格对照 m3 .item） ======== */

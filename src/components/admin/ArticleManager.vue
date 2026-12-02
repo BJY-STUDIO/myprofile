@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="article-manager">
     <!-- ======== 缓冲进度条 ======== -->
     <md-linear-progress
@@ -22,786 +22,61 @@
 
     <!-- ======== 真实内容 ======== -->
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
-
-      <!-- ======== 编辑器模式 ======== -->
-      <section v-if="editingIndex !== -1" class="ed" :class="{ 'ed--enter': editorTransition === 'enter' }">
-        <!-- ======== 编辑器 Topbar ======== -->
-        <header class="ed-topbar">
-          <!-- Row 1: Search + Action buttons -->
-          <div class="ed-topbar__row1">
-            <div class="ed-topbar__search">
-              <span class="material-symbols-rounded">search</span>
-              <input type="text" class="ed-topbar__search-input" placeholder="Search articles..." />
-              <span class="ed-topbar__search-shortcut">⌘K</span>
-            </div>
-            <div class="ed-topbar__actions">
-              <button class="ed-btn ed-btn--outlined" @click="onPreview" :disabled="saving">
-                <span class="material-symbols-rounded">visibility</span>
-                Preview
-              </button>
-              <button class="ed-btn ed-btn--outlined" @click="onSaveDraft" :disabled="saving">
-                <span class="material-symbols-rounded">save</span>
-                {{ saving ? 'Saving...' : 'Save' }}
-              </button>
-              <button class="ed-btn ed-btn--filled" @click="onSavePublish" :disabled="saving">
-                <span class="material-symbols-rounded">upload</span>
-                {{ saving ? 'Publishing...' : 'Publish' }}
-              </button>
-            </div>
-          </div>
-          <!-- Row 2: Breadcrumb + Save status -->
-          <div class="ed-topbar__row2">
-            <div class="ed-topbar__breadcrumb">
-              <button class="ed-topbar__back" @click="closeEditor" aria-label="返回列表">
-                <span class="material-symbols-rounded">arrow_back</span>
-              </button>
-              <span class="ed-topbar__crumb" @click="closeEditor">Articles</span>
-              <span class="material-symbols-rounded ed-topbar__chevron">chevron_right</span>
-              <span class="ed-topbar__current">{{ form.title || '未命名文章' }}</span>
-              <span class="ed-topbar__badge" :class="form.isPublished ? 'ed-topbar__badge--published' : 'ed-topbar__badge--draft'">
-                {{ form.isPublished ? 'Published' : 'Draft' }}
-              </span>
-            </div>
-            <div class="ed-topbar__save">
-              <span v-if="lastSavedAt" class="ed-topbar__save-status">
-                <span class="material-symbols-rounded ed-topbar__save-check">check_circle</span>
-                Last saved {{ lastSavedAt }}
-              </span>
-            </div>
-          </div>
-        </header>
-
-        <!-- ======== 编辑器三栏主体 ======== -->
-        <div class="ed-body">
-          <!-- 左栏：大纲 Outline -->
-          <aside class="ed-outline">
-            <div class="ed-outline__header">
-              <span class="ed-outline__title">Outline</span>
-              <button class="ed-outline__add" aria-label="Add heading" @click="insertMd('heading')">
-                <span class="material-symbols-rounded">add</span>
-              </button>
-            </div>
-            <nav class="ed-outline__list">
-              <template v-for="(h, hi) in outlineHeadings" :key="hi">
-                <button
-                  class="ed-outline__item"
-                  :class="{ 'ed-outline__item--h3': h.level === 3 }"
-                  @click="scrollToHeading(h.line)"
-                >
-                  <span class="ed-outline__item-label">{{ h.text }}</span>
-                  <button class="ed-outline__item-remove" @click.stop="removeHeading(h.line)" aria-label="Remove heading">
-                    <span class="material-symbols-rounded">close</span>
-                  </button>
-                </button>
-              </template>
-              <div v-if="!outlineHeadings.length" class="ed-outline__empty">
-                Add headings to create an outline
-              </div>
-            </nav>
-          </aside>
-
-          <!-- 中栏：主编辑区 -->
-          <main class="ed-main">
-            <!-- 格式化工具栏 -->
-            <div class="ed-toolbar">
-              <div class="ed-toolbar__left">
-                <div class="ed-toolbar__heading-wrap">
-                  <button class="ed-toolbar__btn ed-toolbar__heading-btn" @click="headingMenuOpen = !headingMenuOpen">
-                    {{ headingLabel }} <span class="material-symbols-rounded">expand_more</span>
-                  </button>
-                  <div class="ed-toolbar__heading-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': headingMenuOpen }">
-                    <button v-for="h in headingOptions" :key="h.key" @click="insertMd(h.key); headingMenuOpen = false"
-                      class="ed-toolbar__heading-option" :class="{ 'ed-toolbar__heading-option--active': headingLabel === h.label }">
-                      <span :class="'ed-toolbar__heading-preview ed-toolbar__heading-preview--' + h.key">{{ h.label }}</span>
-                    </button>
-                  </div>
-                </div>
-                <div class="ed-toolbar__divider"></div>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('bold')" title="Bold (Ctrl+B)"><strong>B</strong></button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('italic')" title="Italic (Ctrl+I)"><em>I</em></button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('strikethrough')" title="Strikethrough"><s>S</s></button>
-                <div class="ed-toolbar__divider"></div>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('link')" title="Insert link">
-                  <span class="material-symbols-rounded">link</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="imageDialogOpen = true" title="Insert image">
-                  <span class="material-symbols-rounded">image</span>
-                </button>
-                <div class="ed-toolbar__divider"></div>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('ul')" title="Bullet list">
-                  <span class="material-symbols-rounded">format_list_bulleted</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('ol')" title="Numbered list">
-                  <span class="material-symbols-rounded">format_list_numbered</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('quote')" title="Blockquote">
-                  <span class="material-symbols-rounded">format_quote</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('code')" title="Inline code">
-                  <span class="material-symbols-rounded">code</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('codeblock')" title="Code block">
-                  <span class="material-symbols-rounded">data_object</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('table')" title="Insert table">
-                  <span class="material-symbols-rounded">table_chart</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="insertMd('hr')" title="Horizontal rule">
-                  <span class="material-symbols-rounded">horizontal_rule</span>
-                </button>
-              </div>
-              <div class="ed-toolbar__right">
-                <button class="ed-toolbar__icon-btn" :class="{ 'ed-toolbar__icon-btn--active': markdownTab === 'split' }" @click="markdownTab = markdownTab === 'split' ? 'edit' : 'split'" title="Split view">
-                  <span class="material-symbols-rounded">vertical_split</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" :class="{ 'ed-toolbar__icon-btn--active': markdownTab === 'preview' }" @click="markdownTab = markdownTab === 'preview' ? 'edit' : 'preview'" title="Preview">
-                  <span class="material-symbols-rounded">visibility</span>
-                </button>
-                <button class="ed-toolbar__icon-btn" @click="toggleFullscreen" title="Fullscreen">
-                  <span class="material-symbols-rounded">fullscreen</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- 标题 / 摘要 / 内容 -->
-            <div class="ed-content">
-              <input
-                class="ed-content__title"
-                :value="form.title"
-                @input="form.title = $event.target.value"
-                placeholder="Article title..."
-              />
-              <input
-                class="ed-content__excerpt"
-                :value="form.description"
-                @input="form.description = $event.target.value"
-                placeholder="Add a short description or excerpt for your article..."
-              />
-              <div class="ed-content__editor-body" :class="'ed-content__editor-body--' + markdownTab">
-                <textarea
-                  v-show="markdownTab === 'edit' || markdownTab === 'split'"
-                  ref="textareaRef"
-                  class="ed-content__textarea"
-                  :value="form.content"
-                  @input="onTextareaInput"
-                  placeholder="Start writing your article..."
-                  spellcheck="false"
-                ></textarea>
-                <div
-                  v-show="markdownTab === 'preview' || markdownTab === 'split'"
-                  class="ed-content__preview markdown-body"
-                  v-html="renderedMarkdown"
-                ></div>
-              </div>
-            </div>
-
-            <!-- 底部状态栏 -->
-            <div class="ed-bottombar">
-              <div class="ed-bottombar__left">
-                <span class="ed-bottombar__mode-label">Markdown</span>
-              </div>
-              <div class="ed-bottombar__right">
-                <span class="ed-bottombar__stat">{{ wordCount }} words</span>
-                <span class="ed-bottombar__stat">{{ charCount }} characters</span>
-                <span class="ed-bottombar__stat">{{ readTime }} min read</span>
-                <a class="ed-bottombar__icon-btn" href="https://www.markdownguide.org/cheat-sheet/" target="_blank" rel="noopener" title="Markdown guide">
-                  <span class="material-symbols-rounded">help</span>
-                </a>
-              </div>
-            </div>
-          </main>
-
-          <!-- 右栏：文档设置 -->
-          <aside class="ed-settings">
-            <!-- Header -->
-            <div class="ed-settings__header">Settings</div>
-
-            <!-- Document Content -->
-            <div class="ed-settings__content">
-              <!-- Status -->
-              <div class="ed-settings__section ed-settings__status-section">
-                <h4 class="ed-settings__section-title">Status</h4>
-                <div class="ed-settings__dropdown-wrap">
-                  <button class="ed-settings__dropdown" @click="statusDropdownEditorOpen = !statusDropdownEditorOpen">
-                    <span class="ed-settings__status-dot" :class="form.isPublished ? 'ed-settings__status-dot--published' : 'ed-settings__status-dot--draft'"></span>
-                    {{ form.isPublished ? 'Published' : 'Draft' }}
-                    <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
-                  </button>
-                  <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': statusDropdownEditorOpen }">
-                    <button @click="form.isPublished = false; statusDropdownEditorOpen = false">
-                      <span class="ed-settings__status-dot ed-settings__status-dot--draft"></span> Draft
-                    </button>
-                    <button @click="form.isPublished = true; statusDropdownEditorOpen = false">
-                      <span class="ed-settings__status-dot ed-settings__status-dot--published"></span> Published
-                    </button>
-                  </div>
-                </div>
-                <p class="ed-settings__helper">
-                  {{ form.isPublished ? 'This article is published and visible to readers.' : 'This article is in draft mode and not visible to readers.' }}
-                </p>
-              </div>
-
-              <!-- Category -->
-              <div class="ed-settings__section ed-settings__category-section">
-                <h4 class="ed-settings__section-title">Category</h4>
-                <div class="ed-settings__dropdown-wrap">
-                  <button class="ed-settings__dropdown" @click="categoryEditorOpen = !categoryEditorOpen">
-                    <span class="material-symbols-rounded">folder</span>
-                    {{ form.tagsDisplay ? formTags[0] : 'Select category' }}
-                    <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
-                  </button>
-                  <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': categoryEditorOpen }">
-                    <button v-for="cat in editorCategoryOptions" :key="cat" @click="setCategory(cat); categoryEditorOpen = false">
-                      <span class="material-symbols-rounded">folder</span> {{ cat }}
-                    </button>
-                    <button v-if="!editorCategoryOptions.length" disabled class="ed-settings__dropdown-empty">
-                      No categories available
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Date -->
-              <div class="ed-settings__section">
-                <h4 class="ed-settings__section-title">Date</h4>
-                <div class="ed-settings__date-input-wrap">
-                  <span class="material-symbols-rounded ed-settings__date-icon">calendar_today</span>
-                  <input class="ed-settings__date-input" type="date" v-model="form.date" />
-                  <button v-if="form.date" class="ed-settings__date-clear" @click="form.date = ''" aria-label="Clear date">
-                    <span class="material-symbols-rounded">close</span>
-                  </button>
-                </div>
-                <p class="ed-settings__helper">{{ form.date ? 'Custom publish date' : 'Auto-set from publish time' }}</p>
-              </div>
-
-              <!-- Tags -->
-              <div class="ed-settings__section">
-                <h4 class="ed-settings__section-title">Tags</h4>
-                <div class="ed-settings__tags">
-                  <span
-                    v-for="(tag, ti) in formTags"
-                    :key="ti"
-                    class="ed-settings__tag"
-                  >
-                    {{ tag }}
-                    <button class="ed-settings__tag-remove" @click="removeTag(tag)">
-                      <span class="material-symbols-rounded">close</span>
-                    </button>
-                  </span>
-                  <button class="ed-settings__tag-add" @click="showTagInput = true">
-                    <span class="material-symbols-rounded">add</span>
-                    Add tag
-                  </button>
-                </div>
-                <div v-if="showTagInput" class="ed-settings__tag-input-row">
-                  <input
-                    class="ed-settings__tag-input"
-                    v-model="newTagValue"
-                    @keydown.enter="addTag"
-                    @keydown.escape="showTagInput = false; newTagValue = ''"
-                    placeholder="Tag name"
-                    autofocus
-                  />
-                  <button class="ed-settings__tag-input-confirm" @click="addTag">
-                    <span class="material-symbols-rounded">check</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Featured Image -->
-              <div class="ed-settings__section">
-                <h4 class="ed-settings__section-title">Featured Image</h4>
-                <div class="ed-settings__featured">
-                  <div v-if="form.featuredImage" class="ed-settings__featured-preview" @click="featuredImageExpanded = !featuredImageExpanded">
-                    <img :src="form.featuredImage" :alt="form.featuredImageAlt || 'Featured'" />
-                  </div>
-                  <div v-else class="ed-settings__featured-placeholder" @click="featuredImageExpanded = !featuredImageExpanded">
-                    <span class="material-symbols-rounded">add_photo_alternate</span>
-                    <span>Click to add image URL</span>
-                  </div>
-                  <div v-if="featuredImageExpanded" class="ed-settings__featured-form">
-                    <label class="ed-settings__alt-label">Image URL</label>
-                    <input class="ed-settings__alt-input" v-model="form.featuredImage" placeholder="https://example.com/image.png" />
-                    <label class="ed-settings__alt-label" style="margin-top:8px">Alt text</label>
-                    <input class="ed-settings__alt-input" v-model="form.featuredImageAlt" placeholder="Describe the image..." />
-                    <div class="ed-settings__featured-actions">
-                      <button v-if="form.featuredImage" class="ed-btn ed-btn--sm ed-btn--outlined" @click="form.featuredImage = ''; form.featuredImageAlt = ''">
-                        <span class="material-symbols-rounded">delete</span> Remove
-                      </button>
-                      <button class="ed-btn ed-btn--sm ed-btn--outlined" @click="featuredImageExpanded = false">
-                        Done
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- More Options -->
-              <div class="ed-settings__section ed-settings__section--collapsible" @click="moreExpanded = !moreExpanded">
-                <h4 class="ed-settings__section-title">
-                  More Options
-                  <span class="material-symbols-rounded ed-settings__section-arrow" :class="{ 'ed-settings__section-arrow--open': moreExpanded }">expand_more</span>
-                </h4>
-              </div>
-              <div class="ed-settings__collapsible-body ed-settings__collapsible-body--more" :class="{ 'ed-settings__collapsible-body--open': moreExpanded }">
-                <div class="ed-settings__section">
-                  <label class="ed-settings__alt-label">Slug (URL identifier)</label>
-                  <input class="ed-settings__alt-input" v-model="form.slug" placeholder="auto-generated from title" />
-                  <p class="ed-settings__helper">Leave empty to auto-generate from title</p>
-                </div>
-
-                <!-- Up Next 显示控制 -->
-                <div class="ed-settings__section" style="margin-top: 12px;">
-                  <div class="ed-toggle-row">
-                    <label class="ed-toggle-row__label">Show "Up Next" section</label>
-                    <button
-                      class="ed-toggle-switch"
-                      :class="{ 'ed-toggle-switch--on': form.showUpNext }"
-                      @click="form.showUpNext = !form.showUpNext"
-                      type="button"
-                      :aria-pressed="form.showUpNext"
-                    >
-                      <span class="ed-toggle-switch__thumb"></span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- 关联文章管理 -->
-                <div v-if="form.showUpNext" class="ed-settings__section" style="margin-top: 12px;">
-                  <label class="ed-settings__alt-label">Related Articles</label>
-                  <p class="ed-settings__helper">Select articles to show in "Up Next". Leave empty for auto-selection.</p>
-
-                  <!-- 已关联文章列表 -->
-                  <div v-if="form.relatedArticles.length > 0" class="ed-related-list">
-                    <div v-for="(ra, ri) in form.relatedArticles" :key="ra.slug" class="ed-related-item">
-                      <span class="ed-related-item__title">{{ ra.title || ra.slug }}</span>
-                      <button class="ed-related-item__remove" @click="removeRelatedArticle(ri)" type="button" title="Remove">
-                        <span class="material-symbols-rounded">close</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- 搜索添加关联文章 -->
-                  <div class="ed-related-search" ref="relatedSearchRef">
-                    <input
-                      class="ed-settings__alt-input"
-                      :value="relatedSearchQuery"
-                      @input="onRelatedSearchInput"
-                      placeholder="Search articles to add..."
-                      @focus="relatedSearchQuery && searchRelatedArticles(relatedSearchQuery)"
-                    />
-                    <!-- 搜索结果下拉 — Teleport 到 body 避免 overflow 裁切 -->
-                    <Teleport to="body">
-                      <div v-if="relatedSearchOpen && (relatedSearchResults.length > 0 || relatedSearchLoading)"
-                        class="ed-related-dropdown"
-                        :style="relatedDropdownStyle"
-                      >
-                        <div v-if="relatedSearchLoading" class="ed-related-dropdown__loading">Searching...</div>
-                        <button
-                          v-for="result in relatedSearchResults"
-                          :key="result.documentId"
-                          class="ed-related-dropdown__item"
-                          @click="addRelatedArticle(result)"
-                          type="button"
-                        >
-                          <span class="ed-related-dropdown__title">{{ result.title }}</span>
-                          <span class="ed-related-dropdown__slug">{{ result.slug }}</span>
-                        </button>
-                      </div>
-                    </Teleport>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Delete -->
-              <div class="ed-settings__section ed-settings__section--danger">
-                <button class="ed-settings__delete-btn" @click="onRemove(editingIndex)">
-                  <span class="material-symbols-rounded">delete</span>
-                  Delete article
-                </button>
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
-
-      <!-- ======== 列表模式 ======== -->
-      <div v-else class="am-list-wrapper" :class="{ 'am-list--enter': editorTransition === 'leave' }">
-        <!-- 顶部栏（共享组件） -->
-        <AdminTopbar @new-article="onCreate" />
-
-        <!-- 两栏布局：子导航 + 主内容 -->
-        <div class="am-layout">
-          <!-- ======== 二级子导航面板 ======== -->
-          <aside class="am-subnav">
-            <!-- Articles 分组 -->
-            <div class="am-subnav__group">
-              <div class="am-subnav__group-header">
-                <span class="am-subnav__group-title">Articles</span>
-                <span class="material-symbols-rounded am-subnav__group-icon">edit_note</span>
-              </div>
-              <button
-                v-for="item in subnavArticles"
-                :key="item.value"
-                class="am-subnav__item"
-                :class="{ 'am-subnav__item--active': activeSubnav === item.value }"
-                @click="activeSubnav = item.value; showPublishedFilter = item.filter; categoryFilter = ''; currentPage = 1"
-              >
-                <span class="am-subnav__item-label">{{ item.label }}</span>
-                <span class="am-subnav__item-count">{{ item.count }}</span>
-              </button>
-            </div>
-
-            <!-- Categories 分组 -->
-            <div class="am-subnav__divider"></div>
-            <div class="am-subnav__group">
-              <div class="am-subnav__group-header">
-                <span class="am-subnav__group-title am-subnav__group-title--small">Categories</span>
-                <button class="am-subnav__group-edit" aria-label="Edit categories" @click="showTagColorDialog = true">
-                  <span class="material-symbols-rounded">edit</span>
-                </button>
-              </div>
-              <button
-                v-for="item in visibleCategories"
-                :key="item.value"
-                class="am-subnav__item"
-                :class="{ 'am-subnav__item--active': categoryFilter.toLowerCase() === item.value }"
-                @click="categoryFilter === item.label ? (categoryFilter = '') : (categoryFilter = item.label); activeSubnav = 'category-' + item.value; showPublishedFilter = 'all'; currentPage = 1"
-              >
-                <span class="am-subnav__cat-dot" :style="{ background: item.color }"></span>
-                <span class="am-subnav__item-label">{{ item.label }}</span>
-                <span class="am-subnav__item-count">{{ item.count }}</span>
-              </button>
-              <button
-                v-if="subnavCategories.length > 5"
-                class="am-subnav__expand"
-                @click="categoryLimit = categoryLimit === 5 ? subnavCategories.length : 5"
-              >
-                <span class="am-subnav__expand-dots">{{ categoryLimit === 5 ? '•••' : '收起' }}</span>
-              </button>
-            </div>
-          </aside>
-
-          <!-- ======== 主内容区 ======== -->
-          <div class="am-main">
-            <!-- 页面标题 -->
-            <div class="am-page-header">
-              <h1 class="am-page-header__title">All Articles</h1>
-              <p class="am-page-header__subtitle">{{ filteredArticles.length }} articles found</p>
-            </div>
-
-            <!-- 筛选栏 -->
-            <div class="am-filter-bar">
-              <div class="am-filter-bar__search">
-                <span class="material-symbols-rounded">search</span>
-                <input v-model="searchQuery" type="text" placeholder="Search articles..." class="am-filter-bar__search-input" />
-              </div>
-              <button class="am-sort-btn" @click="toggleSort">
-                <span class="material-symbols-rounded">{{ sortAsc ? 'arrow_upward' : 'arrow_downward' }}</span>
-                <span>发布日期排序</span>
-              </button>
-            </div>
-
-            <!-- 文章列表表格 -->
-            <div v-if="filteredArticles.length" class="am-table">
-              <!-- 文章行 -->
-              <div
-                v-for="art in paginatedArticles"
-                :key="art.documentId"
-                class="am-article-row"
-                :class="{ 'am-article-row--selected': selectedIds.has(art.documentId) }"
-                @click="onEdit(findOriginalIndex(art))"
-              >
-                <label class="am-checkbox" @click.stop>
-                  <input type="checkbox" :checked="selectedIds.has(art.documentId)" @change="toggleSelect(art.documentId)" />
-                  <span class="am-checkbox__box"></span>
-                </label>
-                <div class="am-article-row__col-article">
-                  <div class="am-article-row__thumb" :class="isArticlePublished(art) ? 'am-article-row__thumb--published' : 'am-article-row__thumb--draft'">
-                    <span class="material-symbols-rounded">{{ isArticlePublished(art) ? 'article' : 'edit_note' }}</span>
-                  </div>
-                  <div class="am-article-row__info">
-                    <span class="am-article-row__title">{{ art.title || '(无标题)' }}</span>
-                    <span class="am-article-row__desc">{{ art.description || '暂无描述' }}</span>
-                  </div>
-                </div>
-                <span class="am-article-row__col-status">
-                  <span class="am-status-tag" :class="isArticlePublished(art) ? 'am-status-tag--published' : 'am-status-tag--draft'">
-                    {{ isArticlePublished(art) ? 'Published' : 'Draft' }}
-                  </span>
-                </span>
-                <span class="am-article-row__col-date">{{ formatDate(art.date || art.createdAt) }}</span>
-                <span class="am-article-row__col-readtime">{{ getReadTime(art.content) }}</span>
-                <span class="am-article-row__col-tags">
-                  <AdminTag
-                    v-for="(tag, ti) in getVisibleTags(art.tags)"
-                    :key="ti"
-                    :label="tag"
-                  />
-                  <span v-if="getTagOverflowCount(art.tags) > 0" class="am-tag-overflow">+{{ getTagOverflowCount(art.tags) }}</span>
-                  <span v-else-if="art.tags && art.tags.length === 0" class="am-article-row__col-tags-placeholder">—</span>
-                </span>
-                <button class="am-article-row__menu" @click.stop aria-label="More options">
-                  <span class="material-symbols-rounded">more_vert</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- 底部批量操作栏 + 分页（独立容器，位于表格外部） -->
-            <div v-if="filteredArticles.length" class="am-bottom-bar">
-              <div class="am-bottom-bar__left">
-                <label class="am-checkbox">
-                  <input type="checkbox" :checked="allSelected" @change="toggleSelectAll($event)" />
-                  <span class="am-checkbox__box"></span>
-                </label>
-                <span class="am-bottom-bar__count">{{ selectedIds.size }} selected</span>
-                <div class="am-bottom-bar__actions">
-                  <template v-if="showPublishedFilter === 'trash'">
-                    <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkRestore">
-                      <span class="material-symbols-rounded">restore_from_trash</span>
-                      Restore
-                    </button>
-                    <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
-                      <span class="material-symbols-rounded">delete_forever</span>
-                      Delete Forever
-                    </button>
-                  </template>
-                  <template v-else>
-                    <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkPublish">
-                      <span class="material-symbols-rounded">publish</span>
-                      Publish
-                    </button>
-                    <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="selectedIds.clear()">Archive</button>
-                    <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
-                      <span class="material-symbols-rounded">delete</span>
-                      Delete
-                    </button>
-                    <button class="am-bottom-bar__btn am-bottom-bar__btn--icon" :disabled="selectedIds.size === 0" aria-label="More actions">
-                      <span class="material-symbols-rounded">more_horiz</span>
-                    </button>
-                  </template>
-                </div>
-              </div>
-              <div class="am-pagination">
-                <button class="am-pagination__btn" :disabled="currentPage <= 1" @click="currentPage--">
-                  <span class="material-symbols-rounded">chevron_left</span>
-                </button>
-                <button
-                  v-for="p in pageNumbers"
-                  :key="p"
-                  class="am-pagination__page"
-                  :class="{ 'am-pagination__page--active': p === currentPage }"
-                  @click="currentPage = p"
-                >{{ p }}</button>
-                <button class="am-pagination__btn" :disabled="currentPage >= totalPages" @click="currentPage++">
-                  <span class="material-symbols-rounded">chevron_right</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- 空状态 -->
-            <div v-else class="am-empty">
-              <span class="material-symbols-rounded am-empty__icon">article</span>
-              <p class="am-empty__title">暂无文章</p>
-              <p class="am-empty__desc">点击右上角 New Article 创建第一篇文章</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 删除确认 -->
-      <div v-if="showDeleteConfirm" class="am-native-dialog-overlay" @click.self="showDeleteConfirm = false">
-        <div class="am-native-dialog">
-          <div class="am-native-dialog__headline">永久删除</div>
-          <div class="am-native-dialog__content">
-            <template v-if="deleteTarget?.documentId === '__bulk__'">
-              确定永久删除 {{ deleteTarget?.title }}？此操作不可撤销，文章将被彻底删除且无法恢复。
-            </template>
-            <template v-else>
-              确定永久删除文章「{{ deleteTarget?.title }}」？此操作不可撤销，文章将被彻底删除且无法恢复。
-            </template>
-          </div>
-          <div class="am-native-dialog__actions">
-            <button class="am-native-dialog__btn" @click="showDeleteConfirm = false">取消</button>
-            <button class="am-native-dialog__btn am-native-dialog__btn--danger" @click="confirmDelete" :disabled="saving">永久删除</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tag 颜色编辑对话框 -->
-      <div v-if="showTagColorDialog" class="am-native-dialog-overlay" @click.self="showTagColorDialog = false">
-        <div class="am-native-dialog am-native-dialog--wide">
-          <div class="am-native-dialog__headline">Edit Category Colors</div>
-          <div class="am-native-dialog__content">
-            <div style="display:flex;flex-direction:column;gap:12px;min-width:320px;">
-              <div
-                v-for="cat in subnavCategories"
-                :key="cat.value"
-                style="display:flex;align-items:center;gap:12px;"
-              >
-                <span class="am-subnav__cat-dot" :style="{ background: PRESET_COLORS[customTagColors[cat.value] !== undefined ? customTagColors[cat.value] : getTagColorIndex(cat.label)].color }"></span>
-                <span style="flex:1;font-size:14px;">{{ cat.label }}</span>
-                <div style="display:flex;gap:4px;">
-                  <button
-                    v-for="(preset, pi) in PRESET_COLORS"
-                    :key="pi"
-                    class="tag-color-dot-btn"
-                    :class="{ 'tag-color-dot-btn--active': (customTagColors[cat.value] !== undefined ? customTagColors[cat.value] : getTagColorIndex(cat.label)) === pi }"
-                    :style="{ background: preset.color }"
-                    @click="customTagColors[cat.value] = pi; saveCustomTagColors()"
-                    :aria-label="'Color ' + pi"
-                  ></button>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="am-native-dialog__actions">
-            <button class="am-native-dialog__btn" @click="showTagColorDialog = false">Done</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 操作提示 -->
-      <div v-if="operationMessage" class="operation-notice" :class="{ 'operation-notice--error': operationError }">
-        <span class="material-symbols-rounded operation-notice__icon">{{ operationError ? 'error' : 'check_circle' }}</span>
-        <span class="operation-notice__text">{{ operationMessage }}</span>
-      </div>
+      <ArticleList
+        v-if="editingIndex === -1"
+        :articles="articles"
+        :token="token"
+        :reload="reloadArticles"
+        v-model:published-filter="showPublishedFilter"
+        @create="onCreate"
+        @edit="onEdit"
+        @bulk-delete-forever="onBulkDeleteForever"
+      />
+      <ArticleEditor
+        v-else
+        :form="form"
+        :saving="saving"
+        :articles="articles"
+        :token="token"
+        :editor-transition="editorTransition"
+        :last-saved-at="lastSavedAt"
+        @save="onEditorSave"
+        @close="closeEditor"
+        @remove="onEditorRemove"
+      />
     </div>
 
-    <!-- ======== 图片插入对话框 ======== -->
-    <Teleport to="body">
-      <div v-show="imageDialogOpen" class="ed-dialog-overlay" @click.self="imageDialogOpen = false" @keydown.esc="imageDialogOpen = false">
-        <div class="ed-dialog">
-          <div class="ed-dialog__header">
-            <span class="ed-dialog__title">Insert Image</span>
-            <button class="ed-dialog__close" @click="imageDialogOpen = false">
-              <span class="material-symbols-rounded">close</span>
-            </button>
-          </div>
-          <div class="ed-dialog__body">
-            <!-- URL 输入 -->
-            <label class="ed-dialog__label">Image URL</label>
-            <input
-              v-model="imageUrl"
-              class="ed-dialog__input"
-              type="text"
-              placeholder="https://example.com/image.png"
-              @keydown.enter="confirmImageInsert"
-            />
-            <!-- Caption 输入 -->
-            <label class="ed-dialog__label" style="margin-top: 12px;">Caption</label>
-            <input
-              v-model="imageCaption"
-              class="ed-dialog__input"
-              type="text"
-              placeholder="描述图片内容（可选）"
-              @keydown.enter="confirmImageInsert"
-            />
-            <!-- 分隔 -->
-            <div class="ed-dialog__divider"><span>or</span></div>
-            <!-- 上传到 Strapi -->
-            <label class="ed-dialog__label">Upload to Strapi</label>
-            <div class="ed-dialog__upload-area" @click="triggerStrapiUpload" :class="{ 'ed-dialog__upload-area--loading': imageUploading }">
-              <template v-if="imageUploading">
-                <span class="material-symbols-rounded ed-spin">progress_activity</span>
-                <span>Uploading...</span>
-              </template>
-              <template v-else-if="imageUploadError">
-                <span class="material-symbols-rounded" style="color: #dc2626;">error</span>
-                <span style="color: #dc2626; font-size: 13px;">{{ imageUploadError }}</span>
-              </template>
-              <template v-else>
-                <span class="material-symbols-rounded">cloud_upload</span>
-                <span>Click to select file</span>
-              </template>
-            </div>
-            <input ref="strapiFileInput" type="file" accept="image/*" style="display: none;" @change="onStrapiFileSelected" />
-            <!-- 预览 -->
-            <div v-if="imageUrl" class="ed-dialog__preview">
-              <img :src="imageUrl" alt="Preview" @error="imagePreviewError = true" />
-              <div v-if="imagePreviewError" class="ed-dialog__preview-error">图片加载失败</div>
-            </div>
-          </div>
-          <div class="ed-dialog__footer">
-            <button class="ed-btn ed-btn--text" @click="imageDialogOpen = false">Cancel</button>
-            <button class="ed-btn ed-btn--filled" @click="confirmImageInsert" :disabled="!imageUrl">Insert</button>
-          </div>
+    <!-- 删除确认 -->
+    <div v-if="showDeleteConfirm" class="am-native-dialog-overlay" @click.self="showDeleteConfirm = false">
+      <div class="am-native-dialog">
+        <div class="am-native-dialog__headline">永久删除</div>
+        <div class="am-native-dialog__content">
+          <template v-if="deleteTarget?.documentId === '__bulk__'">
+            确定永久删除 {{ deleteTarget?.title }}？此操作不可撤销，文章将被彻底删除且无法恢复。
+          </template>
+          <template v-else>
+            确定永久删除文章「{{ deleteTarget?.title }}」？此操作不可撤销，文章将被彻底删除且无法恢复。
+          </template>
+        </div>
+        <div class="am-native-dialog__actions">
+          <button class="am-native-dialog__btn" @click="showDeleteConfirm = false">取消</button>
+          <button class="am-native-dialog__btn am-native-dialog__btn--danger" @click="confirmDelete" :disabled="saving">永久删除</button>
         </div>
       </div>
-    </Teleport>
-
-    <!-- ======== 博客预览弹窗（完全复刻 BlogArticleView 发布页面布局）======== -->
-    <Teleport to="body">
-      <div v-show="showPreviewDialog" class="ed-preview-overlay" :class="{ 'ed-preview-overlay--leave': previewClosing }" @click.self="closePreview" @keydown.esc="closePreview">
-        <!-- 预览工具栏 -->
-        <header class="ed-preview-toolbar">
-          <span class="ed-preview-toolbar__label">Preview</span>
-          <div class="ed-preview-toolbar__right">
-            <button class="ed-btn ed-btn--outlined ed-preview-toolbar__btn" @click="closePreview">
-              <span class="material-symbols-rounded">close</span> Close
-            </button>
-          </div>
-        </header>
-        <!-- 可滚动内容区 -->
-        <div class="ed-preview-scroll">
-          <!-- mio-header（对照 BlogArticleView：双列 grid，primary-container + split-asset-image）-->
-          <header class="ed-preview-mio-header">
-            <div class="ed-preview-primary-container">
-              <div class="ed-preview-wrapper">
-                <div class="ed-preview-date">
-                  <span v-if="form.date">{{ form.date }}</span>
-                  <span v-else>{{ new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) }}</span>
-                </div>
-                <div class="ed-preview-title-block">
-                  <h1>{{ form.title || 'Untitled Article' }}</h1>
-                  <div class="ed-preview-description" v-if="form.description">{{ form.description }}</div>
-                </div>
-              </div>
-            </div>
-            <!-- split-asset-image（渐变占位，对照 BlogArticleView 无头图时）-->
-            <div class="ed-preview-split-asset-image">
-              <div class="ed-preview-split-asset-image__foreground"></div>
-            </div>
-          </header>
-
-          <!-- content-container（对照 BlogArticleView：authors + separator + blog-content）-->
-          <div class="ed-preview-blog-content-container">
-            <article class="ed-preview-blog-section">
-              <!-- authors 区域 -->
-              <div class="ed-preview-authors">
-                <p class="ed-preview-overline">Posted by</p>
-                <div class="ed-preview-byline">
-                  <img class="ed-preview-author-avatar" src="/favicon.ico" alt="Kernel" />
-                  <div class="ed-preview-author-info">
-                    <span class="ed-preview-author-name">Kernel</span>
-                    <span class="ed-preview-author-role">Author</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- separator -->
-              <hr class="ed-preview-separator" />
-
-              <!-- blog-content -->
-              <div class="ed-preview-blog-content" v-html="previewHtml"></div>
-            </article>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, cmList, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
-import { Marked } from 'marked'
-import { marked as globalMarked } from 'marked'
+import { useAdminToast } from '@/composables/useAdminToast'
+import { useArticleTrash } from '@/composables/useArticleTrash'
 import '@material/web/progress/linear-progress'
-import AdminTopbar from './AdminTopbar.vue'
-import AdminTag from './AdminTag.vue'
+import ArticleList from './articles/ArticleList.vue'
+import ArticleEditor from './articles/ArticleEditor.vue'
 
 const UID = 'api::article.article'
 
@@ -809,269 +84,19 @@ const props = defineProps({ token: { type: String, required: true } })
 const route = useRoute()
 const router = useRouter()
 
-// ===== 共享加载控制器 =====
 const loader = useAdminLoader()
+const { showToast } = useAdminToast()
+const { moveToTrash, removeFromTrash } = useArticleTrash()
 
 const articles = ref([])
 const saving = ref(false)
 const showDeleteConfirm = ref(false)
 const deleteTarget = ref(null)
+const pendingBulkIds = ref([])
 const editingIndex = ref(-1)
-const editorTransition = ref('') // 'enter' | 'leave' | ''
-const markdownTab = ref('edit')
-const showPublishedFilter = ref('all')
-
-// 回收站：localStorage 持久化（存储 documentId 列表）
-const TRASH_STORAGE_KEY = 'admin-trashed-articles'
-const trashedIds = ref(JSON.parse(localStorage.getItem(TRASH_STORAGE_KEY) || '[]'))
-
-function persistTrashedIds() {
-  localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(trashedIds.value))
-}
-
-// trashedArticles 是 articles 中被标记为已移入回收站的子集
-const trashedArticles = computed(() =>
-  articles.value.filter(a => trashedIds.value.includes(a.documentId))
-)
-
-function moveToTrash(docId) {
-  if (!trashedIds.value.includes(docId)) {
-    trashedIds.value.push(docId)
-    persistTrashedIds()
-  }
-}
-
-function restoreFromTrash(docId) {
-  trashedIds.value = trashedIds.value.filter(id => id !== docId)
-  persistTrashedIds()
-}
-
-function removeFromTrash(docId) {
-  trashedIds.value = trashedIds.value.filter(id => id !== docId)
-  persistTrashedIds()
-}
-const textareaRef = ref(null)
-
-// ===== 编辑器新增状态 =====
-const statusDropdownEditorOpen = ref(false)
-const categoryEditorOpen = ref(false)
-const moreExpanded = ref(false)
-const featuredImageExpanded = ref(false)
-const showTagInput = ref(false)
-const newTagValue = ref('')
+const editorTransition = ref('')
 const lastSavedAt = ref('')
-const headingMenuOpen = ref(false)
-const relatedSearchQuery = ref('')
-const relatedSearchResults = ref([])
-const relatedSearchOpen = ref(false)
-const relatedSearchLoading = ref(false)
-const relatedSearchRef = ref(null)
-const relatedDropdownStyle = ref({})
-
-// 当 dropdown 打开时，动态计算 fixed 定位
-watch(relatedSearchOpen, (open) => {
-  if (open && relatedSearchRef.value) {
-    nextTick(() => {
-      const rect = relatedSearchRef.value.getBoundingClientRect()
-      relatedDropdownStyle.value = {
-        position: 'fixed',
-        top: `${rect.bottom + 4}px`,
-        left: `${rect.left}px`,
-        width: `${rect.width}px`,
-        zIndex: 9999,
-      }
-    })
-  }
-})
-
-// ===== Heading 选项 =====
-const headingOptions = [
-  { key: 'paragraph', label: 'Paragraph' },
-  { key: 'h2', label: 'Heading 2' },
-  { key: 'h3', label: 'Heading 3' },
-  { key: 'h4', label: 'Heading 4' },
-]
-const headingLabel = computed(() => {
-  // 检测当前光标所在行的 heading 级别
-  return 'Heading 2' // default
-})
-
-// ===== 图片插入对话框 =====
-const imageDialogOpen = ref(false)
-const imageUrl = ref('')
-const imageCaption = ref('')
-const imageUploading = ref(false)
-const imageUploadError = ref('')
-const imagePreviewError = ref(false)
-const strapiFileInput = ref(null)
-
-// 打开对话框时重置状态
-watch(imageDialogOpen, (open) => {
-  if (open) {
-    imageUrl.value = ''
-    imageCaption.value = ''
-    imageUploading.value = false
-    imageUploadError.value = ''
-    imagePreviewError.value = false
-  }
-})
-
-// URL 变化时重置预览错误
-watch(imageUrl, () => { imagePreviewError.value = false })
-
-async function triggerStrapiUpload() {
-  if (imageUploading.value) return
-  strapiFileInput.value?.click()
-}
-
-async function onStrapiFileSelected(event) {
-  const file = event.target.files?.[0]
-  if (!file) return
-  imageUploading.value = true
-  imageUploadError.value = ''
-  try {
-    const adminBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api').replace(/\/api$/, '')
-    const formData = new FormData()
-    formData.append('files', file)
-    const res = await fetch(`${adminBase}/upload`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${props.token}` },
-      body: formData,
-    })
-    if (!res.ok) throw new Error(`上传失败 (${res.status})`)
-    const data = await res.json()
-    if (data?.[0]?.url) {
-      imageUrl.value = data[0].url.startsWith('http') ? data[0].url : `${adminBase}${data[0].url}`
-    } else {
-      throw new Error('服务器未返回图片地址')
-    }
-  } catch (e) {
-    imageUploadError.value = e.message || '上传失败'
-  } finally {
-    imageUploading.value = false
-    // 重置 file input 以允许重复选择同一文件
-    if (strapiFileInput.value) strapiFileInput.value.value = ''
-  }
-}
-
-function confirmImageInsert() {
-  if (!imageUrl.value) return
-  const alt = imageCaption.value || ''
-  const md = `![${alt}](${imageUrl.value})`
-  const ta = textareaRef.value
-  if (!ta) {
-    form.value.content += '\n' + md + '\n'
-    imageDialogOpen.value = false
-    return
-  }
-  const start = ta.selectionStart
-  const end = ta.selectionEnd
-  const before = ta.value.substring(0, start)
-  const after = ta.value.substring(end)
-  // 确保图片前后有换行
-  const prefix = before.length > 0 && !before.endsWith('\n') ? '\n' : ''
-  const suffix = after.length > 0 && !after.startsWith('\n') ? '\n' : ''
-  form.value.content = before + prefix + md + suffix + after
-  imageDialogOpen.value = false
-  requestAnimationFrame(() => {
-    ta.focus()
-    const newPos = start + prefix.length + md.length + suffix.length
-    ta.setSelectionRange(newPos, newPos)
-  })
-}
-
-// ===== 列表视图状态 =====
-const searchQuery = ref('')
-const sortAsc = ref(true)
-const categoryFilter = ref('')
-const currentPage = ref(1)
-const pageSize = 7
-const selectedIds = ref(new Set())
-
-// ===== 二级子导航状态 =====
-const activeSubnav = ref('all')
-
-// ===== Categories 折叠状态 =====
-const categoryLimit = ref(5)
-
-const visibleCategories = computed(() => {
-  return subnavCategories.value.slice(0, categoryLimit.value)
-})
-
-// ===== tag 颜色编辑对话框 =====
-const showTagColorDialog = ref(false)
-
-// ===== tag→分类颜色映射（从 AdminTag 逻辑同步） =====
-// 预设分类颜色池：每个 tag 从此池中轮转分配，或可通过编辑按钮自定义
-const PRESET_COLORS = [
-  { color: '#3b82f6', bg: '#EFF8FF', text: '#3b82f6', darkBg: '#1e3a5f', darkText: '#60a5fa' },
-  { color: '#4f46e5', bg: '#F5F3FF', text: '#4f46e5', darkBg: '#48484a', darkText: '#C7C7CC' },
-  { color: '#10b981', bg: '#ECFDF3', text: '#10b981', darkBg: '#06381f', darkText: '#34d399' },
-  { color: '#8b5cf6', bg: '#F5F3FF', text: '#8b5cf6', darkBg: '#48484a', darkText: '#AEAEB2' },
-  { color: '#f59e0b', bg: '#FFF6ED', text: '#f59e0b', darkBg: '#3a2200', darkText: '#fbbf24' },
-  { color: '#ef4444', bg: '#FEF2F2', text: '#ef4444', darkBg: '#450a0a', darkText: '#fca5a5' },
-  { color: '#06b6d4', bg: '#ECFEFF', text: '#06b6d4', darkBg: '#083344', darkText: '#67e8f9' },
-  { color: '#ec4899', bg: '#FDF2F8', text: '#ec4899', darkBg: '#500724', darkText: '#f9a8d4' },
-]
-
-// 用户自定义 tag 颜色（持久化到 localStorage）
-const customTagColors = ref({})
-try {
-  const stored = localStorage.getItem('admin-tag-colors')
-  if (stored) customTagColors.value = JSON.parse(stored)
-} catch {}
-
-function saveCustomTagColors() {
-  localStorage.setItem('admin-tag-colors', JSON.stringify(customTagColors.value))
-  window.dispatchEvent(new CustomEvent('admin-tag-colors-changed'))
-}
-
-function getTagColorSet(tagLabel) {
-  const key = tagLabel.toLowerCase()
-  if (customTagColors.value[key] !== undefined) return PRESET_COLORS[customTagColors.value[key]]
-  // 默认：根据 tag 文字哈希分配颜色
-  let hash = 0
-  for (let i = 0; i < key.length; i++) hash = key.charCodeAt(i) + ((hash << 5) - hash)
-  return PRESET_COLORS[Math.abs(hash) % PRESET_COLORS.length]
-}
-
-function getTagColorIndex(tagLabel) {
-  const key = tagLabel.toLowerCase()
-  if (customTagColors.value[key] !== undefined) return customTagColors.value[key]
-  let hash = 0
-  for (let i = 0; i < key.length; i++) hash = key.charCodeAt(i) + ((hash << 5) - hash)
-  return Math.abs(hash) % PRESET_COLORS.length
-}
-
-// ===== 操作提示 =====
-const operationMessage = ref('')
-const operationError = ref(false)
-let noticeTimer = null
-
-// ===== API 错误解析（翻译为中文友好提示） =====
-function parseApiError(e) {
-  if (e instanceof AuthExpiredError) return '登录已过期，请重新登录'
-  const msg = e.message || ''
-  try {
-    const parsed = JSON.parse(msg)
-    if (parsed.error?.status === 401 || parsed.error?.name === 'UnauthorizedError') {
-      return '登录已过期，请重新登录'
-    }
-    if (parsed.error?.message) return parsed.error.message
-  } catch { /* not JSON */ }
-  if (msg.includes('401') || msg.includes('Unauthorized')) return '登录已过期，请重新登录'
-  if (msg.includes('429') || msg.includes('Too Many')) return '请求过于频繁，请稍后重试'
-  if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return '网络连接失败，请检查网络'
-  if (msg.includes('timeout')) return '请求超时，请稍后重试'
-  return '操作失败，请稍后重试'
-}
-
-function showNotice(msg, isError = false) {
-  operationMessage.value = msg
-  operationError.value = isError
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { operationMessage.value = '' }, 4000)
-}
+const showPublishedFilter = ref('all')
 
 const form = ref({
   title: '',
@@ -1084,243 +109,27 @@ const form = ref({
   featuredImage: '',
   featuredImageAlt: '',
   showUpNext: true,
-  relatedArticles: [],   // [{ slug, title }] — json 字段存储 slug 数组
+  relatedArticles: [],
 })
 
-// ===== Markdown 渲染 =====
-// 使用独立的 Marked 实例，避免 articleService 全局配置的 m3Renderer（copy-link 等）
-const editorMarked = new Marked()
-
-// 编辑器预览：自定义 image renderer，生成 mio-image-elem 结构
-editorMarked.use({
-  renderer: {
-    image(href, title, text) {
-      let src, caption, alt
-      if (typeof href === 'object' && href !== null) {
-        src = href.href || ''
-        caption = href.title || ''
-        alt = href.text || ''
-      } else {
-        src = href || ''
-        caption = title || ''
-        alt = text || ''
-      }
-      const displayCaption = alt || caption
-      const figcaption = displayCaption
-        ? `\n      <figcaption>\n        <span class="caption">${displayCaption}</span>\n      </figcaption>`
-        : ''
-      return `<div class="mio-image-elem">\n    <figure>\n      <div class="bordered">\n        <img src="${src}" alt="${displayCaption}" loading="lazy">\n      </div>${figcaption}\n    </figure>\n  </div>`
-    }
-  }
-})
-
-const renderedMarkdown = computed(() => {
+// ===== API 错误解析 =====
+function parseApiError(e) {
+  if (e instanceof AuthExpiredError) return '登录已过期，请重新登录'
+  const msg = e.message || ''
   try {
-    return editorMarked.parse(form.value.content || '')
-  } catch {
-    return form.value.content || ''
-  }
-})
-
-// ===== 博客预览渲染（使用全局 marked + m3Renderer，与发布效果一致）=====
-const showPreviewDialog = ref(false)
-const previewClosing = ref(false)
-
-const previewHtml = computed(() => {
-  try {
-    return globalMarked.parse(form.value.content || '')
-  } catch {
-    return form.value.content || ''
-  }
-})
-
-function onPreview() {
-  previewClosing.value = false
-  showPreviewDialog.value = true
-  // 下一帧添加进入动画 class，确保 v-show 切换后动画能触发
-  requestAnimationFrame(() => {
-    const overlay = document.querySelector('.ed-preview-overlay')
-    if (overlay) {
-      overlay.classList.add('ed-preview-overlay--enter')
-      overlay.addEventListener('animationend', () => {
-        overlay.classList.remove('ed-preview-overlay--enter')
-      }, { once: true })
-    }
-  })
+    const parsed = JSON.parse(msg)
+    if (parsed.error?.status === 401 || parsed.error?.name === 'UnauthorizedError') return '登录已过期，请重新登录'
+    if (parsed.error?.message) return parsed.error.message
+  } catch {}
+  if (msg.includes('401') || msg.includes('Unauthorized')) return '登录已过期，请重新登录'
+  if (msg.includes('429') || msg.includes('Too Many')) return '请求过于频繁，请稍后重试'
+  if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return '网络连接失败，请检查网络'
+  if (msg.includes('timeout')) return '请求超时，请稍后重试'
+  return '操作失败，请稍后重试'
 }
 
-function closePreview() {
-  previewClosing.value = true
-  setTimeout(() => {
-    showPreviewDialog.value = false
-    previewClosing.value = false
-  }, 250)
-}
-
-// ===== 字符/行统计 =====
-const charCount = computed(() => (form.value.content || '').length)
-const lineCount = computed(() => {
-  const c = form.value.content || ''
-  return c ? c.split('\n').length : 0
-})
-const wordCount = computed(() => {
-  const c = form.value.content || ''
-  if (!c.trim()) return 0
-  // 中英文混合统计：CJK 字符单独计，英文按空格分词
-  const cjk = (c.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length
-  const enWords = c.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').trim().split(/\s+/).filter(Boolean).length
-  return cjk + enWords
-})
-const readTime = computed(() => {
-  const w = wordCount.value
-  return Math.max(1, Math.ceil(w / 250))
-})
-
-// ===== 大纲提取 =====
-const outlineHeadings = computed(() => {
-  const lines = (form.value.content || '').split('\n')
-  const headings = []
-  lines.forEach((line, idx) => {
-    const h2Match = line.match(/^##\s+(.+)/)
-    const h3Match = line.match(/^###\s+(.+)/)
-    if (h2Match) headings.push({ level: 2, text: h2Match[1].replace(/[*_`~]/g, '').trim(), line: idx })
-    else if (h3Match) headings.push({ level: 3, text: h3Match[1].replace(/[*_`~]/g, '').trim(), line: idx })
-  })
-  return headings
-})
-
-// ===== 编辑器 Tag 管理 =====
-const formTags = computed(() => {
-  return form.value.tagsDisplay
-    ? form.value.tagsDisplay.split(/[,，]/).map(t => t.trim()).filter(Boolean)
-    : []
-})
-
-function removeTag(tag) {
-  const tags = formTags.value.filter(t => t !== tag)
-  form.value.tagsDisplay = tags.join(', ')
-}
-
-function addTag() {
-  const val = newTagValue.value.trim()
-  if (!val) return
-  const tags = [...formTags.value]
-  if (!tags.includes(val)) {
-    tags.push(val)
-    form.value.tagsDisplay = tags.join(', ')
-  }
-  newTagValue.value = ''
-  showTagInput.value = false
-}
-
-// ===== Category 选项（从全部文章的 tags 去重获取） =====
-const editorCategoryOptions = computed(() => {
-  const tagSet = new Set()
-  articles.value.forEach(a => {
-    const tags = Array.isArray(a.tags) ? a.tags : []
-    tags.forEach(t => tagSet.add(t))
-  })
-  return [...tagSet].sort()
-})
-
-function setCategory(cat) {
-  const tags = [...formTags.value]
-  // 替换第一个 tag（主分类）
-  if (tags.length > 0) {
-    tags[0] = cat
-  } else {
-    tags.push(cat)
-  }
-  form.value.tagsDisplay = tags.join(', ')
-}
-
-function scrollToHeading(lineIdx) {
-  const ta = textareaRef.value
-  if (!ta) return
-  const lines = ta.value.split('\n')
-  let pos = 0
-  for (let i = 0; i < lineIdx; i++) pos += lines[i].length + 1
-  ta.focus()
-  ta.setSelectionRange(pos, pos)
-
-  // Build a shadow div to measure the pixel height up to the cursor
-  const style = getComputedStyle(ta)
-  const shadow = document.createElement('div')
-  shadow.style.cssText = [
-    'position:absolute', 'visibility:hidden', 'white-space:pre-wrap',
-    'word-wrap:break-word', 'overflow-wrap:break-word',
-    `width:${style.width}`, `padding:${style.padding}`,
-    `border:${style.border}`, `font:${style.font}`,
-    `line-height:${style.lineHeight}`, `letter-spacing:${style.letterSpacing}`,
-    `tab-size:${style.tabSize}`
-  ].join(';')
-  shadow.textContent = ta.value.substring(0, pos) + '\n'
-  document.body.appendChild(shadow)
-  const targetScroll = shadow.scrollHeight - ta.clientHeight / 3
-  document.body.removeChild(shadow)
-
-  ta.scrollTop = Math.max(0, targetScroll)
-}
-
-function removeHeading(lineIdx) {
-  const lines = (form.value.content || '').split('\n')
-  // 只移除 heading 标记前缀，保留内容
-  lines[lineIdx] = lines[lineIdx].replace(/^#{1,6}\s+/, '')
-  form.value.content = lines.join('\n')
-}
-
-function toggleFullscreen() {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen()
-  } else {
-    document.exitFullscreen()
-  }
-}
-
-// ===== 筛选 =====
-const filteredArticles = computed(() => {
-  // 回收站视图：只显示已移入回收站的文章
-  if (showPublishedFilter.value === 'trash') {
-    return trashedArticles.value
-  }
-  // 正常视图：排除已移入回收站的文章
-  let result = articles.value.filter(a => !trashedIds.value.includes(a.documentId))
-  if (showPublishedFilter.value === 'published') result = result.filter(a => a.status === 'published')
-  if (showPublishedFilter.value === 'draft') result = result.filter(a => a.status !== 'published')
-  if (searchQuery.value) {
-    const q = searchQuery.value.toLowerCase()
-    result = result.filter(a =>
-      (a.title || '').toLowerCase().includes(q) ||
-      (a.description || '').toLowerCase().includes(q)
-    )
-  }
-  if (categoryFilter.value) {
-    const cat = categoryFilter.value.toLowerCase()
-    result = result.filter(a => {
-      const tags = Array.isArray(a.tags) ? a.tags : []
-      // exact match on tag text
-      return tags.some(t => (t || '').toLowerCase() === cat)
-    })
-  }
-  result = [...result].sort((a, b) => {
-    const da = new Date(a.date || a.publishedAt || a.createdAt || 0).getTime()
-    const db = new Date(b.date || b.publishedAt || b.createdAt || 0).getTime()
-    return sortAsc.value ? da - db : db - da
-  })
-  return result
-})
-
-const publishedCount = computed(() => articles.value.filter(a => a.status === 'published').length)
-const draftCount = computed(() => articles.value.filter(a => a.status !== 'published').length)
-
-// Strapi v5 draftAndPublish: content-manager API returns 'status' field ('published'|'draft')
-// publishedAt is always null on the draft record — use 'status' instead
-function isArticlePublished(art) {
-  return art && art.status === 'published'
-}
-
-function findOriginalIndex(art) {
-  return articles.value.findIndex(a => a.documentId === art.documentId)
+function showNotice(msg, isError = false) {
+  showToast(msg, isError ? 'error' : 'success')
 }
 
 // ===== 数据加载 =====
@@ -1341,57 +150,29 @@ async function reloadArticles() {
 
 onMounted(() => {
   loadArticles()
-  // 监听 tags 列容器宽度变化
-  nextTick(() => {
-    measureTagsColWidth()
-    const tagsCol = document.querySelector('.am-article-row__col-tags')
-    if (tagsCol) {
-      tagsResizeObserver = new ResizeObserver(() => measureTagsColWidth())
-      tagsResizeObserver.observe(tagsCol)
-    }
-  })
 })
 
-// 从 Dashboard "Continue writing" 跳转：自动打开指定文章编辑器
-watch([articles, () => route.query.editDocId], ([arts, docId]) => {
-  if (docId && arts.length > 0 && editingIndex.value === -1) {
+// 从 Dashboard 跳转：自动打开指定文章编辑器 / 新建文章
+watch([articles, () => route.query.editDocId, () => route.query.action], ([arts, docId, action]) => {
+  if (editingIndex.value !== -1) return
+  if (docId && arts.length > 0) {
     const idx = arts.findIndex(a => a.documentId === docId)
     if (idx >= 0) {
       onEdit(idx)
-      // 清除 URL 参数，避免重复触发
       router.replace({ query: { ...route.query, editDocId: undefined } })
+      return
     }
   }
+  if (action === 'new') {
+    onCreate()
+    router.replace({ query: { ...route.query, action: undefined } })
+  }
 }, { immediate: true })
-
-// ===== Click-outside: 关闭所有下拉菜单 =====
-function handleClickOutside(e) {
-  if (headingMenuOpen.value && !e.target.closest('.ed-toolbar__heading-wrap')) {
-    headingMenuOpen.value = false
-  }
-  if (statusDropdownEditorOpen.value && !e.target.closest('.ed-settings__status-section')) {
-    statusDropdownEditorOpen.value = false
-  }
-  if (categoryEditorOpen.value && !e.target.closest('.ed-settings__category-section')) {
-    categoryEditorOpen.value = false
-  }
-  if (relatedSearchOpen.value && !e.target.closest('.ed-related-search') && !e.target.closest('.ed-related-dropdown')) {
-    relatedSearchOpen.value = false
-  }
-}
-document.addEventListener('click', handleClickOutside, true)
-onBeforeUnmount(() => {
-  document.removeEventListener('click', handleClickOutside, true)
-  if (tagsResizeObserver) {
-    tagsResizeObserver.disconnect()
-    tagsResizeObserver = null
-  }
-})
 
 // ===== 编辑操作 =====
 function onCreate() {
   editorTransition.value = 'enter'
-  editingIndex.value = -2  // -2 表示新建模式（<0 且 ≠ -1，触发编辑器 v-if）
+  editingIndex.value = -2
   form.value = {
     title: '',
     slug: '',
@@ -1405,11 +186,7 @@ function onCreate() {
     showUpNext: true,
     relatedArticles: [],
   }
-  markdownTab.value = 'edit'
   lastSavedAt.value = ''
-  relatedSearchQuery.value = ''
-  relatedSearchResults.value = []
-  relatedSearchOpen.value = false
   setTimeout(() => { editorTransition.value = '' }, 350)
 }
 
@@ -1419,7 +196,6 @@ function onEdit(i) {
   editorTransition.value = 'enter'
   editingIndex.value = i
   const tags = Array.isArray(art.tags) ? art.tags : []
-  // 关联文章映射（relatedArticles 是 json 字段，存储 slug 数组）
   const rawRelated = art.relatedArticles
   const relatedArticles = Array.isArray(rawRelated) && rawRelated.length > 0
     ? rawRelated.map(a => typeof a === 'object' && a !== null
@@ -1434,112 +210,46 @@ function onEdit(i) {
     content: art.content || '',
     date: art.date || (art.createdAt ? art.createdAt.slice(0, 10) : ''),
     tagsDisplay: tags.join(', '),
-    isPublished: isArticlePublished(art),
+    isPublished: art.status === 'published',
     featuredImage: art.featuredImage || '',
     featuredImageAlt: art.featuredImageAlt || '',
     showUpNext: art.showUpNext !== false,
     relatedArticles,
   }
-  markdownTab.value = 'edit'
   lastSavedAt.value = ''
-  relatedSearchQuery.value = ''
-  relatedSearchResults.value = []
-  relatedSearchOpen.value = false
   setTimeout(() => { editorTransition.value = '' }, 350)
 }
 
 function closeEditor() {
   editorTransition.value = 'leave'
   editingIndex.value = -1
-  // 动画结束后重置，避免后续切换残留
   setTimeout(() => { editorTransition.value = '' }, 300)
 }
 
-// ===== 关联文章搜索与管理 =====
-let relatedSearchTimer = null
-
-async function searchRelatedArticles(query) {
-  if (!query || query.trim().length < 1) {
-    relatedSearchResults.value = []
-    relatedSearchOpen.value = false
-    return
-  }
-  relatedSearchLoading.value = true
-  relatedSearchOpen.value = true
-  try {
-    const { results } = await cmList(props.token, UID, {
-      pageSize: 10,
-      sort: ['createdAt:desc'],
-      filters: {
-        title: { $containsi: query.trim() },
-      },
-    })
-    // 排除当前编辑的文章、已关联的文章、以及草稿文章（仅允许关联已发布文章）
-    const currentSlug = editingIndex.value >= 0 ? articles.value[editingIndex.value]?.slug : null
-    const existingSlugs = new Set(form.value.relatedArticles.map(a => a.slug))
-    if (currentSlug) existingSlugs.add(currentSlug)
-    relatedSearchResults.value = results.filter(a => !existingSlugs.has(a.slug) && a.status === 'published')
-  } catch (e) {
-    console.error('[ArticleManager] 搜索关联文章失败:', e)
-    relatedSearchResults.value = []
-  } finally {
-    relatedSearchLoading.value = false
-  }
+function onEditorSave({ publish }) {
+  form.value.isPublished = publish
+  saveArticle()
 }
 
-function onRelatedSearchInput(e) {
-  const query = e.target.value
-  relatedSearchQuery.value = query
-  clearTimeout(relatedSearchTimer)
-  relatedSearchTimer = setTimeout(() => searchRelatedArticles(query), 300)
-}
-
-function addRelatedArticle(art) {
-  form.value.relatedArticles.push({
-    slug: art.slug || '',
-    title: art.title || '',
-  })
-  relatedSearchQuery.value = ''
-  relatedSearchResults.value = []
-  relatedSearchOpen.value = false
-}
-
-function removeRelatedArticle(index) {
-  form.value.relatedArticles.splice(index, 1)
-}
-
-function closeRelatedSearch() {
-  relatedSearchOpen.value = false
+function onEditorRemove() {
+  onRemove(editingIndex.value)
 }
 
 // ===== 保存 =====
-function collectFormData(publish) {
+function collectFormData() {
   const title = form.value.title.trim()
   const slug = form.value.slug.trim()
   const description = form.value.description.trim()
   const content = form.value.content
-  // Strapi date type expects 'yyyy-MM-dd' or null — empty string causes "Invalid format" error
   const date = form.value.date || null
-  const tags = formTags.value
+  const tags = form.value.tagsDisplay
+    ? form.value.tagsDisplay.split(/[,，]/).map(t => t.trim()).filter(Boolean)
+    : []
   const featuredImage = form.value.featuredImage || undefined
   const featuredImageAlt = form.value.featuredImageAlt || undefined
   const showUpNext = form.value.showUpNext
-  // Strapi json 字段：发送 slug 数组
   const relatedArticles = form.value.relatedArticles.map(a => a.slug)
-
   return { title, slug, description, content, date, tags, featuredImage, featuredImageAlt, showUpNext, relatedArticles }
-}
-
-async function onSaveDraft() {
-  // Ensure the form status reflects Draft
-  form.value.isPublished = false
-  await saveArticle()
-}
-
-async function onSavePublish() {
-  // Ensure the form status reflects Published
-  form.value.isPublished = true
-  await saveArticle()
 }
 
 async function saveArticle() {
@@ -1553,26 +263,20 @@ async function saveArticle() {
     } else {
       const result = await cmCreate(props.token, UID, data)
       docId = result.documentId
-      // Track the new article index for subsequent publish/unpublish
       await reloadArticles()
       editingIndex.value = articles.value.findIndex(a => a.documentId === docId)
     }
-
     if (docId) {
       const wantPublished = form.value.isPublished
-
       if (wantPublished) {
-        // cmUpdate on a published article creates a modified draft;
-        // always re-publish to make edits live
         await cmPublish(props.token, UID, docId)
       } else {
-        const wasPublished = isArticlePublished(articles.value[editingIndex.value])
+        const wasPublished = articles.value[editingIndex.value] && articles.value[editingIndex.value].status === 'published'
         if (wasPublished) {
           await cmUnpublish(props.token, UID, docId)
         }
       }
     }
-
     showNotice(form.value.isPublished ? '文章已发布' : '草稿已保存')
     lastSavedAt.value = 'just now'
     setTimeout(() => { lastSavedAt.value = '2 minutes ago' }, 120000)
@@ -1586,15 +290,13 @@ async function saveArticle() {
 
 // ===== 删除 =====
 function onRemove(i) {
+  const art = articles.value[i]
+  if (!art) return
   if (showPublishedFilter.value === 'trash') {
-    // 回收站内删除 → 永久删除确认
-    deleteTarget.value = trashedArticles.value[i]
+    deleteTarget.value = art
     showDeleteConfirm.value = true
   } else {
-    // 主列表/编辑器删除 → 移入回收站
-    const art = articles.value[i]
     moveToTrash(art.documentId)
-    // 如果在编辑器中删除，关闭编辑器回到列表
     if (editingIndex.value >= 0) {
       editingIndex.value = -1
       editorTransition.value = 'leave'
@@ -1604,30 +306,33 @@ function onRemove(i) {
   }
 }
 
+function onBulkDeleteForever(ids) {
+  pendingBulkIds.value = ids
+  deleteTarget.value = { title: `${ids.length} 篇文章`, documentId: '__bulk__' }
+  showDeleteConfirm.value = true
+}
+
 async function confirmDelete() {
   if (!deleteTarget.value) return
   saving.value = true
   try {
     if (deleteTarget.value.documentId === '__bulk__') {
-      // 批量永久删除
-      const ids = [...selectedIds.value]
+      const ids = pendingBulkIds.value
       for (const id of ids) {
         await cmDelete(props.token, UID, id)
         removeFromTrash(id)
       }
       showDeleteConfirm.value = false
-      selectedIds.value = new Set()
+      pendingBulkIds.value = []
       deleteTarget.value = null
       showNotice(`已永久删除 ${ids.length} 篇文章`)
     } else {
-      // 单篇永久删除
       await cmDelete(props.token, UID, deleteTarget.value.documentId)
       showDeleteConfirm.value = false
       removeFromTrash(deleteTarget.value.documentId)
       if (editingIndex.value >= 0 && articles.value[editingIndex.value]?.documentId === deleteTarget.value?.documentId) {
         editingIndex.value = -1
       }
-      selectedIds.value = new Set([...selectedIds.value].filter(id => id !== deleteTarget.value.documentId))
       deleteTarget.value = null
       showNotice('文章已永久删除')
     }
@@ -1637,301 +342,9 @@ async function confirmDelete() {
     saving.value = false
   }
 }
-
-// ===== Markdown 工具栏插入 =====
-function onTextareaInput(e) {
-  form.value.content = e.target.value
-}
-
-function insertMd(type) {
-  const ta = textareaRef.value
-  if (!ta) return
-  const start = ta.selectionStart
-  const end = ta.selectionEnd
-  const sel = ta.value.substring(start, end)
-  let before = '', after = '', newCursorOffset = 0
-
-  switch (type) {
-    case 'paragraph':
-      // 移除当前行的 heading 前缀
-      {
-        const lines = ta.value.split('\n')
-        let lineStart = ta.value.substring(0, start).lastIndexOf('\n') + 1
-        const currentLineIdx = ta.value.substring(0, lineStart).split('\n').length - 1
-        const currentLine = lines[currentLineIdx] || ''
-        const headingMatch = currentLine.match(/^(#{1,6}\s+)/)
-        if (headingMatch) {
-          lines[currentLineIdx] = currentLine.replace(/^#{1,6}\s+/, '')
-          form.value.content = lines.join('\n')
-          requestAnimationFrame(() => ta.focus())
-        }
-        return
-      }
-    case 'h2':
-    case 'heading':
-      before = '## '; after = ''; newCursorOffset = before.length; break
-    case 'h3':
-      before = '### '; after = ''; newCursorOffset = before.length; break
-    case 'h4':
-      before = '#### '; after = ''; newCursorOffset = before.length; break
-    case 'bold':
-      before = '**'; after = '**'; newCursorOffset = sel ? before.length + sel.length + after.length : before.length
-      break
-    case 'italic':
-      before = '*'; after = '*'; newCursorOffset = sel ? before.length + sel.length + after.length : before.length
-      break
-    case 'strikethrough':
-      before = '~~'; after = '~~'; newCursorOffset = sel ? before.length + sel.length + after.length : before.length
-      break
-    case 'link':
-      before = '['; after = '](url)'; newCursorOffset = before.length + (sel || 'text').length
-      break
-    case 'image':
-      before = '!['; after = '](url)'; newCursorOffset = before.length + (sel || 'alt').length
-      break
-    case 'code':
-      before = '`'; after = '`'; newCursorOffset = sel ? before.length + sel.length + after.length : before.length
-      break
-    case 'codeblock':
-      before = '```\n'; after = '\n```'; newCursorOffset = before.length
-      break
-    case 'ul':
-      before = '- '; after = ''; newCursorOffset = before.length
-      break
-    case 'ol':
-      before = '1. '; after = ''; newCursorOffset = before.length
-      break
-    case 'quote':
-      before = '> '; after = ''; newCursorOffset = before.length
-      break
-    case 'hr':
-      before = '\n---\n'; after = ''; newCursorOffset = before.length
-      break
-    case 'table':
-      before = '\n| Header 1 | Header 2 | Header 3 |\n| --- | --- | --- |\n| '; after = ' |  |  |\n'; newCursorOffset = before.length
-      break
-  }
-
-  const replacement = before + sel + after
-  const newContent = ta.value.substring(0, start) + replacement + ta.value.substring(end)
-  form.value.content = newContent
-
-  // 恢复光标位置
-  requestAnimationFrame(() => {
-    ta.focus()
-    const cursorPos = sel ? start + newCursorOffset : start + newCursorOffset
-    ta.setSelectionRange(cursorPos, cursorPos)
-  })
-}
-
-// ===== 二级子导航数据 =====
-const subnavArticles = computed(() => [
-  { label: 'All Articles', value: 'all', count: articles.value.length, filter: 'all' },
-  { label: 'Drafts', value: 'drafts', count: draftCount.value, filter: 'draft' },
-  { label: 'Published', value: 'published', count: publishedCount.value, filter: 'published' },
-  { label: 'Trash', value: 'trash', count: trashedArticles.value.length, filter: 'trash' },
-])
-
-// 动态提取所有文章中的 tag 及其文章数量
-const subnavCategories = computed(() => {
-  const tagMap = {}
-  articles.value.forEach(a => {
-    const tags = Array.isArray(a.tags) ? a.tags : []
-    tags.forEach(t => {
-      const display = t.trim()
-      if (!display) return
-      const key = display.toLowerCase()
-      if (!tagMap[key]) tagMap[key] = { label: display, value: key, count: 0, color: getTagColorSet(display).color }
-      tagMap[key].count++
-    })
-  })
-  // 按出现次数降序排列
-  return Object.values(tagMap).sort((a, b) => b.count - a.count)
-})
-
-// ===== 分页 =====
-const totalPages = computed(() => Math.max(1, Math.ceil(filteredArticles.value.length / pageSize)))
-const paginatedArticles = computed(() => {
-  const start = (currentPage.value - 1) * pageSize
-  return filteredArticles.value.slice(start, start + pageSize)
-})
-const pageNumbers = computed(() => {
-  const pages = []
-  for (let i = 1; i <= totalPages.value; i++) pages.push(i)
-  return pages
-})
-
-// 筛选条件变化时重置到第 1 页
-watch([searchQuery, categoryFilter, showPublishedFilter], () => {
-  currentPage.value = 1
-})
-
-// ===== 选择 =====
-const allSelected = computed(() => {
-  if (!paginatedArticles.value.length) return false
-  return paginatedArticles.value.every(a => selectedIds.value.has(a.documentId))
-})
-
-function toggleSelectAll(event) {
-  const checked = event.target.checked
-  if (checked) {
-    paginatedArticles.value.forEach(a => selectedIds.value.add(a.documentId))
-  } else {
-    paginatedArticles.value.forEach(a => selectedIds.value.delete(a.documentId))
-  }
-  selectedIds.value = new Set(selectedIds.value)
-}
-
-function toggleSelect(documentId) {
-  if (selectedIds.value.has(documentId)) {
-    selectedIds.value.delete(documentId)
-  } else {
-    selectedIds.value.add(documentId)
-  }
-  selectedIds.value = new Set(selectedIds.value)
-}
-
-// ===== 恢复（从回收站恢复到主列表） =====
-function restoreArticle(art) {
-  restoreFromTrash(art.documentId)
-  selectedIds.value = new Set([...selectedIds.value].filter(id => id !== art.documentId))
-  showNotice('文章已从回收站恢复')
-}
-
-async function bulkRestore() {
-  const ids = [...selectedIds.value]
-  for (const id of ids) {
-    restoreFromTrash(id)
-  }
-  selectedIds.value = new Set()
-  showNotice(`已恢复 ${ids.length} 篇文章`)
-}
-
-// ===== 批量操作 =====
-async function bulkPublish() {
-  saving.value = true
-  try {
-    const ids = [...selectedIds.value]
-    for (const id of ids) {
-      const art = articles.value.find(a => a.documentId === id)
-      if (art && !isArticlePublished(art)) {
-        await cmPublish(props.token, UID, id)
-      }
-    }
-    showNotice(`已批量发布 ${ids.length} 篇文章`)
-    selectedIds.value = new Set()
-    await reloadArticles()
-  } catch (e) {
-    showNotice(parseApiError(e), true)
-  } finally {
-    saving.value = false
-  }
-}
-
-async function bulkDelete() {
-  if (showPublishedFilter.value === 'trash') {
-    // 回收站内批量永久删除
-    const ids = [...selectedIds.value]
-    deleteTarget.value = { title: `${ids.length} 篇文章`, documentId: '__bulk__' }
-    showDeleteConfirm.value = true
-    return
-  }
-  // 主列表批量删除 → 移入回收站
-  const ids = [...selectedIds.value]
-  for (const id of ids) {
-    moveToTrash(id)
-  }
-  showNotice(`已将 ${ids.length} 篇文章移入回收站`)
-  selectedIds.value = new Set()
-}
-
-function toggleSort() {
-  sortAsc.value = !sortAsc.value
-}
-
-// ===== 辅助函数 =====
-function formatDate(isoStr) {
-  if (!isoStr) return ''
-  const d = new Date(isoStr)
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
-}
-
-// ===== tags 列溢出计算 =====
-const tagsColWidth = ref(180) // 默认值，与 CSS grid 180px 一致
-let tagsResizeObserver = null
-
-function measureTagsColWidth() {
-  const el = document.querySelector('.am-article-row__col-tags')
-  if (el) {
-    tagsColWidth.value = el.clientWidth
-  }
-}
-
-// 估算单个 AdminTag 的渲染宽度
-// AdminTag: padding 4px 12px (24px total horizontal), font-size 12px/500
-// 英文约 6.8px/char，中文约 12px/char
-function estimateTagWidth(tag) {
-  const hasCJK = /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff]/.test(tag)
-  const charWidth = hasCJK ? 12 : 6.8
-  return 24 + tag.length * charWidth
-}
-
-const TAG_GAP = 6
-// "+N" badge: padding 2px 8px=16px + 数字宽度
-function estimateBadgeWidth(count) {
-  return 16 + String(count).length * 7
-}
-
-// 贪心：尽量多显示 tag，超出部分用 "+N" badge
-function calcVisibleTags(tags) {
-  if (!tags || !tags.length) return { visible: [], overflow: 0 }
-  const available = tagsColWidth.value
-
-  // 先算所有 tag 的总宽度
-  const widths = tags.map(t => estimateTagWidth(t))
-  const totalWidth = widths.reduce((s, w) => s + w, 0) + (tags.length - 1) * TAG_GAP
-
-  if (totalWidth <= available) {
-    return { visible: tags, overflow: 0 }
-  }
-
-  // 从后往前减少 tag，加 badge 空间，直到不超出
-  let count = tags.length
-  while (count > 1) {
-    count--
-    const tagsWidth = widths.slice(0, count).reduce((s, w) => s + w, 0) + (count - 1) * TAG_GAP
-    const badgeWidth = estimateBadgeWidth(tags.length - count)
-    if (tagsWidth + TAG_GAP + badgeWidth <= available) {
-      return { visible: tags.slice(0, count), overflow: tags.length - count }
-    }
-  }
-  // 至少显示 1 个
-  const oneTagWidth = widths[0] + estimateBadgeWidth(tags.length - 1) + TAG_GAP
-  if (oneTagWidth <= available && tags.length > 1) {
-    return { visible: [tags[0]], overflow: tags.length - 1 }
-  }
-  return { visible: [tags[0]], overflow: tags.length - 1 }
-}
-
-function getVisibleTags(tags) {
-  return calcVisibleTags(tags).visible
-}
-
-// 获取溢出数量
-function getTagOverflowCount(tags) {
-  return calcVisibleTags(tags).overflow
-}
-
-function getReadTime(content) {
-  if (!content) return '1 min read'
-  const words = content.trim().split(/\s+/).length
-  const minutes = Math.max(1, Math.ceil(words / 200))
-  return `${minutes} min read`
-}
 </script>
 
-<style scoped>
+<style>
 .article-manager {
   position: relative;
   display: flex;
@@ -1948,9 +361,9 @@ function getReadTime(content) {
   left: 80px;
   z-index: 100;
   width: calc(100% - 80px);
-  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #6366F1);
-  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
-  transition: opacity 400ms ease-out;
+  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, var(--md-sys-color-primary, #6750a4));
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, var(--md-sys-color-outline-variant, #e6e0e9));
+  transition: opacity var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard-decelerate);
 }
 
 .loading-progress--fading {
@@ -1966,9 +379,9 @@ function getReadTime(content) {
 }
 
 .skeleton {
-  background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+  background: linear-gradient(90deg, var(--md-sys-color-surface-container-high, #ece6f0) 25%, var(--md-sys-color-outline-variant, #e6e0e9) 50%, var(--md-sys-color-surface-container-high, #ece6f0) 75%);
   background-size: 200% 100%;
-  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  animation: skeleton-shimmer 1.5s linear infinite;
 }
 
 @keyframes skeleton-shimmer {
@@ -1979,20 +392,20 @@ function getReadTime(content) {
 .skeleton--page-title {
   height: 28px;
   width: 200px;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 
 .skeleton--subtitle {
   height: 16px;
   width: 130px;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 
 .skeleton--filter-bar {
   height: 40px;
   width: 100%;
   margin-top: 4px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 
 .skeleton-list {
@@ -2003,25 +416,25 @@ function getReadTime(content) {
 .skeleton--row {
   height: 80px;
   width: 100%;
-  border-radius: 0;
+  border-radius: var(--md-sys-shape-corner-none);
 }
 
 .skeleton-list .skeleton--row:first-child {
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none);
 }
 
 .skeleton-list .skeleton--row:last-child {
-  border-radius: 0 0 12px 12px;
+  border-radius: var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-medium) var(--md-sys-shape-corner-medium);
 }
 
 .skeleton-list .skeleton--row:only-child {
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .skeleton--bottom-bar {
   height: 48px;
   width: 100%;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   margin-top: 4px;
 }
 
@@ -2036,18 +449,18 @@ function getReadTime(content) {
 .am-subnav {
   width: 264px;
   flex-shrink: 0;
-  background-color: #FFFFFF;
-  border-radius: 12px;
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  border-radius: var(--md-sys-shape-corner-medium);
   margin: 16px 0 16px 16px;
   padding: 16px 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--md-sys-elevation-1);
   overflow-y: auto;
   align-self: flex-start;
   position: sticky;
   top: 0;
   max-height: 100dvh;
   scrollbar-width: thin;
-  scrollbar-color: #D1D5DB transparent;
+  scrollbar-color: var(--md-sys-color-outline, #cac4d0) transparent;
 }
 
 .am-subnav::-webkit-scrollbar {
@@ -2059,8 +472,8 @@ function getReadTime(content) {
 }
 
 .am-subnav::-webkit-scrollbar-thumb {
-  background-color: #D1D5DB;
-  border-radius: 3px;
+  background-color: var(--md-sys-color-outline, #cac4d0);
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
 .am-subnav__group {
@@ -2077,7 +490,7 @@ function getReadTime(content) {
 .am-subnav__group-title {
   font-size: 18px;
   font-weight: 600;
-  color: #111827;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
 }
 
 .am-subnav__group-title--small {
@@ -2086,7 +499,7 @@ function getReadTime(content) {
 
 .am-subnav__group-icon {
   font-size: 16px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin-right: 6px;
 }
 
@@ -2098,14 +511,14 @@ function getReadTime(content) {
   height: 24px;
   border: none;
   background: transparent;
-  border-radius: 4px;
-  color: #6B7280;
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   cursor: pointer;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
 .am-subnav__group-edit:hover {
-  background-color: #F3F4F6;
+  background-color: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .am-subnav__group-edit .material-symbols-rounded {
@@ -2120,27 +533,27 @@ function getReadTime(content) {
   padding: 0 12px;
   border: none;
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 14px;
   color: #374151;
   cursor: pointer;
-  transition: all 100ms;
+  transition: all var(--md-sys-motion-duration-short1);
   font-family: inherit;
   width: 100%;
   text-align: left;
 }
 
 .am-subnav__item:hover {
-  background-color: #F9FAFB;
+  background-color: var(--md-sys-color-surface, #fffbfe);
 }
 
 .am-subnav__item--active {
   background-color: #EEF2FF;
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .am-subnav__item--active .am-subnav__item-count {
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .am-subnav__item-label {
@@ -2149,19 +562,19 @@ function getReadTime(content) {
 
 .am-subnav__item-count {
   font-size: 13px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .am-subnav__cat-dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: var(--md-sys-shape-corner-full);
   flex-shrink: 0;
 }
 
 .am-subnav__divider {
   height: 1px;
-  background-color: #F3F4F6;
+  background-color: var(--md-sys-color-surface-container-high, #ece6f0);
   margin: 12px 16px;
 }
 
@@ -2174,22 +587,22 @@ function getReadTime(content) {
   margin-top: 4px;
   border: none;
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   cursor: pointer;
-  transition: background-color 100ms;
+  transition: background-color var(--md-sys-motion-duration-short1);
   font-family: 'Google Sans Text', 'Google Sans', 'Noto Sans SC', sans-serif;
   padding: 0;
 }
 
 .am-subnav__expand:hover {
-  background-color: #F3F4F6;
+  background-color: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .am-subnav__expand-dots {
   font-family: 'Google Sans Text', 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 14px;
   letter-spacing: 2px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   user-select: none;
 }
 
@@ -2197,18 +610,18 @@ function getReadTime(content) {
 .tag-color-dot-btn {
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: var(--md-sys-shape-corner-full);
   border: 2px solid transparent;
   cursor: pointer;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   padding: 0;
 }
 .tag-color-dot-btn:hover {
   transform: scale(1.2);
 }
 .tag-color-dot-btn--active {
-  border-color: #111827;
-  box-shadow: 0 0 0 1px #FFFFFF;
+  border-color: var(--md-sys-color-on-surface, #1c1b1f);
+  box-shadow: 0 0 0 1px var(--md-sys-color-surface-container, #f3edf7);
 }
 
 /* ======== 主内容区 ======== */
@@ -2218,7 +631,7 @@ function getReadTime(content) {
   min-width: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #D1D5DB transparent;
+  scrollbar-color: var(--md-sys-color-outline, #cac4d0) transparent;
 }
 
 .am-main::-webkit-scrollbar {
@@ -2230,8 +643,8 @@ function getReadTime(content) {
 }
 
 .am-main::-webkit-scrollbar-thumb {
-  background-color: #D1D5DB;
-  border-radius: 3px;
+  background-color: var(--md-sys-color-outline, #cac4d0);
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
 /* ======== 页面标题 ======== */
@@ -2242,14 +655,14 @@ function getReadTime(content) {
 .am-page-header__title {
   font-size: 24px;
   font-weight: 700;
-  color: #111827;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0 0 4px;
   line-height: 32px;
 }
 
 .am-page-header__subtitle {
   font-size: 14px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin: 0;
   line-height: 20px;
 }
@@ -2270,15 +683,15 @@ function getReadTime(content) {
   gap: 8px;
   height: 40px;
   padding: 0 16px;
-  background-color: #FFFFFF;
-  border-radius: 8px;
-  border: 1px solid #E5E7EB;
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  border-radius: var(--md-sys-shape-corner-small);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   flex: 0 1 360px;
 }
 
 .am-filter-bar__search .material-symbols-rounded {
   font-size: 16px;
-  color: #9CA3AF;
+  color: var(--md-sys-color-outline, #cac4d0);
 }
 
 .am-filter-bar__search-input {
@@ -2293,7 +706,7 @@ function getReadTime(content) {
 }
 
 .am-filter-bar__search-input::placeholder {
-  color: #9CA3AF;
+  color: var(--md-sys-color-outline, #cac4d0);
 }
 
 .am-sort-btn {
@@ -2302,33 +715,33 @@ function getReadTime(content) {
   gap: 4px;
   height: 40px;
   padding: 0 16px;
-  border: 1px solid #E5E7EB;
-  background-color: #FFFFFF;
-  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 14px;
   color: #374151;
   cursor: pointer;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   font-family: inherit;
 }
 
 .am-sort-btn:hover {
-  border-color: #6366F1;
-  color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .am-sort-btn .material-symbols-rounded {
   font-size: 16px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 /* ======== 文章列表表格 ======== */
 .am-table {
-  background-color: #FFFFFF;
-  border: 1px solid #F3F4F6;
-  border-radius: 12px;
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  border: 1px solid var(--md-sys-color-surface-container-high, #ece6f0);
+  border-radius: var(--md-sys-shape-corner-medium);
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 /* ======== 文章行（无表头） ======== */
@@ -2338,9 +751,9 @@ function getReadTime(content) {
   align-items: center;
   height: 88px;
   padding: 0 16px;
-  border-bottom: 1px solid #F3F4F6;
+  border-bottom: 1px solid var(--md-sys-color-surface-container-high, #ece6f0);
   cursor: pointer;
-  transition: background-color 100ms;
+  transition: background-color var(--md-sys-motion-duration-short1);
   gap: 12px;
 }
 
@@ -2349,7 +762,7 @@ function getReadTime(content) {
 }
 
 .am-article-row:hover {
-  background-color: #F9FAFB;
+  background-color: var(--md-sys-color-surface, #fffbfe);
 }
 
 .am-article-row--selected {
@@ -2374,13 +787,13 @@ function getReadTime(content) {
   justify-content: center;
   width: 64px;
   height: 64px;
-  border-radius: 10px;
+  border-radius: var(--md-sys-shape-corner-medium);
   flex-shrink: 0;
 }
 
 .am-article-row__thumb--published {
-  background-color: #ECFDF5;
-  color: #10B981;
+  background-color: var(--md-sys-color-tertiary-container, #ffd8e4);
+  color: var(--md-sys-color-tertiary, #7d5260);
 }
 
 .am-article-row__thumb--draft {
@@ -2402,7 +815,7 @@ function getReadTime(content) {
 .am-article-row__title {
   font-size: 15px;
   font-weight: 600;
-  color: #111827;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2411,7 +824,7 @@ function getReadTime(content) {
 
 .am-article-row__desc {
   font-size: 13px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2421,7 +834,7 @@ function getReadTime(content) {
 .am-article-row__col-date,
 .am-article-row__col-readtime {
   font-size: 13px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .am-article-row__col-tags {
@@ -2440,18 +853,18 @@ function getReadTime(content) {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-button);
   font-size: 11px;
   font-weight: 500;
-  color: #6B7280;
-  background-color: #F3F4F6;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  background-color: var(--md-sys-color-surface-container-high, #ece6f0);
   white-space: nowrap;
   flex-shrink: 0;
 }
 
 .am-article-row__col-tags-placeholder {
   font-size: 14px;
-  color: #9CA3AF;
+  color: var(--md-sys-color-outline, #cac4d0);
 }
 
 .am-article-row__menu {
@@ -2462,14 +875,14 @@ function getReadTime(content) {
   height: 32px;
   border: none;
   background: transparent;
-  border-radius: 6px;
-  color: #9CA3AF;
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-outline, #cac4d0);
   cursor: pointer;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
 .am-article-row__menu:hover {
-  background-color: #F3F4F6;
+  background-color: var(--md-sys-color-surface-container-high, #ece6f0);
   color: #374151;
 }
 
@@ -2504,27 +917,27 @@ function getReadTime(content) {
   justify-content: center;
   width: 20px;
   height: 20px;
-  border: 1px solid #D1D5DB;
-  border-radius: 4px;
-  background-color: #FFFFFF;
-  transition: all 150ms;
+  border: 1px solid var(--md-sys-color-outline, #cac4d0);
+  border-radius: var(--md-sys-shape-corner-extra-small);
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
 .am-checkbox__box::after {
   content: '';
   width: 10px;
   height: 10px;
-  background-color: #FFFFFF;
-  border-radius: 1px;
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  border-radius: var(--md-sys-shape-corner-none);
   opacity: 0;
   transform: scale(0);
-  transition: all 100ms;
+  transition: all var(--md-sys-motion-duration-short1);
   clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
 }
 
 .am-checkbox input:checked ~ .am-checkbox__box {
-  background-color: #6366F1;
-  border-color: #6366F1;
+  background-color: var(--md-sys-color-primary, #6750a4);
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 .am-checkbox input:checked ~ .am-checkbox__box::after {
@@ -2533,7 +946,7 @@ function getReadTime(content) {
 }
 
 .am-checkbox input:focus-visible ~ .am-checkbox__box {
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+  box-shadow: 0 0 0 3px rgba(103, 80, 164, 0.2);
 }
 
 /* ======== 状态标签 ======== */
@@ -2542,7 +955,7 @@ function getReadTime(content) {
   align-items: center;
   height: 24px;
   padding: 4px 12px;
-  border-radius: 20px;
+  border-radius: var(--md-sys-shape-corner-button);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -2556,10 +969,10 @@ function getReadTime(content) {
   height: 48px;
   padding: 0 16px;
   margin-top: 12px;
-  background-color: #FFFFFF;
-  border: 1px solid #F3F4F6;
-  border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  border: 1px solid var(--md-sys-color-surface-container-high, #ece6f0);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-1);
   gap: 12px;
 }
 
@@ -2571,7 +984,7 @@ function getReadTime(content) {
 
 .am-bottom-bar__count {
   font-size: 14px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .am-bottom-bar__actions {
@@ -2585,13 +998,13 @@ function getReadTime(content) {
   gap: 4px;
   height: 32px;
   padding: 0 14px;
-  border: 1px solid #E5E7EB;
-  background: #FFFFFF;
-  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 13px;
   color: #374151;
   cursor: pointer;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   font-family: inherit;
 }
 
@@ -2601,7 +1014,7 @@ function getReadTime(content) {
 }
 
 .am-bottom-bar__btn:not(:disabled):hover {
-  background-color: #F3F4F6;
+  background-color: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .am-bottom-bar__btn--icon {
@@ -2615,12 +1028,12 @@ function getReadTime(content) {
 }
 
 .am-bottom-bar__btn--danger {
-  color: #EF4444;
+  color: var(--md-sys-color-error, #b3261e);
 }
 
 .am-bottom-bar__btn--danger:not(:disabled):hover {
-  background-color: #FEF2F2;
-  border-color: #FECACA;
+  background-color: var(--md-sys-color-error-container, #f9dedc);
+  border-color: var(--md-sys-color-error, #b3261e);
 }
 
 /* ======== 分页 ======== */
@@ -2636,17 +1049,17 @@ function getReadTime(content) {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border: 1px solid #E5E7EB;
-  background: #FFFFFF;
-  border-radius: 6px;
-  color: #6B7280;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-small);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   cursor: pointer;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
 .am-pagination__btn:hover:not(:disabled) {
-  border-color: #6366F1;
-  color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .am-pagination__btn:disabled {
@@ -2665,31 +1078,31 @@ function getReadTime(content) {
   min-width: 32px;
   height: 32px;
   padding: 0 8px;
-  border: 1px solid #E5E7EB;
-  background: #FFFFFF;
-  border-radius: 6px;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 14px;
   font-weight: 500;
   color: #374151;
   cursor: pointer;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   font-family: inherit;
 }
 
 .am-pagination__page:hover {
-  border-color: #6366F1;
-  color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .am-pagination__page--active {
   background-color: #EEF2FF;
   border-color: #EEF2FF;
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .am-pagination__page--active:hover {
   background-color: #E5E1FF;
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 /* ======== 空状态 ======== */
@@ -2699,15 +1112,15 @@ function getReadTime(content) {
   align-items: center;
   justify-content: center;
   padding: 64px 32px;
-  background-color: #FFFFFF;
-  border: 1px solid #F3F4F6;
-  border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  background-color: var(--md-sys-color-on-primary, #ffffff);
+  border: 1px solid var(--md-sys-color-surface-container-high, #ece6f0);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 .am-empty__icon {
   font-size: 48px;
-  color: #9CA3AF;
+  color: var(--md-sys-color-outline, #cac4d0);
   opacity: 0.5;
   margin-bottom: 16px;
 }
@@ -2715,13 +1128,13 @@ function getReadTime(content) {
 .am-empty__title {
   font-size: 16px;
   font-weight: 600;
-  color: #111827;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0 0 4px;
 }
 
 .am-empty__desc {
   font-size: 14px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin: 0;
 }
 
@@ -2736,7 +1149,7 @@ function getReadTime(content) {
 
 /* 编辑器进入：从右侧滑入 + 淡入 */
 .ed--enter {
-  animation: editor-slide-in 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: editor-slide-in var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
 @keyframes editor-slide-in {
@@ -2752,7 +1165,7 @@ function getReadTime(content) {
 
 /* 列表进入：轻微淡入 + 上移 */
 .am-list--enter {
-  animation: list-fade-in 250ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: list-fade-in var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
 .am-list-wrapper {
@@ -2787,8 +1200,8 @@ function getReadTime(content) {
 .ed-topbar {
   display: flex;
   flex-direction: column;
-  background: #FFFFFF;
-  border-bottom: 1px solid #F0F0F5;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-bottom: 1px solid var(--md-sys-color-surface-container, #f3edf7);
   flex-shrink: 0;
 }
 
@@ -2808,15 +1221,15 @@ function getReadTime(content) {
   width: 320px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  background: #FFFFFF;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container, #f3edf7);
   flex-shrink: 0;
 }
 
 .ed-topbar__search .material-symbols-rounded {
   font-size: 14px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-topbar__search-input {
@@ -2824,20 +1237,20 @@ function getReadTime(content) {
   background: transparent;
   outline: none;
   font-size: 13px;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   flex: 1;
   min-width: 0;
   font-family: inherit;
 }
 
 .ed-topbar__search-input::placeholder {
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-topbar__search-shortcut {
   font-size: 11px;
   font-weight: 500;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   flex-shrink: 0;
 }
 
@@ -2874,14 +1287,14 @@ function getReadTime(content) {
   height: 28px;
   border: none;
   background: none;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   flex-shrink: 0;
 }
 
 .ed-topbar__back:hover {
-  background: #F3F4F6;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .ed-topbar__back .material-symbols-rounded {
@@ -2891,24 +1304,24 @@ function getReadTime(content) {
 .ed-topbar__crumb {
   font-size: 14px;
   font-weight: 400;
-  color: #334155;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .ed-topbar__crumb:hover {
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-topbar__chevron {
   font-size: 10px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-topbar__current {
   font-size: 14px;
   font-weight: 500;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2919,7 +1332,7 @@ function getReadTime(content) {
   align-items: center;
   padding: 2px 10px;
   height: 20px;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
@@ -2932,8 +1345,8 @@ function getReadTime(content) {
 }
 
 .ed-topbar__badge--published {
-  background: #ECFDF5;
-  color: #065F46;
+  background: var(--md-sys-color-tertiary-container, #ffd8e4);
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
 }
 
 .ed-topbar__save {
@@ -2947,12 +1360,12 @@ function getReadTime(content) {
   align-items: center;
   gap: 8px;
   font-size: 12px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .ed-topbar__save-check {
   font-size: 12px;
-  color: #10B981;
+  color: var(--md-sys-color-tertiary, #7d5260);
 }
 
 /* ======== 编辑器通用按钮 ======== */
@@ -2962,7 +1375,7 @@ function getReadTime(content) {
   gap: 6px;
   padding: 0 16px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
@@ -2981,23 +1394,23 @@ function getReadTime(content) {
 }
 
 .ed-btn--outlined {
-  background: #FFFFFF;
-  border-color: #E2E8F0;
-  color: #334155;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-color: var(--md-sys-color-outline-variant, #e6e0e9);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .ed-btn--outlined:hover {
-  background: #F8FAFC;
+  background: var(--md-sys-color-surface, #fffbfe);
 }
 
 .ed-btn--filled {
-  background: #6366F1;
-  color: #FFFFFF;
+  background: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-primary, #ffffff);
   border-color: transparent;
 }
 
 .ed-btn--filled:hover {
-  background: #4F46E5;
+  background: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-btn--filled:disabled {
@@ -3030,8 +1443,8 @@ function getReadTime(content) {
 
 /* ======== 左栏：大纲 Outline ======== */
 .ed-outline {
-  background: #FFFFFF;
-  border-right: 1px solid #F0F0F5;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-right: 1px solid var(--md-sys-color-surface-container, #f3edf7);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -3048,7 +1461,7 @@ function getReadTime(content) {
 .ed-outline__title {
   font-size: 14px;
   font-weight: 600;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
 }
 
 .ed-outline__add {
@@ -3059,13 +1472,13 @@ function getReadTime(content) {
   height: 24px;
   border: none;
   background: none;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
 .ed-outline__add:hover {
-  background: #F3F4F6;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .ed-outline__add .material-symbols-rounded {
@@ -3087,22 +1500,23 @@ function getReadTime(content) {
   border: none;
   background: none;
   cursor: pointer;
-  border-radius: 6px;
+  cursor: pointer;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 13px;
-  color: #334155;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   text-align: left;
   gap: 6px;
   transition: background 0.12s;
 }
 
 .ed-outline__item:hover {
-  background: #F8FAFC;
+  background: var(--md-sys-color-surface, #fffbfe);
 }
 
 .ed-outline__item--h3 {
   padding-left: 16px;
   font-weight: 400;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .ed-outline__item-label {
@@ -3121,9 +1535,9 @@ function getReadTime(content) {
   height: 20px;
   border: none;
   background: none;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   flex-shrink: 0;
 }
 
@@ -3139,7 +1553,7 @@ function getReadTime(content) {
   padding: 24px 16px;
   text-align: center;
   font-size: 13px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 /* ======== 中栏：主编辑区 ======== */
@@ -3148,7 +1562,7 @@ function getReadTime(content) {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  background: #FFFFFF;
+  background: var(--md-sys-color-surface-container, #f3edf7);
 }
 
 /* 格式化工具栏 */
@@ -3157,7 +1571,7 @@ function getReadTime(content) {
   align-items: center;
   padding: 4px 16px;
   height: 40px;
-  border-bottom: 1px solid #F0F0F5;
+  border-bottom: 1px solid var(--md-sys-color-surface-container, #f3edf7);
   gap: 4px;
   flex-shrink: 0;
 }
@@ -3184,23 +1598,23 @@ function getReadTime(content) {
   gap: 4px;
   padding: 0 10px;
   height: 32px;
-  border: 1px solid #E2E8F0;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   background: none;
-  color: #334155;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   white-space: nowrap;
 }
 
 .ed-toolbar__heading-btn:hover {
-  background: #F3F4F6;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .ed-toolbar__heading-btn .material-symbols-rounded {
   font-size: 12px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 /* Unified dropdown animate — all dropdown menus share this class */
@@ -3211,7 +1625,7 @@ function getReadTime(content) {
   border-width: 0;
   box-shadow: none;
   padding: 0;
-  transition: opacity 0.18s ease, max-height 0.22s ease, border-width 0s 0.22s, box-shadow 0s 0.22s;
+  transition: opacity 0.18s var(--md-sys-motion-easing-standard), max-height 0.22s var(--md-sys-motion-easing-standard), border-width 0s 0.22s, box-shadow 0s 0.22s;
 }
 
 .ed-dropdown-animate--open {
@@ -3219,14 +1633,14 @@ function getReadTime(content) {
   max-height: 300px;
   overflow-y: auto;
   border-width: 1px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-  transition: opacity 0.18s ease, max-height 0.22s ease, border-width 0s 0s, box-shadow 0s 0s;
+  box-shadow: var(--md-sys-elevation-1);
+  transition: opacity 0.18s var(--md-sys-motion-easing-standard), max-height 0.22s var(--md-sys-motion-easing-standard), border-width 0s 0s, box-shadow 0s 0s;
 }
 
 /* Heading dropdown menu specific — inherits pad from animate open state */
 .ed-toolbar__heading-menu.ed-dropdown-animate--open {
   padding: 4px 0;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 /* Heading dropdown */
@@ -3240,9 +1654,9 @@ function getReadTime(content) {
   left: 0;
   margin-top: 4px;
   min-width: 160px;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   z-index: 100;
 }
 
@@ -3254,16 +1668,16 @@ function getReadTime(content) {
   background: none;
   text-align: left;
   cursor: pointer;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
 }
 
 .ed-toolbar__heading-option:hover {
-  background: #F3F4F6;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .ed-toolbar__heading-option--active {
   background: #EEF2FF;
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-toolbar__heading-preview {
@@ -3277,13 +1691,13 @@ function getReadTime(content) {
 
 .ed-toolbar__icon-btn--active {
   background: #EEF2FF;
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-toolbar__divider {
   width: 1px;
   height: 20px;
-  background: #E2E8F0;
+  background: var(--md-sys-color-outline-variant, #e6e0e9);
   margin: 0 8px;
   align-self: center;
 }
@@ -3296,16 +1710,16 @@ function getReadTime(content) {
   height: 32px;
   border: none;
   background: none;
-  color: #334155;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 14px;
   transition: background 0.12s;
 }
 
 .ed-toolbar__icon-btn:hover {
-  background: #F3F4F6;
-  color: #1E293B;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  color: var(--md-sys-color-on-surface, #1c1b1f);
 }
 
 .ed-toolbar__icon-btn .material-symbols-rounded {
@@ -3329,13 +1743,13 @@ function getReadTime(content) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 36px;
   font-weight: 700;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   outline: none;
   line-height: 1.2;
 }
 
 .ed-content__title::placeholder {
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-content__excerpt {
@@ -3345,13 +1759,13 @@ function getReadTime(content) {
   background: transparent;
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 16px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   outline: none;
   line-height: 1.5;
 }
 
 .ed-content__excerpt::placeholder {
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-content__editor-body {
@@ -3376,7 +1790,7 @@ function getReadTime(content) {
 }
 
 .ed-content__editor-body--split .ed-content__textarea {
-  border-right: 1px solid #F0F0F5;
+  border-right: 1px solid var(--md-sys-color-surface-container, #f3edf7);
 }
 
 .ed-content__textarea {
@@ -3385,8 +1799,8 @@ function getReadTime(content) {
   min-height: 400px;
   padding: 16px 48px 24px;
   border: none;
-  background: #FFFFFF;
-  color: #334155;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-family: 'Google Sans', 'Noto Sans SC', 'Google Sans Mono', monospace;
   font-size: 15px;
   line-height: 1.7;
@@ -3399,13 +1813,13 @@ function getReadTime(content) {
 .ed-content__preview {
   width: 100%;
   padding: 16px 48px 24px;
-  background: #FFFFFF;
+  background: var(--md-sys-color-surface-container, #f3edf7);
   overflow-y: auto;
   min-height: 400px;
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 15px;
   line-height: 1.7;
-  color: #334155;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 /* 底部状态栏 */
@@ -3415,8 +1829,8 @@ function getReadTime(content) {
   justify-content: space-between;
   padding: 0 16px;
   height: 36px;
-  border-top: 1px solid #F0F0F5;
-  background: #FFFFFF;
+  border-top: 1px solid var(--md-sys-color-surface-container, #f3edf7);
+  background: var(--md-sys-color-surface-container, #f3edf7);
   flex-shrink: 0;
 }
 
@@ -3430,10 +1844,10 @@ function getReadTime(content) {
   align-items: center;
   padding: 2px 8px;
   height: 28px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-size: 12px;
   font-weight: 500;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   cursor: default;
 }
 
@@ -3445,7 +1859,7 @@ function getReadTime(content) {
 
 .ed-bottombar__stat {
   font-size: 12px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   white-space: nowrap;
 }
 
@@ -3458,16 +1872,16 @@ function getReadTime(content) {
   height: 28px;
   border: none;
   background: none;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   text-decoration: none;
 }
 
 .ed-bottombar__icon-btn:hover {
-  background: #F3F4F6;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .ed-bottombar__icon-btn .material-symbols-rounded {
@@ -3477,7 +1891,7 @@ function getReadTime(content) {
 /* ======== 右栏：文档设置 ======== */
 .ed-settings {
   background: #FAFAFC;
-  border-left: 1px solid #F0F0F5;
+  border-left: 1px solid var(--md-sys-color-surface-container, #f3edf7);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
@@ -3487,7 +1901,7 @@ function getReadTime(content) {
   padding: 14px 16px 4px;
   font-size: 14px;
   font-weight: 600;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   flex-shrink: 0;
 }
 
@@ -3504,15 +1918,15 @@ function getReadTime(content) {
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  background: #FFFFFF;
-  border: 1px solid #F0F0F5;
-  border-radius: 10px;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-medium);
 }
 
 .ed-settings__section-title {
   font-size: 13px;
   font-weight: 600;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0;
   display: flex;
   align-items: center;
@@ -3521,8 +1935,8 @@ function getReadTime(content) {
 
 .ed-settings__section-arrow {
   font-size: 16px;
-  color: #64748B;
-  transition: transform 0.2s;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  transition: transform var(--md-sys-motion-duration-short2);
 }
 
 .ed-settings__section-arrow--open {
@@ -3532,20 +1946,20 @@ function getReadTime(content) {
 .ed-settings__section--collapsible {
   cursor: pointer;
   padding: 12px 16px;
-  border-top: 1px solid #F0F0F5;
-  border-radius: 10px;
-  background: #FFFFFF;
+  border-top: 1px solid var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container, #f3edf7);
 }
 
 .ed-settings__section--collapsible:hover .ed-settings__section-title {
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 /* Collapsible body — smooth expand/collapse animation */
 .ed-settings__collapsible-body {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.25s ease;
+  transition: max-height var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard);
 }
 
 .ed-settings__collapsible-body--open {
@@ -3567,7 +1981,7 @@ function getReadTime(content) {
 
 .ed-toggle-row__label {
   font-size: 13px;
-  color: #334155;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   line-height: 1.4;
 }
 
@@ -3575,17 +1989,17 @@ function getReadTime(content) {
   position: relative;
   width: 44px;
   height: 24px;
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
   border: none;
   cursor: pointer;
-  background: #CBD5E1;
-  transition: background 0.2s ease;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   flex-shrink: 0;
   padding: 0;
 }
 
 .ed-toggle-switch--on {
-  background: #6366F1;
+  background: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-toggle-switch__thumb {
@@ -3594,10 +2008,10 @@ function getReadTime(content) {
   left: 2px;
   width: 20px;
   height: 20px;
-  border-radius: 50%;
-  background: #FFFFFF;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container, #f3edf7);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-  transition: transform 0.2s ease;
+  transition: transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
 .ed-toggle-switch--on .ed-toggle-switch__thumb {
@@ -3617,15 +2031,15 @@ function getReadTime(content) {
   align-items: center;
   justify-content: space-between;
   padding: 6px 10px;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
+  background: var(--md-sys-color-surface, #fffbfe);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   gap: 8px;
 }
 
 .ed-related-item__title {
   font-size: 13px;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3640,10 +2054,10 @@ function getReadTime(content) {
   width: 24px;
   height: 24px;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
   cursor: pointer;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   flex-shrink: 0;
   padding: 0;
   transition: background 0.15s, color 0.15s;
@@ -3651,7 +2065,7 @@ function getReadTime(content) {
 
 .ed-related-item__remove:hover {
   background: #FEE2E2;
-  color: #EF4444;
+  color: var(--md-sys-color-error, #b3261e);
 }
 
 .ed-related-item__remove .material-symbols-rounded {
@@ -3667,10 +2081,10 @@ function getReadTime(content) {
   position: fixed;
   left: 0;
   right: 0;
-  background: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
+  box-shadow: var(--md-sys-elevation-1);
   max-height: 240px;
   overflow-y: auto;
 }
@@ -3678,7 +2092,7 @@ function getReadTime(content) {
 .ed-related-dropdown__loading {
   padding: 10px 12px;
   font-size: 13px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-related-dropdown__item {
@@ -3699,7 +2113,7 @@ function getReadTime(content) {
 
 .ed-related-dropdown__title {
   font-size: 13px;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3708,15 +2122,15 @@ function getReadTime(content) {
 
 .ed-related-dropdown__slug {
   font-size: 11px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   margin-top: 2px;
 }
 
 .ed-settings__section--danger {
   padding: 16px;
-  border-top: 1px solid #F0F0F5;
-  border: 1px solid #F0F0F5;
-  background: #FFFFFF;
+  border-top: 1px solid var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-surface-container, #f3edf7);
+  background: var(--md-sys-color-surface-container, #f3edf7);
 }
 
 /* Dropdown */
@@ -3726,21 +2140,21 @@ function getReadTime(content) {
   width: 100%;
   padding: 0 12px;
   height: 32px;
-  border: 1px solid #E2E8F0;
-  border-radius: 6px;
-  background: #FFFFFF;
-  color: #334155;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-size: 13px;
   cursor: pointer;
   gap: 8px;
 }
 
 .ed-settings__dropdown:hover {
-  border-color: #94A3B8;
+  border-color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-settings__dropdown--sub {
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   margin-top: 8px;
 }
 
@@ -3751,14 +2165,14 @@ function getReadTime(content) {
 .ed-settings__dropdown-arrow {
   margin-left: auto;
   font-size: 12px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 /* Status dot */
 .ed-settings__status-dot {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: var(--md-sys-shape-corner-full);
   flex-shrink: 0;
 }
 
@@ -3767,7 +2181,7 @@ function getReadTime(content) {
 }
 
 .ed-settings__status-dot--published {
-  background: #10B981;
+  background: var(--md-sys-color-tertiary, #7d5260);
 }
 
 /* Dropdown wrapper — positions the floating menu relative to the button */
@@ -3784,8 +2198,8 @@ function getReadTime(content) {
   margin-top: 4px;
   display: flex;
   flex-direction: column;
-  border-radius: 6px;
-  background: #FFFFFF;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container, #f3edf7);
   z-index: 10;
 }
 
@@ -3801,19 +2215,19 @@ function getReadTime(content) {
   padding: 8px 12px;
   border: none;
   background: none;
-  color: #334155;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-size: 13px;
   cursor: pointer;
   text-align: left;
 }
 
 .ed-settings__dropdown-menu button:hover {
-  background: #F3F4F6;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .ed-settings__helper {
   font-size: 12px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin: 0;
   font-weight: 400;
 }
@@ -3823,15 +2237,15 @@ function getReadTime(content) {
   display: flex;
   align-items: center;
   height: 32px;
-  border: 1px solid #E2E8F0;
-  border-radius: 6px;
-  background: #FFFFFF;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-surface-container, #f3edf7);
   overflow: hidden;
   transition: border-color 0.15s;
 }
 
 .ed-settings__date-input-wrap:focus-within {
-  border-color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-settings__date-icon {
@@ -3841,7 +2255,7 @@ function getReadTime(content) {
   width: 32px;
   height: 32px;
   font-size: 16px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   flex-shrink: 0;
 }
 
@@ -3851,7 +2265,7 @@ function getReadTime(content) {
   border: none;
   outline: none;
   font-size: 13px;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   background: transparent;
   padding: 0 4px 0 0;
   font-family: inherit;
@@ -3871,17 +2285,17 @@ function getReadTime(content) {
   height: 28px;
   border: none;
   background: none;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   cursor: pointer;
   padding: 0;
   margin-right: 2px;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   flex-shrink: 0;
 }
 
 .ed-settings__date-clear:hover {
-  background: #F3F4F6;
-  color: #64748B;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .ed-settings__date-clear .material-symbols-rounded {
@@ -3901,11 +2315,11 @@ function getReadTime(content) {
   gap: 4px;
   padding: 0 8px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 12px;
   font-weight: 500;
   background: #EEF2FF;
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-settings__tag-remove {
@@ -3916,14 +2330,14 @@ function getReadTime(content) {
   height: 16px;
   border: none;
   background: none;
-  color: #6366F1;
+  color: var(--md-sys-color-primary, #6750a4);
   cursor: pointer;
-  border-radius: 2px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   padding: 0;
 }
 
 .ed-settings__tag-remove:hover {
-  background: rgba(99, 102, 241, 0.15);
+  background: rgba(103, 80, 164, 0.15);
 }
 
 .ed-settings__tag-remove .material-symbols-rounded {
@@ -3937,16 +2351,16 @@ function getReadTime(content) {
   padding: 0 10px;
   height: 28px;
   border: none;
-  background: #F3F4F6;
-  color: #64748B;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 
 .ed-settings__tag-add:hover {
-  background: #E2E8F0;
+  background: var(--md-sys-color-outline-variant, #e6e0e9);
 }
 
 .ed-settings__tag-add .material-symbols-rounded {
@@ -3963,16 +2377,16 @@ function getReadTime(content) {
   flex: 1;
   padding: 0 10px;
   height: 32px;
-  border: 1px solid #E2E8F0;
-  border-radius: 6px;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 12px;
   outline: none;
-  background: #FFFFFF;
-  color: #1E293B;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  color: var(--md-sys-color-on-surface, #1c1b1f);
 }
 
 .ed-settings__tag-input:focus {
-  border-color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-settings__tag-input-confirm {
@@ -3982,10 +2396,10 @@ function getReadTime(content) {
   align-items: center;
   justify-content: center;
   border: none;
-  background: #6366F1;
-  color: #FFFFFF;
+  background: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-primary, #ffffff);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 
 .ed-settings__tag-input-confirm .material-symbols-rounded {
@@ -4002,14 +2416,14 @@ function getReadTime(content) {
 .ed-settings__featured-placeholder {
   width: 100%;
   height: 120px;
-  background: #F3F4F6;
-  border-radius: 8px;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  border-radius: var(--md-sys-shape-corner-small);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   cursor: pointer;
   font-size: 12px;
 }
@@ -4027,7 +2441,7 @@ function getReadTime(content) {
 
 .ed-settings__alt-label {
   font-size: 12px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin-top: 4px;
   font-weight: 400;
 }
@@ -4036,21 +2450,21 @@ function getReadTime(content) {
   width: 100%;
   padding: 0 10px;
   height: 32px;
-  border: 1px solid #E2E8F0;
-  border-radius: 6px;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 12px;
   outline: none;
-  background: #FFFFFF;
-  color: #1E293B;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   box-sizing: border-box;
 }
 
 .ed-settings__alt-input:focus {
-  border-color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 .ed-settings__alt-input::placeholder {
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
 }
 
 .ed-settings__textarea-field {
@@ -4062,7 +2476,7 @@ function getReadTime(content) {
 }
 
 .ed-settings__textarea-field:focus {
-  border-color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 /* Delete button */
@@ -4074,16 +2488,16 @@ function getReadTime(content) {
   height: 32px;
   border: none;
   background: none;
-  color: #EF4444;
+  color: var(--md-sys-color-error, #b3261e);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--md-sys-shape-corner-small);
   width: 100%;
 }
 
 .ed-settings__delete-btn:hover {
-  background: #FEF2F2;
+  background: var(--md-sys-color-error-container, #f9dedc);
 }
 
 .ed-settings__delete-btn .material-symbols-rounded {
@@ -4097,34 +2511,34 @@ function getReadTime(content) {
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  border-radius: 10px;
-  background: #ECFDF5;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-tertiary-container, #ffd8e4);
   position: fixed;
   top: 16px;
   right: 16px;
   z-index: 10000;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  animation: noticeSlideIn 300ms cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: var(--md-sys-elevation-1);
+  animation: noticeSlideIn var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .operation-notice--error {
-  background: #FEF2F2;
+  background: var(--md-sys-color-error-container, #f9dedc);
 }
 
 .operation-notice__icon {
   font-size: 18px;
-  color: #065F46;
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
 }
 
 .operation-notice--error .operation-notice__icon {
-  color: #DC2626;
+  color: var(--md-sys-color-error, #b3261e);
 }
 
 .operation-notice__text {
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: #065F46;
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
 }
 
 .operation-notice--error .operation-notice__text {
@@ -4140,7 +2554,7 @@ function getReadTime(content) {
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: dialog-overlay-in 150ms ease;
+  animation: dialog-overlay-in 150ms var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 @keyframes dialog-overlay-in {
@@ -4149,13 +2563,13 @@ function getReadTime(content) {
 }
 
 .am-native-dialog {
-  background: #FFFFFF;
-  border-radius: 12px;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-medium);
   padding: 24px;
   min-width: 360px;
   max-width: 480px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-  animation: dialog-content-in 200ms cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: var(--md-sys-elevation-5);
+  animation: dialog-content-in var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .am-native-dialog--wide {
@@ -4170,13 +2584,13 @@ function getReadTime(content) {
 .am-native-dialog__headline {
   font-size: 18px;
   font-weight: 600;
-  color: #111827;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0 0 12px;
 }
 
 .am-native-dialog__content {
   font-size: 14px;
-  color: #6B7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   line-height: 1.6;
   margin: 0 0 24px;
 }
@@ -4190,33 +2604,33 @@ function getReadTime(content) {
 .am-native-dialog__btn {
   padding: 8px 20px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  background: #F3F4F6;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
   color: #374151;
-  transition: all 150ms;
+  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   font-family: inherit;
 }
 
 .am-native-dialog__btn:hover {
-  background: #E5E7EB;
+  background: var(--md-sys-color-outline-variant, #e6e0e9);
 }
 
 .am-native-dialog__btn--danger {
-  background: #EF4444;
-  color: #FFFFFF;
+  background: var(--md-sys-color-error, #b3261e);
+  color: var(--md-sys-color-on-error, #ffffff);
 }
 
 .am-native-dialog__btn--danger:hover {
-  background: #DC2626;
+  background: var(--md-sys-color-error, #b3261e);
 }
 
 .am-native-dialog__btn--danger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  background: #EF4444;
+  background: var(--md-sys-color-error, #b3261e);
 }
 
 @keyframes noticeSlideIn {
@@ -4226,7 +2640,7 @@ function getReadTime(content) {
 
 /* ======== fadeIn 动画 ======== */
 .content-fadein {
-  animation: admin-fadein 200ms linear 200ms both;
+  animation: admin-fadein var(--md-sys-motion-duration-short2) linear var(--md-sys-motion-duration-short2) both;
 }
 
 @keyframes admin-fadein {
@@ -4339,13 +2753,13 @@ function getReadTime(content) {
   justify-content: center;
 }
 .ed-dialog {
-  background: #FFFFFF;
-  border-radius: 16px;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-large);
   width: 480px;
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 64px);
   overflow-y: auto;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  box-shadow: var(--md-sys-elevation-3);
 }
 .ed-dialog__header {
   display: flex;
@@ -4364,7 +2778,7 @@ function getReadTime(content) {
   border: none;
   background: none;
   cursor: pointer;
-  border-radius: 50%;
+  border-radius: var(--md-sys-shape-corner-full);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4387,16 +2801,16 @@ function getReadTime(content) {
   width: 100%;
   padding: 8px 12px;
   border: 1px solid #cac4d0;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 14px;
   color: #1c1b1f;
-  background: #FFFFFF;
+  background: var(--md-sys-color-surface-container, #f3edf7);
   outline: none;
   transition: border-color 0.15s;
   box-sizing: border-box;
 }
 .ed-dialog__input:focus {
-  border-color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 .ed-dialog__divider {
   display: flex;
@@ -4420,14 +2834,14 @@ function getReadTime(content) {
   gap: 8px;
   padding: 20px;
   border: 1.5px dashed #cac4d0;
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
   cursor: pointer;
   font-size: 14px;
   color: #49454f;
   transition: border-color 0.15s, background 0.15s;
 }
 .ed-dialog__upload-area:hover {
-  border-color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
   background: #f5f3ff;
 }
 .ed-dialog__upload-area--loading {
@@ -4436,9 +2850,9 @@ function getReadTime(content) {
 }
 .ed-dialog__preview {
   margin-top: 12px;
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
 }
 .ed-dialog__preview img {
   display: block;
@@ -4450,7 +2864,7 @@ function getReadTime(content) {
 .ed-dialog__preview-error {
   padding: 8px 12px;
   font-size: 13px;
-  color: #dc2626;
+  color: var(--md-sys-color-error, #b3261e);
 }
 .ed-dialog__footer {
   display: flex;
@@ -4473,16 +2887,16 @@ function getReadTime(content) {
 }
 .ed-content__preview :deep(.mio-image-elem .bordered) {
   display: flex;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   line-height: 0;
   font-size: 0;
 }
 .ed-content__preview :deep(.mio-image-elem .bordered img) {
   display: block;
   width: 100%;
-  border-radius: 0;
+  border-radius: var(--md-sys-shape-corner-none);
   margin: 0;
 }
 .ed-content__preview :deep(.mio-image-elem figcaption) {
@@ -4497,7 +2911,7 @@ function getReadTime(content) {
   font-variation-settings: "GRAD" 0, "opsz" 17;
   line-height: 20px;
   margin: 6px 10px 0;
-  color: #64748b;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 </style>
 
@@ -4505,8 +2919,8 @@ function getReadTime(content) {
 <style>
 /* ======== 状态标签颜色 ======== */
 .am-status-tag--published {
-  background: #ECFDF5;
-  color: #065F46;
+  background: var(--md-sys-color-tertiary-container, #ffd8e4);
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
 }
 
 .am-status-tag--draft {
@@ -4744,12 +3158,12 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .am-bottom-bar__btn--danger {
-  color: #F87171;
+  color: var(--md-sys-color-error, #f2b8b5);
 }
 
 [data-theme="dark"] .am-bottom-bar__btn--danger:not(:disabled):hover {
-  background-color: #450A0A;
-  border-color: #7F1D1D;
+  background-color: var(--md-sys-color-error-container, #8c1d18);
+  border-color: var(--md-sys-color-error, #f2b8b5);
 }
 
 /* ======== 暗色主题：分页 ======== */
@@ -4810,7 +3224,7 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .operation-notice--error {
-  background: #450A0A;
+  background: var(--md-sys-color-error-container, #8c1d18);
 }
 
 [data-theme="dark"] .operation-notice__icon {
@@ -4818,15 +3232,15 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .operation-notice--error .operation-notice__icon {
-  color: #FCA5A5;
+  color: var(--md-sys-color-error, #f2b8b5);
 }
 
 [data-theme="dark"] .operation-notice__text {
-  color: #A7F3D0;
+  color: var(--md-sys-color-on-tertiary-container, #ffd8e4);
 }
 
 [data-theme="dark"] .operation-notice--error .operation-notice__text {
-  color: #FECACA;
+  color: var(--md-sys-color-on-error-container, #f9dedc);
 }
 
 /* ======== 暗色主题：骨架屏 ======== */
@@ -4857,14 +3271,7 @@ function getReadTime(content) {
   background: var(--md-sys-color-surface-container-high, #2b2930);
 }
 
-[data-theme="dark"] .am-native-dialog__btn--danger {
-  background: #DC2626;
-  color: #FFFFFF;
-}
-
-[data-theme="dark"] .am-native-dialog__btn--danger:hover {
-  background: #EF4444;
-}
+/* dialog danger: error/on-error token 自动翻转，暗色无需覆盖 */
 
 /* ======== 暗色主题：编辑器 ======== */
 [data-theme="dark"] .ed-topbar {
@@ -5056,9 +3463,9 @@ function getReadTime(content) {
   font-weight: 500;
   line-height: 32px;
   font-variation-settings: "GRAD" 0, "opsz" 17;
-  background: #F3F4F6;
-  border: 1px solid #E5E7EB;
-  border-radius: 16px;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-large);
   padding: 16px 24px;
   margin: 24px 0;
   overflow-x: auto;
@@ -5076,7 +3483,7 @@ function getReadTime(content) {
   background: none;
   border: none;
   padding: 0;
-  border-radius: 0;
+  border-radius: var(--md-sys-shape-corner-none);
   color: inherit;
 }
 
@@ -5087,7 +3494,7 @@ function getReadTime(content) {
   font-variation-settings: "GRAD" 0, "opsz" 17;
   background: var(--md-sys-color-on-surface, #e6e1e5);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   color: var(--md-sys-color-outline-variant, #49454f);
 }
 
@@ -5189,14 +3596,14 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-related-item__remove:hover {
-  background: rgba(239, 68, 68, 0.15);
-  color: #F87171;
+  background: var(--md-sys-color-error-container, #8c1d18);
+  color: var(--md-sys-color-error, #f2b8b5);
 }
 
 [data-theme="dark"] .ed-related-dropdown {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 [data-theme="dark"] .ed-related-dropdown__item:hover {
@@ -5232,11 +3639,11 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-dropdown-animate--open {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 [data-theme="dark"] .ed-toolbar__heading-menu.ed-dropdown-animate--open {
-  box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 [data-theme="dark"] .ed-settings__dropdown-menu button {
@@ -5310,8 +3717,8 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__tag-input-confirm {
-  background: var(--md-sys-color-on-surface-variant, #cac4d0);
-  color: #FFFFFF;
+  background: var(--md-sys-color-primary, #d0bcff);
+  color: var(--md-sys-color-on-primary, #381e72);
 }
 
 [data-theme="dark"] .ed-settings__featured-placeholder {
@@ -5338,7 +3745,7 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-settings__delete-btn:hover {
-  background: #450A0A;
+  background: var(--md-sys-color-error-container, #8c1d18);
 }
 
 [data-theme="dark"] .ed-btn--outlined {
@@ -5352,12 +3759,12 @@ function getReadTime(content) {
 }
 
 [data-theme="dark"] .ed-btn--filled {
-  background: var(--md-sys-color-outline, #938f99);
-  color: #FFFFFF;
+  background: var(--md-sys-color-primary, #d0bcff);
+  color: var(--md-sys-color-on-primary, #381e72);
 }
 
 [data-theme="dark"] .ed-btn--filled:hover {
-  background: var(--md-sys-color-surface-container-high, #2b2930);
+  background: var(--md-sys-color-primary, #d0bcff);
 }
 
 [data-theme="dark"] .ed-btn--filled:disabled {
@@ -5378,7 +3785,7 @@ function getReadTime(content) {
 [data-theme="dark"] .ed-content::-webkit-scrollbar-thumb,
 [data-theme="dark"] .ed-content__preview::-webkit-scrollbar-thumb {
   background: var(--md-sys-color-outline, #938f99);
-  border-radius: 3px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
 [data-theme="dark"] .ed-outline::-webkit-scrollbar-thumb:hover,
@@ -5400,7 +3807,7 @@ function getReadTime(content) {
 
 [data-theme="dark"] .am-main::-webkit-scrollbar-thumb {
   background: var(--md-sys-color-surface-container-high, #2b2930);
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
 [data-theme="dark"] .am-main::-webkit-scrollbar-thumb:hover {
@@ -5413,7 +3820,7 @@ function getReadTime(content) {
 
 [data-theme="dark"] .am-subnav::-webkit-scrollbar-thumb {
   background: var(--md-sys-color-surface-container-high, #2b2930);
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
 /* ======== 博客预览弹窗（完全复刻 BlogArticleView 发布页面布局）===== */
@@ -5421,19 +3828,19 @@ function getReadTime(content) {
   position: fixed;
   inset: 0;
   z-index: 10000;
-  background: #FFFFFF;
+  background: var(--md-sys-color-surface-container, #f3edf7);
   display: flex;
   flex-direction: column;
 }
 
 /* 预览对话框进入：从底部滑入 + 淡入 */
 .ed-preview-overlay--enter {
-  animation: preview-slide-in 300ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: preview-slide-in var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-decelerate) both;
 }
 
 /* 预览对话框离开：向下滑出 + 淡出 */
 .ed-preview-overlay--leave {
-  animation: preview-slide-out 250ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: preview-slide-out var(--md-sys-motion-duration-short3) var(--md-sys-motion-easing-standard-accelerate) both;
 }
 
 @keyframes preview-slide-in {
@@ -5466,7 +3873,7 @@ function getReadTime(content) {
   height: 56px;
   min-height: 56px;
   border-bottom: 1px solid var(--md-sys-color-outline-variant, #e7e0ec);
-  background: #FFFFFF;
+  background: var(--md-sys-color-surface-container, #f3edf7);
   flex-shrink: 0;
 }
 
@@ -5501,7 +3908,7 @@ function getReadTime(content) {
   display: flex;
   margin: 0;
   padding: 56px;
-  border-radius: 24px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
   background: var(--md-sys-color-surface-container-low, #f8f1f6);
   background-repeat: no-repeat;
   background-position: 0 50%;
@@ -5555,7 +3962,7 @@ function getReadTime(content) {
   position: relative;
   justify-content: center;
   border: 1px solid var(--md-sys-color-surface-variant, #e8e0e8);
-  border-radius: 24px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
   background-repeat: no-repeat;
   background-size: cover;
   overflow: hidden;
@@ -5623,7 +4030,7 @@ function getReadTime(content) {
 .ed-preview-author-avatar {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: var(--md-sys-shape-corner-full);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -5768,7 +4175,7 @@ function getReadTime(content) {
   margin-right: 10px;
   margin-left: -36px;
   float: left;
-  border-radius: 12px;
+  border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-inverse-surface, #323032);
   color: var(--md-sys-color-inverse-on-surface, #f2f2f2);
   line-height: 32px;
@@ -5824,7 +4231,7 @@ function getReadTime(content) {
   font-variation-settings: "GRAD" var(--md-sys-typescale-article-code-font-variation-GRAD), "opsz" var(--md-sys-typescale-article-code-font-variation-opsz);
   background: var(--md-sys-color-surface-container, #ece7e9);
   padding: 2px 8px;
-  border-radius: 2px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   color: #1C1B1F;
 }
 
@@ -5844,9 +4251,9 @@ function getReadTime(content) {
 .ed-preview-blog-content .mio-code-snippet__container .CodeMirror {
   box-sizing: border-box;
   height: auto;
-  background: #fff;
+  background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-surface-variant, #e8e0e8);
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   color: #2e383c;
   line-height: normal;
   position: relative;
@@ -5877,7 +4284,7 @@ function getReadTime(content) {
   font-variation-settings: "GRAD" 0, "opsz" 17;
   padding: 0 4px 0 24px;
   margin: 0;
-  border-radius: 0;
+  border-radius: var(--md-sys-shape-corner-none);
   border: none;
   background: transparent;
   color: inherit;
@@ -5935,7 +4342,7 @@ function getReadTime(content) {
 /* img */
 .ed-preview-blog-content img {
   width: 100%;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   margin: 24px 0;
 }
 
@@ -5957,7 +4364,7 @@ function getReadTime(content) {
 }
 .ed-preview-blog-content .mio-image-elem .bordered {
   display: flex;
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   overflow: hidden;
   border: 1px solid #cac4d0;
   line-height: 0;
@@ -5966,7 +4373,7 @@ function getReadTime(content) {
 .ed-preview-blog-content .mio-image-elem .bordered img {
   display: block;
   width: 100%;
-  border-radius: 0;
+  border-radius: var(--md-sys-shape-corner-none);
   margin: 0;
 }
 .ed-preview-blog-content .mio-image-elem figcaption {
@@ -5988,9 +4395,9 @@ function getReadTime(content) {
 .ed-preview-blog-content a {
   color: var(--md-sys-color-primary);
   text-decoration: none;
-  border-radius: 4px;
+  border-radius: var(--md-sys-shape-corner-extra-small);
   padding: 1px 2px;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s var(--md-sys-motion-easing-standard);
 }
 
 .ed-preview-blog-content a:hover {
@@ -6012,7 +4419,7 @@ function getReadTime(content) {
 
 .ed-preview-blog-content .mio-table .table-wrapper {
   border: 1px solid var(--md-sys-color-surface-variant, #e7e0ec);
-  border-radius: 24px;
+  border-radius: var(--md-sys-shape-corner-extra-large);
   overflow-x: auto;
 }
 
@@ -6100,8 +4507,8 @@ function getReadTime(content) {
   justify-content: center;
   width: 48px;
   height: 48px;
-  transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
-  border-radius: 24px;
+  transition: opacity var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  border-radius: var(--md-sys-shape-corner-extra-large);
   opacity: 0;
   z-index: 2;
   font-size: 24px;
@@ -6122,8 +4529,8 @@ function getReadTime(content) {
   position: absolute;
   width: 48px;
   height: 48px;
-  transition: 0.2s cubic-bezier(0.2, 0, 0, 1);
-  border-radius: 24px;
+  transition: var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  border-radius: var(--md-sys-shape-corner-extra-large);
   background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #49454f) 8%, transparent);
   opacity: 0;
   pointer-events: none;
@@ -6170,8 +4577,8 @@ function getReadTime(content) {
   width: 74px;
   height: 24px;
   padding: 4px 11px;
-  transition: 0.2s cubic-bezier(0.2, 0, 0, 1);
-  border-radius: 6px;
+  transition: var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  border-radius: var(--md-sys-shape-corner-small);
   background: rgba(48, 48, 48, 0.8);
   color: var(--md-sys-color-inverse-on-surface, #f2f2f2);
   font-size: 12px;
@@ -6185,14 +4592,14 @@ function getReadTime(content) {
 
 .ed-preview-blog-content .tooltip .deactivated {
   position: absolute;
-  transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   opacity: 1;
   visibility: visible;
 }
 
 .ed-preview-blog-content .tooltip .activated {
   position: absolute;
-  transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   opacity: 0;
   visibility: hidden;
 }
@@ -6452,7 +4859,7 @@ function getReadTime(content) {
   color: #e6e1e5;
 }
 [data-theme="dark"] .ed-dialog__input:focus {
-  border-color: #6366F1;
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 [data-theme="dark"] .ed-dialog__divider::before,
 [data-theme="dark"] .ed-dialog__divider::after {
@@ -6466,8 +4873,8 @@ function getReadTime(content) {
   color: #cac4d0;
 }
 [data-theme="dark"] .ed-dialog__upload-area:hover {
-  border-color: #6366F1;
-  background: rgba(99, 102, 241, 0.08);
+  border-color: var(--md-sys-color-primary, #6750a4);
+  background: rgba(103, 80, 164, 0.08);
 }
 [data-theme="dark"] .ed-dialog__preview {
   border-color: #49454f;

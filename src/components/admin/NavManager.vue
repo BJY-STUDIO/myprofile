@@ -39,11 +39,7 @@
 
     <!-- ======== 真实内容（fadeIn） ======== -->
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
-      <!-- 操作提示 -->
-      <div v-if="operationMessage" class="operation-notice" :class="{ 'operation-notice--error': operationError }">
-        <span class="material-symbols-rounded operation-notice__icon">{{ operationError ? 'error' : 'check_circle' }}</span>
-        <span class="operation-notice__text">{{ operationMessage }}</span>
-      </div>
+      <!-- 操作提示已统一为全局 AdminSnackbar -->
 
       <!-- 页面标题区（独立于卡片） -->
       <div class="nm-section-header">
@@ -90,7 +86,7 @@
               <div
                 class="nm-row nm-row--top"
                 :class="{ 'nm-row--selected': isTopSelected(i), 'nm-row--expanded': expandedItems.has(item.id) }"
-                @click="selectTop(i); toggleExpand(item.id)"
+                @click="selectTop(i)"
                 draggable="true"
                 @dragstart="onDragStartTop(i, $event)"
                 @dragend="onDragEnd"
@@ -104,7 +100,7 @@
                 <span class="nm-row__page-cell">
                   <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
                 </span>
-                <span v-if="item.children?.length" class="material-symbols-rounded nm-row__chevron" :class="{ 'nm-row__chevron--open': expandedItems.has(item.id) }">chevron_right</span>
+                <span v-if="item.children?.length" class="material-symbols-rounded nm-row__chevron" @click.stop="toggleExpand(item.id)" :class="{ 'nm-row__chevron--open': expandedItems.has(item.id) }">chevron_right</span>
               </div>
               <!-- 二级菜单行 -->
               <Transition name="nm-sub-list">
@@ -334,6 +330,7 @@ import {
   AuthExpiredError,
 } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
+import { useAdminToast } from '@/composables/useAdminToast'
 import IconPicker from './IconPicker.vue'
 import '@material/web/progress/linear-progress'
 
@@ -358,8 +355,6 @@ const navItems = computed(() => getNavItems())
 
 // ===== 操作状态 =====
 const saving = ref(false)
-const operationMessage = ref('')
-const operationError = ref(false)
 const activeTab = ref('structure')
 const lastSavedAt = ref(null)
 const lastSavedText = computed(() => {
@@ -409,14 +404,11 @@ function parseApiError(e) {
   return '操作失败，请稍后重试'
 }
 
-// ===== 操作提示 =====
-let noticeTimer = null
+// ===== 操作提示（委托给全局 AdminSnackbar） =====
+const { showToast } = useAdminToast()
 function showNotice(msg, isError = false) {
-  operationMessage.value = msg
-  operationError.value = isError
+  showToast(msg, isError ? 'error' : 'success')
   if (!isError) lastSavedAt.value = Date.now()
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { operationMessage.value = '' }, 4000)
 }
 
 // ===== 展开/折叠 =====
@@ -999,10 +991,10 @@ function removeSubFromEdit(j) {
 
 /* ======== 骨架屏 base ======== */
 .skeleton {
-  background: linear-gradient(90deg, #F3F4F6 25%, #E5E7EB 50%, #F3F4F6 75%);
+  background: linear-gradient(90deg, var(--md-sys-color-surface-container-high, #ece6f0) 25%, var(--md-sys-color-outline-variant, #e6e0e9) 50%, var(--md-sys-color-surface-container-high, #ece6f0) 75%);
   background-size: 200% 100%;
-  animation: skeleton-shimmer 1.5s ease-in-out infinite;
-  border-radius: 8px;
+  animation: skeleton-shimmer 1.5s var(--md-sys-motion-easing-standard-accelerate)-out infinite;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 
 @keyframes skeleton-shimmer {
@@ -1010,12 +1002,12 @@ function removeSubFromEdit(j) {
   100% { background-position: -200% 0; }
 }
 
-.skeleton--title { border-radius: 8px; }
-.skeleton--subtitle { border-radius: 6px; }
-.skeleton--list-item { width: 100%; height: 56px; border-radius: 0; }
-.skeleton-list .skeleton--list-item:first-child { border-radius: 8px 8px 0 0; }
-.skeleton-list .skeleton--list-item:last-child { border-radius: 0 0 8px 8px; }
-.skeleton-list .skeleton--list-item:only-child { border-radius: 8px; }
+.skeleton--title { border-radius: var(--md-sys-shape-corner-small); }
+.skeleton--subtitle { border-radius: var(--md-sys-shape-corner-small); }
+.skeleton--list-item { width: 100%; height: 56px; border-radius: var(--md-sys-shape-corner-none); }
+.skeleton-list .skeleton--list-item:first-child { border-radius: var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none); }
+.skeleton-list .skeleton--list-item:last-child { border-radius: var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small); }
+.skeleton-list .skeleton--list-item:only-child { border-radius: var(--md-sys-shape-corner-small); }
 
 /* ======== 缓冲进度条 ======== */
 .loading-progress {
@@ -1024,9 +1016,9 @@ function removeSubFromEdit(j) {
   left: 80px;
   z-index: 100;
   width: calc(100% - 80px);
-  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, #5538ee);
-  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, #E5E7EB);
-  transition: opacity 400ms ease-out;
+  --md-linear-progress-active-indicator-color: var(--md-sys-color-primary, var(--md-sys-color-primary, #6750a4));
+  --md-linear-progress-track-color: var(--md-sys-color-surface-container-highest, var(--md-sys-color-outline-variant, #e6e0e9));
+  transition: opacity var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard-decelerate);
 }
 
 .loading-progress--fading {
@@ -1048,13 +1040,13 @@ function removeSubFromEdit(j) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 24px;
   font-weight: 600;
-  color: #111827;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0 0 4px;
 }
 
 .nm-section-header p {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin: 0;
 }
 
@@ -1063,13 +1055,13 @@ function removeSubFromEdit(j) {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #6b7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   white-space: nowrap;
 }
 
 .nm-last-saved .material-symbols-rounded {
   font-size: 14px;
-  color: #039855;
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
 }
 
 /* ======== 双面板布局 ======== */
@@ -1083,11 +1075,11 @@ function removeSubFromEdit(j) {
 .nm-list-panel {
   flex: 1 1 0%;
   min-width: 0;
-  background: #ffffff;
-  border: 1px solid #F0F0F5;
-  border-radius: 8px;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-small);
   padding: 16px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 /* ======== 操作按钮行 ======== */
@@ -1106,7 +1098,7 @@ function removeSubFromEdit(j) {
   gap: 6px;
   height: 32px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -1121,23 +1113,23 @@ function removeSubFromEdit(j) {
 }
 
 .nm-btn--primary {
-  background: #5538ee;
-  color: #ffffff;
-  border-color: #5538ee;
+  background: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-primary, #ffffff);
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 .nm-btn--primary:hover {
-  background: #4630c7;
+  background: var(--md-sys-color-primary, #6750a4);
 }
 
 .nm-btn--outlined {
-  background: #ffffff;
-  color: #344054;
-  border-color: #D0D5DD;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  border-color: var(--md-sys-color-outline-variant, #e6e0e9);
 }
 
 .nm-btn--outlined:hover {
-  background: #F9FAFB;
+  background: var(--md-sys-color-surface, #fffbfe);
 }
 
 .nm-btn--sm {
@@ -1147,13 +1139,13 @@ function removeSubFromEdit(j) {
 }
 
 .nm-btn--danger {
-  background: #B42318;
-  color: #ffffff;
-  border-color: #B42318;
+  background: var(--md-sys-color-error, #b3261e);
+  color: var(--md-sys-color-on-error, #ffffff);
+  border-color: var(--md-sys-color-error, #b3261e);
 }
 
 .nm-btn--danger:hover {
-  background: #9a1d14;
+  background: var(--md-sys-color-error, #b3261e);
 }
 
 .nm-btn:disabled {
@@ -1168,18 +1160,18 @@ function removeSubFromEdit(j) {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   border: none;
   background: transparent;
   cursor: pointer;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   transition: background 120ms;
   padding: 0;
   flex-shrink: 0;
 }
 
 .nm-icon-btn:hover {
-  background: #F0F0F5;
+  background: var(--md-sys-color-surface-container, #f3edf7);
 }
 
 .nm-icon-btn .material-symbols-rounded {
@@ -1192,14 +1184,14 @@ function removeSubFromEdit(j) {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin-left: auto;
   white-space: nowrap;
 }
 
 .nm-reorder-hint .material-symbols-rounded {
   font-size: 16px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 /* ======== 菜单列表 ======== */
@@ -1215,14 +1207,14 @@ function removeSubFromEdit(j) {
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   cursor: pointer;
   transition: background 120ms, box-shadow 120ms;
   position: relative;
   min-height: 56px;
-  background: #ffffff;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-  border: 1px solid #F1F5F9;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  box-shadow: var(--md-sys-elevation-1);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
 }
 
 .nm-row--top.nm-row--selected {
@@ -1235,13 +1227,13 @@ function removeSubFromEdit(j) {
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   cursor: pointer;
   transition: background 120ms, box-shadow 120ms;
   position: relative;
   min-height: 48px;
-  background: #ffffff;
-  border: 1px solid #F1F5F9;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
 }
 
 /* 子菜单容器 */
@@ -1255,9 +1247,10 @@ function removeSubFromEdit(j) {
 
 /* 展开/折叠 chevron */
 .nm-row__chevron {
+  cursor: pointer;
   font-size: 16px;
-  color: #94A3B8;
-  transition: transform 200ms;
+  color: var(--md-sys-color-outline, #79747e);
+  transition: transform var(--md-sys-motion-duration-short2);
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -1283,18 +1276,17 @@ function removeSubFromEdit(j) {
 }
 
 .nm-row:hover {
-  background: #F8F8FC;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 .nm-row--selected {
-  background: #EEF2FF !important;
-  box-shadow: inset 3px 0 0 #5538ee;
+  background: var(--md-sys-color-secondary-container, #e8def8);
 }
 
 /* 拖拽手柄 */
 .nm-row__drag {
   font-size: 20px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   cursor: grab;
   justify-self: center;
 }
@@ -1309,21 +1301,21 @@ function removeSubFromEdit(j) {
 /* 菜单图标 */
 .nm-row__icon {
   font-size: 18px;
-  color: #5538ee;
+  color: var(--md-sys-color-primary, #6750a4);
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: #EEF2FF;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-secondary-container, #e8def8);
 }
 
 /* 菜单名称 */
 .nm-row__name {
   font-size: 14px;
   font-weight: 500;
-  color: #1E293B;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1331,32 +1323,32 @@ function removeSubFromEdit(j) {
 }
 
 /* ======== 自定义 Toggle 开关（非 M3） ======== */
-/* 效果图规格：40×20px 轨道, 圆角 10px, off=#E4E7EC, on=#5538ee, 把手 16px 白色圆 */
+/* 效果图规格：40×20px 轨道, 圆角 10px, off=var(--md-sys-color-outline-variant, #e6e0e9), on=var(--md-sys-color-primary, #6750a4), 把手 16px 白色圆 */
 .nm-toggle {
   position: relative;
   width: 40px;
   height: 20px;
-  border-radius: 10px;
-  background: #D0D5DD;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-outline-variant, #e6e0e9);
   border: none;
   padding: 2px;
   cursor: pointer;
-  transition: background 200ms;
+  transition: background var(--md-sys-motion-duration-short2);
   box-sizing: border-box;
   flex-shrink: 0;
 }
 
 .nm-toggle--on {
-  background: #5538ee;
+  background: var(--md-sys-color-primary, #6750a4);
 }
 
 .nm-toggle__handle {
   display: block;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
-  background: #ffffff;
-  transition: transform 200ms;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  transition: transform var(--md-sys-motion-duration-short2);
   box-shadow: 0 1px 3px rgba(0,0,0,0.15);
 }
 
@@ -1376,11 +1368,11 @@ function removeSubFromEdit(j) {
   font-size: 11px;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 9999px;
+  border-radius: var(--md-sys-shape-corner-full);
   white-space: nowrap;
   flex-shrink: 0;
-  background: #EEF2FF;
-  color: #5538ee;
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  color: var(--md-sys-color-primary, #6750a4);
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1394,11 +1386,11 @@ function removeSubFromEdit(j) {
   font-size: 11px;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 9999px;
+  border-radius: var(--md-sys-shape-corner-full);
   white-space: nowrap;
   flex-shrink: 0;
-  background: #ECFDF3;
-  color: #027A48;
+  background: var(--md-sys-color-tertiary-container, #ffd8e4);
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1411,11 +1403,11 @@ function removeSubFromEdit(j) {
   font-size: 11px;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 9999px;
+  border-radius: var(--md-sys-shape-corner-full);
   white-space: nowrap;
   flex-shrink: 0;
-  background: #EEF2FF;
-  color: #5538ee;
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  color: var(--md-sys-color-primary, #6750a4);
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1428,11 +1420,11 @@ function removeSubFromEdit(j) {
   font-size: 11px;
   font-weight: 500;
   padding: 2px 10px;
-  border-radius: 9999px;
+  border-radius: var(--md-sys-shape-corner-full);
   white-space: nowrap;
   flex-shrink: 0;
-  background: #F3F4F6;
-  color: #374151;
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1448,7 +1440,7 @@ function removeSubFromEdit(j) {
   align-items: center;
   justify-content: center;
   padding: 48px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   gap: 8px;
 }
 
@@ -1469,16 +1461,16 @@ function removeSubFromEdit(j) {
   gap: 8px;
   padding: 12px 16px;
   margin-top: 16px;
-  background: #EEF2FF;
-  border-radius: 8px;
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  border-radius: var(--md-sys-shape-corner-small);
   font-size: 13px;
-  color: #64748B;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .nm-tip .material-symbols-rounded {
   font-size: 16px;
   flex-shrink: 0;
-  color: #5538ee;
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 /* ======== 右面板：编辑侧栏（独立卡片，高度自适应） ======== */
@@ -1486,10 +1478,10 @@ function removeSubFromEdit(j) {
   flex: 0 0 320px;
   min-width: 280px;
   max-width: 360px;
-  background: #ffffff;
-  border: 1px solid #F0F0F5;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-small);
+  box-shadow: var(--md-sys-elevation-2);
   padding: 20px;
   position: sticky;
   top: 24px;
@@ -1520,7 +1512,7 @@ function removeSubFromEdit(j) {
 
 .nm-empty-state__icon {
   font-size: 48px;
-  color: #667085;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   opacity: 0.3;
   margin-bottom: 4px;
 }
@@ -1529,13 +1521,13 @@ function removeSubFromEdit(j) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 16px;
   font-weight: 500;
-  color: #101828;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0;
 }
 
 .nm-empty-state__desc {
   font-size: 13px;
-  color: #667085;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin: 0;
   line-height: 1.5;
 }
@@ -1560,28 +1552,28 @@ function removeSubFromEdit(j) {
 
 .nm-edit-header__icon {
   font-size: 16px;
-  color: #5538ee;
+  color: var(--md-sys-color-primary, #6750a4);
   margin-top: 2px;
   width: 32px;
   height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: #EEF2FF;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-secondary-container, #e8def8);
 }
 
 .nm-edit-header h3 {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 16px;
   font-weight: 600;
-  color: #111827;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0;
 }
 
 .nm-edit-header__subtitle {
   font-size: 12px;
-  color: #6b7280;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   font-weight: 400;
 }
 
@@ -1604,18 +1596,18 @@ function removeSubFromEdit(j) {
   padding: 0 12px;
   font-size: 14px;
   font-family: var(--md-sys-typescale-body-large-font-family);
-  color: #101828;
-  background: #ffffff;
-  border: 1px solid #D0D5DD;
-  border-radius: 8px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   outline: none;
   transition: border-color 120ms, box-shadow 120ms;
   box-sizing: border-box;
 }
 
 .nm-input:focus {
-  border-color: #5538ee;
-  box-shadow: 0 0 0 3px rgba(85,56,238,0.1);
+  border-color: var(--md-sys-color-primary, #6750a4);
+  box-shadow: 0 0 0 3px rgba(103, 80, 164,0.1);
 }
 
 .nm-input--small {
@@ -1625,14 +1617,14 @@ function removeSubFromEdit(j) {
 .nm-field-label {
   font-size: 12px;
   font-weight: 500;
-  color: #344054;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   display: block;
   margin-bottom: 6px;
 }
 
 .nm-field-hint {
   font-size: 12px;
-  color: #94A3B8;
+  color: var(--md-sys-color-outline, #79747e);
   margin-top: 6px;
   display: block;
 }
@@ -1653,10 +1645,10 @@ function removeSubFromEdit(j) {
   padding: 0 36px 0 12px;
   font-size: 14px;
   font-family: var(--md-sys-typescale-body-large-font-family);
-  color: #101828;
-  background: #ffffff;
-  border: 1px solid #D0D5DD;
-  border-radius: 8px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   cursor: pointer;
   transition: border-color 120ms, box-shadow 120ms;
   outline: none;
@@ -1669,12 +1661,12 @@ function removeSubFromEdit(j) {
 
 .nm-select:focus,
 .nm-select--open {
-  border-color: #5538ee;
-  box-shadow: 0 0 0 3px rgba(85,56,238,0.1);
+  border-color: var(--md-sys-color-primary, #6750a4);
+  box-shadow: 0 0 0 3px rgba(103, 80, 164,0.1);
 }
 
 .nm-select__placeholder {
-  color: #98A2B3;
+  color: var(--md-sys-color-outline, #cac4d0);
 }
 
 .nm-select__arrow {
@@ -1683,8 +1675,8 @@ function removeSubFromEdit(j) {
   top: 50%;
   transform: translateY(-50%);
   font-size: 20px;
-  color: #667085;
-  transition: transform 200ms;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  transition: transform var(--md-sys-motion-duration-short2);
   pointer-events: none;
   line-height: 1;
 }
@@ -1700,10 +1692,10 @@ function removeSubFromEdit(j) {
   left: 0;
   right: 0;
   z-index: 100;
-  background: #ffffff;
-  border: 1px solid #E4E7EC;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(16,24,40,0.12);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-3);
   padding: 4px;
   max-height: 240px;
   overflow-y: auto;
@@ -1716,31 +1708,31 @@ function removeSubFromEdit(j) {
   font-size: 14px;
   font-family: var(--md-sys-typescale-body-large-font-family);
   font-weight: 500;
-  color: #344054;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   background: none;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   cursor: pointer;
   text-align: left;
   transition: background 120ms;
 }
 
 .nm-dropdown__item:hover {
-  background: #F9FAFB;
+  background: var(--md-sys-color-surface, #fffbfe);
 }
 
 .nm-dropdown__item--active {
-  background: #EEF2FF;
-  color: #5538ee;
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  color: var(--md-sys-color-primary, #6750a4);
 }
 
 /* 下拉过渡动画 */
 .nm-dropdown-enter-active {
-  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 150ms var(--md-sys-motion-easing-standard), transform 150ms var(--md-sys-motion-easing-standard);
 }
 
 .nm-dropdown-leave-active {
-  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1), transform 100ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity var(--md-sys-motion-duration-short1) var(--md-sys-motion-easing-standard), transform var(--md-sys-motion-duration-short1) var(--md-sys-motion-easing-standard);
 }
 
 .nm-dropdown-enter-from {
@@ -1755,12 +1747,12 @@ function removeSubFromEdit(j) {
 
 /* 子菜单展开/折叠过渡动画 */
 .nm-sub-list-enter-active {
-  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), max-height 200ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate), max-height var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate);
   overflow: hidden;
 }
 
 .nm-sub-list-leave-active {
-  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1), max-height 150ms cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 150ms var(--md-sys-motion-easing-emphasized-accelerate), max-height 150ms var(--md-sys-motion-easing-emphasized-accelerate);
   overflow: hidden;
 }
 
@@ -1790,14 +1782,14 @@ function removeSubFromEdit(j) {
 
 .nm-icon-preview {
   font-size: 20px;
-  color: #5538ee;
+  color: var(--md-sys-color-primary, #6750a4);
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: #EEF2FF;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: var(--md-sys-color-secondary-container, #e8def8);
 }
 
 .nm-icon-picker {
@@ -1806,10 +1798,10 @@ function removeSubFromEdit(j) {
   left: 0;
   right: 0;
   z-index: 100;
-  background: #ffffff;
-  border: 1px solid #E4E7EC;
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(16,24,40,0.12);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-3);
   padding: 8px;
 }
 
@@ -1824,12 +1816,12 @@ function removeSubFromEdit(j) {
 
 .nm-switch-field span {
   font-size: 14px;
-  color: #344054;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 /* ======== 二级菜单列表 ======== */
 .nm-edit-subs {
-  border-top: 1px solid #E4E7EC;
+  border-top: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   padding-top: 16px;
 }
 
@@ -1844,18 +1836,18 @@ function removeSubFromEdit(j) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 12px;
   font-weight: 500;
-  color: #344054;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin: 0;
 }
 
 .nm-badge {
-  background: #5538ee;
-  color: white;
+  background: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-primary, #ffffff);
   font-size: 11px;
   font-weight: 500;
   min-width: 16px;
   height: 16px;
-  border-radius: 8px;
+  border-radius: var(--md-sys-shape-corner-small);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1874,25 +1866,25 @@ function removeSubFromEdit(j) {
   gap: 8px;
   padding: 0 12px;
   height: 40px;
-  border: 1px solid #E4E7EC;
-  border-radius: 8px;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-small);
   transition: background 120ms;
 }
 
 .nm-sub-row:hover {
-  background: #F9FAFB;
+  background: var(--md-sys-color-surface, #fffbfe);
 }
 
 .nm-sub-row__drag {
   font-size: 16px;
-  color: #D0D5DD;
+  color: var(--md-sys-color-outline-variant, #e6e0e9);
   cursor: grab;
 }
 
 .nm-sub-row__name {
   flex: 1;
   font-size: 14px;
-  color: #344054;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .nm-add-sub-btn {
@@ -1906,32 +1898,32 @@ function removeSubFromEdit(j) {
   position: fixed;
   inset: 0;
   z-index: 2000;
-  background: rgba(52, 64, 84, 0.4);
+  background: rgba(0, 0, 0, 0.32);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .nm-dialog {
-  background: #ffffff;
-  border-radius: 12px;
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border-radius: var(--md-sys-shape-corner-medium);
   padding: 24px;
   min-width: 360px;
   max-width: 420px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+  box-shadow: var(--md-sys-elevation-3);
 }
 
 .nm-dialog__title {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   font-size: 16px;
   font-weight: 600;
-  color: #101828;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   margin: 0 0 8px;
 }
 
 .nm-dialog__body {
   font-size: 14px;
-  color: #667085;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
   margin: 0 0 24px;
   line-height: 1.5;
 }
@@ -1948,41 +1940,41 @@ function removeSubFromEdit(j) {
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
-  border-radius: 10px;
-  background: #ECFDF5;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-tertiary-container, #ffd8e4);
   position: fixed;
   top: 16px;
   right: 16px;
   z-index: 10000;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  animation: noticeSlideIn 300ms cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: var(--md-sys-elevation-1);
+  animation: noticeSlideIn var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .operation-notice--error {
-  background: #FEF2F2;
+  background: var(--md-sys-color-error-container, #f9dedc);
 }
 
 .operation-notice__icon {
   font-size: 18px;
-  color: #065F46;
+  color: var(--md-sys-color-on-tertiary-container, #31111d);
 }
 
 .operation-notice--error .operation-notice__icon {
-  color: #DC2626;
+  color: var(--md-sys-color-error, #b3261e);
 }
 
 .operation-notice__text {
   font-size: 13px;
-  color: #344054;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 .operation-notice--error .operation-notice__text {
-  color: #991b1b;
+  color: var(--md-sys-color-on-error-container, #410e0b);
 }
 
 /* ======== fadeIn 动画 ======== */
 .content-fadein {
-  animation: admin-fadein 200ms linear 200ms both;
+  animation: admin-fadein var(--md-sys-motion-duration-short2) linear var(--md-sys-motion-duration-short2) both;
 }
 
 @keyframes admin-fadein {
@@ -2013,7 +2005,7 @@ function removeSubFromEdit(j) {
 :global([data-theme="dark"] .nm-edit-panel) {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+  box-shadow: var(--md-sys-elevation-4);
 }
 
 :global([data-theme="dark"] .nm-section-header h2) {
@@ -2036,8 +2028,7 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-row--selected) {
-  background: var(--md-sys-color-primary-container, #4f378b) !important;
-  box-shadow: inset 3px 0 0 var(--md-sys-color-primary, #d0bcff);
+  background: var(--md-sys-color-primary-container, #4f378b);
   border-color: transparent;
 }
 
@@ -2145,7 +2136,7 @@ function removeSubFromEdit(j) {
 :global([data-theme="dark"] .nm-dropdown) {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  box-shadow: var(--md-sys-elevation-4);
 }
 
 :global([data-theme="dark"] .nm-dropdown__item) {
@@ -2184,10 +2175,7 @@ function removeSubFromEdit(j) {
   color: var(--md-sys-color-outline, #938f99);
 }
 
-:global([data-theme="dark"] .nm-btn--primary) {
-  background: var(--md-sys-color-primary-container, #4f378b);
-  border-color: var(--md-sys-color-primary-container, #4f378b);
-}
+/* .nm-btn--primary: 不覆盖暗色 bg，让 primary/on-primary token 自动翻转（暗色=浅紫底+深字）*/
 
 :global([data-theme="dark"] .nm-btn--outlined) {
   background: var(--md-sys-color-surface-container, #211f26);

@@ -4,11 +4,7 @@
  */
 import { ref, onUnmounted } from 'vue'
 import { cmList, AuthExpiredError } from '@/services/articleService'
-
-// ======== 冷启动重试常量 ========
-const RETRY_BASE_DELAY = 5000
-const RETRY_MAX_DELAY = 20000
-const MAX_RETRY_ATTEMPTS = 3
+import { RETRY_BASE_DELAY, RETRY_MAX_DELAY, MAX_RETRY_ATTEMPTS, backoffDelay } from './useAdminRetry'
 
 // ======== Progress Bar 时间驱动推进 ========
 const TICK_MS = 500
@@ -139,7 +135,7 @@ export function useAdminLoader() {
     let attempt = 0
     while (attempt < MAX_RETRY_ATTEMPTS) {
       attempt++
-      const delay = Math.min(RETRY_BASE_DELAY * Math.pow(2, attempt - 1), RETRY_MAX_DELAY)
+      const delay = backoffDelay(attempt)
       await new Promise(resolve => setTimeout(resolve, delay))
 
       onRetryAttempt(attempt)
@@ -168,6 +164,41 @@ export function useAdminLoader() {
     // 所有重试都失败
     console.error(`[adminLoader] ${uid} 加载失败，已耗尽所有重试`)
     transitionToLoaded(true)
+  }
+
+  /**
+   * 带冷启动重试的登录流程（收敛自 AdminView.onLogin 的重复退避循环）
+   * @param {function} loginFn - () => Promise<token|null>，失败应 throw
+   * @param {function} onStatus - (msg: string) => void，用于更新重试状态文案
+   * @returns {string|null} 成功返回 token，耗尽返回 null
+   */
+  async function loginWithRetry(loginFn, onStatus) {
+    startProgressAnimation(0, 0.2)
+    try {
+      const token = await loginFn()
+      if (token) return token
+      transitionToLoaded(true)
+      return null
+    } catch (e) {
+      console.warn('[adminLoader] 首次登录失败，启动冷启动重试:', e?.message)
+      let attempt = 0
+      while (attempt < MAX_RETRY_ATTEMPTS) {
+        attempt++
+        const delay = backoffDelay(attempt)
+        onStatus?.(`服务器唤醒中，第 ${attempt}/${MAX_RETRY_ATTEMPTS} 次重试（${Math.round(delay / 1000)}秒后）...`)
+        onRetryAttempt(attempt)
+        await new Promise(resolve => setTimeout(resolve, delay))
+        onStatus?.(`正在尝试第 ${attempt}/${MAX_RETRY_ATTEMPTS} 次登录...`)
+        try {
+          const token = await loginFn()
+          if (token) return token
+        } catch {
+          console.warn(`[adminLoader] 重试 ${attempt}/${MAX_RETRY_ATTEMPTS} 失败`)
+        }
+      }
+      transitionToLoaded(true)
+      return null
+    }
   }
 
   /**
@@ -220,7 +251,7 @@ export function useAdminLoader() {
     let attempt = 0
     while (attempt < MAX_RETRY_ATTEMPTS) {
       attempt++
-      const delay = Math.min(RETRY_BASE_DELAY * Math.pow(2, attempt - 1), RETRY_MAX_DELAY)
+      const delay = backoffDelay(attempt)
       await new Promise(resolve => setTimeout(resolve, delay))
 
       onRetryAttempt(attempt)
@@ -279,6 +310,7 @@ export function useAdminLoader() {
     silentReload,
     loadCustom,
     silentReloadCustom,
+    loginWithRetry,
     startProgressAnimation,
     transitionToLoaded,
     onRetryAttempt,

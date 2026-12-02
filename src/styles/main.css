@@ -52,10 +52,44 @@
   /* Shape */
   --md-dialog-container-shape: 28px;
 
-  /* Elevation */
-  --md-sys-elevation-1: 0 1px 2px 0 rgba(0,0,0,0.3), 0 1px 3px 1px rgba(0,0,0,0.15);
-  --md-sys-elevation-2: 0 1px 2px 0 rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15);
-  --md-sys-elevation-3: 0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px 0 rgba(0,0,0,0.3);
+  /* ── Elevation (M3 官方双层阴影：umbra + penumbra，0–5 全等级) ── */
+  --md-sys-elevation-0: 0 0 0 0 rgba(0, 0, 0, 0);
+  --md-sys-elevation-1: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-2: 0 1px 2px 0 rgba(0, 0, 0, 0.3), 0 2px 6px 2px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-3: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 4px 8px 3px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-4: 0 2px 3px 0 rgba(0, 0, 0, 0.3), 0 6px 10px 4px rgba(0, 0, 0, 0.15);
+  --md-sys-elevation-5: 0 4px 4px 0 rgba(0, 0, 0, 0.3), 0 8px 12px 6px rgba(0, 0, 0, 0.15);
+
+  /* ── Shape (M3 形状系统：4 / 8 / 12 / 16 / 28 / full，按钮 20) ── */
+  --md-sys-shape-corner-none: 0px;
+  --md-sys-shape-corner-extra-small: 4px;
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-extra-large: 28px;
+  --md-sys-shape-corner-full: 9999px;
+  --md-sys-shape-corner-button: 20px;
+
+  /* ── Motion (M3 运动系统：缓动 + 时长令牌) ── */
+  --md-sys-motion-easing-linear: cubic-bezier(0, 0, 1, 1);
+  --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --md-sys-motion-easing-standard-decelerate: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 1, 1);
+  --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.2, 0, 0, 1);
+  --md-sys-motion-duration-short1: 100ms;
+  --md-sys-motion-duration-short2: 200ms;
+  --md-sys-motion-duration-short3: 250ms;
+  --md-sys-motion-duration-short4: 300ms;
+  --md-sys-motion-duration-medium1: 350ms;
+  --md-sys-motion-duration-medium2: 400ms;
+  --md-sys-motion-duration-medium3: 450ms;
+  --md-sys-motion-duration-medium4: 500ms;
+  --md-sys-motion-duration-long1: 550ms;
+  --md-sys-motion-duration-long2: 600ms;
+  --md-sys-motion-duration-long3: 650ms;
+  --md-sys-motion-duration-long4: 700ms;
 }
 
 /* ============================================
@@ -296,4 +330,19 @@ md-dialog {
 
 [data-theme="dark"] .app-main::-webkit-scrollbar-thumb:hover {
   background: var(--md-sys-color-on-surface-variant, #cac4d0);
+}
+
+/* ============================================
+   M3 运动：尊重「减少动态效果」系统偏好
+   关闭非必要动画/过渡，保障前庭功能障碍用户可访问性
+   ============================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

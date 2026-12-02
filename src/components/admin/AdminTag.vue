@@ -72,14 +72,14 @@ const cssVars = computed(() => {
   display: inline-flex;
   align-items: center;
   padding: 4px 12px;
-  border-radius: 9999px;
+  border-radius: var(--md-sys-shape-corner-full);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   height: 24px;
   background: var(--admin-tag-bg);
   color: var(--admin-tag-text);
-  transition: background 200ms, color 200ms;
+  transition: background var(--md-sys-motion-duration-short2), color var(--md-sys-motion-duration-short2);
 }
 </style>
 

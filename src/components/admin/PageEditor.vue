@@ -150,7 +150,7 @@ function onAddPage() {
 }
 
 .page-editor__preview {
-  border-radius: 16px;
+  border-radius: var(--md-sys-shape-corner-large);
   overflow: hidden;
   border: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
   max-height: 240px;
