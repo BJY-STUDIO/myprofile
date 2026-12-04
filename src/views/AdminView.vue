@@ -72,7 +72,7 @@
           <PagesManager v-else-if="activeModule === 'pages'" key="pages" :token="authToken" />
           <NavManager v-else-if="activeModule === 'navigation'" key="navigation" :token="authToken" />
           <MediaManager v-else-if="activeModule === 'media'" key="media" :token="authToken" />
-          <AdminComingSoon v-else-if="activeModule === 'settings'" key="settings" title="设置" icon="settings" hint="P3 将收纳主题选择器（源色 + HCT）、账户信息与密度切换。" />
+          <AdminSettings v-else-if="activeModule === 'settings'" key="settings" :token="authToken" />
         </Transition>
       </div>
     </Transition>
@@ -94,6 +94,7 @@ import PagesManager from '@/components/admin/PagesManager.vue'
 import AdminDashboard from '@/components/admin/AdminDashboard.vue'
 import AdminSnackbar from '@/components/admin/AdminSnackbar.vue'
 import AdminComingSoon from '@/components/admin/AdminComingSoon.vue'
+import AdminSettings from '@/components/admin/AdminSettings.vue'
 import MediaManager from '@/components/admin/MediaManager.vue'
 import '@material/web/button/filled-button'
 import '@material/web/textfield/outlined-text-field'

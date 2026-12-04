@@ -229,9 +229,16 @@ function initThemePanel() {
     })
   })
 
-  // 监听系统主题变化
+  // 监听系统主题变化（从 localStorage 读最新偏好，兼容后台设置页修改）
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-    if (darkMode === 'system') apply()
+    const savedMode = localStorage.getItem('m3-dark-mode') || 'system'
+    if (savedMode === 'system') {
+      applyThemeFromHCT(
+        parseFloat(localStorage.getItem('m3-hue') || '270'),
+        parseFloat(localStorage.getItem('m3-chroma') || '55'),
+        'system'
+      )
+    }
   })
 
   // 初始应用
