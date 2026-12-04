@@ -312,6 +312,8 @@ export function useAdminLoader() {
     silentReloadCustom,
     loginWithRetry,
     startProgressAnimation,
+    stopProgressAnimation,
+    fadeOutProgress,
     transitionToLoaded,
     onRetryAttempt,
   }

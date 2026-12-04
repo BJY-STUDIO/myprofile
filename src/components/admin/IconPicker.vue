@@ -6,6 +6,7 @@
         type="text"
         class="icon-picker__search"
         placeholder="搜索图标"
+        aria-label="搜索图标"
         :value="search"
         @input="search = $event.target.value"
       />
@@ -14,9 +15,12 @@
       <button
         v-for="icon in filteredIcons"
         :key="icon"
+        type="button"
         class="icon-picker__item"
         :class="{ 'icon-picker__item--selected': modelValue === icon }"
         :title="icon"
+        :aria-label="`选择图标 ${icon}`"
+        :aria-pressed="modelValue === icon"
         @click="$emit('update:modelValue', icon)"
       >
         <span class="material-symbols-rounded">{{ icon }}</span>
@@ -100,22 +104,22 @@ const filteredIcons = computed(() => {
 
 .icon-picker__search-icon {
   position: absolute;
-  left: 10px;
+  left: 12px;
   font-size: 18px;
   color: var(--md-sys-color-outline, #cac4d0);
   pointer-events: none;
 }
 
-/* 原生搜索输入框：非 M3 */
+/* M3 搜索输入框 */
 .icon-picker__search {
   width: 100%;
-  height: 32px;
-  padding: 0 12px 0 32px;
-  font-size: 13px;
+  height: 40px;
+  padding: 0 16px 0 40px;
+  font-size: 14px;
   color: var(--md-sys-color-on-surface, #1c1b1f);
-  background: var(--md-sys-color-surface, #fffbfe);
+  background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-full);
   outline: none;
   transition: border-color 120ms, box-shadow 120ms;
   box-sizing: border-box;
@@ -133,7 +137,7 @@ const filteredIcons = computed(() => {
 /* 图标网格 */
 .icon-picker__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
   gap: 4px;
   max-height: 200px;
   overflow-y: auto;
@@ -154,15 +158,16 @@ const filteredIcons = computed(() => {
   border-radius: var(--md-sys-shape-corner-extra-small);
 }
 
-/* 图标项：非 M3 */
+/* 图标按钮 */
 .icon-picker__item {
   width: 100%;
+  min-height: 40px;
   aspect-ratio: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-full);
   background: none;
   cursor: pointer;
   color: var(--md-sys-color-on-surface-variant, #49454f);
@@ -177,22 +182,27 @@ const filteredIcons = computed(() => {
 }
 
 .icon-picker__item:hover {
-  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #49454f) 8%, transparent);
 }
 
 .icon-picker__item:active {
-  background: var(--md-sys-color-surface-container-highest, #e6e0e9);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #49454f) 12%, transparent);
+}
+
+.icon-picker__item:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 
 /* 选中态 */
 .icon-picker__item--selected {
   background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-primary, #6750a4);
-  border-color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
+  border-color: transparent;
 }
 
 .icon-picker__item--selected:hover {
-  background: var(--md-sys-color-primary-container, #eaddff);
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container, #e8def8) 92%, var(--md-sys-color-on-secondary-container, #1d192b));
 }
 
 .icon-picker__empty {
@@ -224,13 +234,17 @@ const filteredIcons = computed(() => {
 }
 
 :global([data-theme="dark"] .icon-picker__item:hover) {
-  background: var(--md-sys-color-surface-container-high, #2b2930);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #cac4d0) 8%, transparent);
 }
 
 :global([data-theme="dark"] .icon-picker__item--selected) {
   background: var(--md-sys-color-secondary-container, #4a4458);
-  color: var(--md-sys-color-primary, #d0bcff);
-  border-color: var(--md-sys-color-primary, #d0bcff);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
+  border-color: transparent;
+}
+
+:global([data-theme="dark"] .icon-picker__item--selected:hover) {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container, #4a4458) 92%, var(--md-sys-color-on-secondary-container, #e8def8));
 }
 
 :global([data-theme="dark"] .icon-picker__search-icon) {

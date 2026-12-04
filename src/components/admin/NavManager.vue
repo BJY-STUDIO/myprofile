@@ -45,8 +45,8 @@
       <div class="nm-section-header">
         <div class="nm-section-header__row">
           <div>
-            <h2>Nav Rail Management</h2>
-            <p>Manage the navigation structure displayed in the blog's nav rail.</p>
+            <h2>导航栏管理</h2>
+            <p>管理博客导航栏中显示的菜单结构与链接。</p>
           </div>
           <span v-if="lastSavedText" class="nm-last-saved">
             <span class="material-symbols-rounded">check_circle</span>
@@ -61,21 +61,27 @@
         <div class="nm-list-panel">
           <!-- 操作按钮行 -->
           <div class="nm-action-row">
-            <button class="nm-btn nm-btn--primary" @click="onAddNav">
+            <button type="button" class="nm-btn nm-btn--primary" :disabled="saving" @click="onAddNav">
               <span class="material-symbols-rounded">add</span>
-              Add Top Level Menu
+              添加一级菜单
             </button>
-            <button class="nm-btn nm-btn--outlined" @click="onAddSubMenu">
+            <button
+              type="button"
+              class="nm-btn nm-btn--outlined"
+              :disabled="saving || !editTarget || editTarget.isSub"
+              :title="!editTarget || editTarget.isSub ? '请先选择一级菜单' : '在所选一级菜单下添加子菜单'"
+              @click="onAddSubMenu"
+            >
               <span class="material-symbols-rounded">add</span>
-              Add Sub Menu
+              添加子菜单
             </button>
-            <button class="nm-btn nm-btn--outlined" @click="collapseAll">
+            <button type="button" class="nm-btn nm-btn--outlined" @click="collapseAll">
               <span class="material-symbols-rounded">compress</span>
-              Collapse All
+              全部折叠
             </button>
             <span class="nm-reorder-hint">
               <span class="material-symbols-rounded">help</span>
-              <span>Drag to reorder</span>
+              <span>拖拽调整顺序</span>
             </span>
           </div>
 
@@ -86,7 +92,12 @@
               <div
                 class="nm-row nm-row--top"
                 :class="{ 'nm-row--selected': isTopSelected(i), 'nm-row--expanded': expandedItems.has(item.id) }"
+                role="button"
+                tabindex="0"
+                :aria-pressed="isTopSelected(i)"
                 @click="selectTop(i)"
+                @keydown.enter="selectTop(i)"
+                @keydown.space.prevent="selectTop(i)"
                 draggable="true"
                 @dragstart="onDragStartTop(i, $event)"
                 @dragend="onDragEnd"
@@ -96,11 +107,21 @@
                 <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                 <span class="nm-row__icon-cell"><span class="material-symbols-rounded nm-row__icon">{{ item.icon }}</span></span>
                 <span class="nm-row__name">{{ item.label }}</span>
-                <span class="nm-tag nm-tag--top">Top Level</span>
+                <span class="nm-tag nm-tag--top">一级菜单</span>
                 <span class="nm-row__page-cell">
-                  <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ item.linkedPage || getPageLabel(item.route) }}</span>
+                  <span class="nm-tag nm-tag--page" :class="getPageTagClass(item.linkedPage || item.route)">{{ getLinkedPageLabel(item.linkedPage || getPageLabel(item.route)) }}</span>
                 </span>
-                <span v-if="item.children?.length" class="material-symbols-rounded nm-row__chevron" @click.stop="toggleExpand(item.id)" :class="{ 'nm-row__chevron--open': expandedItems.has(item.id) }">chevron_right</span>
+                <button
+                  v-if="item.children?.length"
+                  type="button"
+                  class="nm-icon-btn nm-row__chevron-btn"
+                  :title="expandedItems.has(item.id) ? '收起子菜单' : '展开子菜单'"
+                  :aria-label="expandedItems.has(item.id) ? '收起子菜单' : '展开子菜单'"
+                  :aria-expanded="expandedItems.has(item.id)"
+                  @click.stop="toggleExpand(item.id)"
+                >
+                  <span class="material-symbols-rounded nm-row__chevron" :class="{ 'nm-row__chevron--open': expandedItems.has(item.id) }">chevron_right</span>
+                </button>
               </div>
               <!-- 二级菜单行 -->
               <Transition name="nm-sub-list">
@@ -110,7 +131,12 @@
                     :key="sub.id"
                     class="nm-row nm-row--sub"
                     :class="{ 'nm-row--selected': isSubSelected(i, j) }"
+                    role="button"
+                    tabindex="0"
+                    :aria-pressed="isSubSelected(i, j)"
                     @click="selectSub(i, j)"
+                    @keydown.enter="selectSub(i, j)"
+                    @keydown.space.prevent="selectSub(i, j)"
                     draggable="true"
                     @dragstart="onDragStartSub(i, j, $event)"
                     @dragend="onDragEnd"
@@ -120,9 +146,9 @@
                     <span class="material-symbols-rounded nm-row__drag">drag_indicator</span>
                     <span class="nm-row__icon-cell nm-row__icon-cell--sub"><span class="material-symbols-rounded nm-row__icon">{{ sub.icon || 'article' }}</span></span>
                     <span class="nm-row__name nm-row__name--sub">{{ sub.label }}</span>
-                    <span class="nm-tag nm-tag--sub">Sub Menu</span>
+                    <span class="nm-tag nm-tag--sub">二级菜单</span>
                     <span class="nm-row__page-cell">
-                      <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ sub.linkedPage || getPageLabel(sub.route) }}</span>
+                      <span class="nm-tag nm-tag--page" :class="getPageTagClass(sub.linkedPage || sub.route)">{{ getLinkedPageLabel(sub.linkedPage || getPageLabel(sub.route)) }}</span>
                     </span>
                   </div>
                 </div>
@@ -133,13 +159,13 @@
           <!-- 空状态 -->
           <div v-else class="nm-empty">
             <span class="material-symbols-rounded">menu</span>
-            <p>No navigation items yet</p>
+            <p>暂无导航菜单，请点击“添加一级菜单”开始配置</p>
           </div>
 
           <!-- 提示栏 -->
           <div class="nm-tip">
             <span class="material-symbols-rounded">info</span>
-            <span>Tip: Drag and drop to reorder menu items. Changes are auto-saved.</span>
+            <span>提示：拖拽菜单可调整顺序，修改后会自动保存。</span>
           </div>
         </div>
 
@@ -150,15 +176,15 @@
             <div class="nm-edit-header__left">
               <span class="material-symbols-rounded nm-edit-header__icon">edit_square</span>
               <div>
-                <h3>Edit Menu Item</h3>
-                <span class="nm-edit-header__subtitle">{{ editTarget.isSub ? 'Sub Menu' : 'Top Level Menu' }}</span>
+                <h3>编辑菜单</h3>
+                <span class="nm-edit-header__subtitle">{{ editTarget.isSub ? '二级菜单' : '一级菜单' }}</span>
               </div>
             </div>
             <div class="nm-edit-header__right">
-              <button type="button" class="nm-icon-btn" @click="onDeleteEditTarget" title="Delete">
+              <button type="button" class="nm-icon-btn" @click="onDeleteEditTarget" title="删除菜单" aria-label="删除菜单">
                 <span class="material-symbols-rounded">delete</span>
               </button>
-              <button type="button" class="nm-icon-btn" @click="closeEditPanel" title="Close">
+              <button type="button" class="nm-icon-btn" @click="closeEditPanel" title="关闭编辑面板" aria-label="关闭编辑面板">
                 <span class="material-symbols-rounded">close</span>
               </button>
             </div>
@@ -166,9 +192,9 @@
 
           <!-- 编辑表单 -->
           <form class="nm-edit-form" @submit.prevent>
-            <!-- Menu Name -->
+            <!-- 菜单名称 -->
             <div class="nm-field-group">
-              <label class="nm-field-label">Menu Name *</label>
+              <label class="nm-field-label">菜单名称 *</label>
               <input
                 type="text"
                 class="nm-input"
@@ -177,14 +203,14 @@
               />
             </div>
 
-            <!-- Icon -->
+            <!-- 图标 -->
             <div class="nm-icon-field">
-              <label class="nm-field-label">Icon</label>
+              <label class="nm-field-label">图标</label>
               <div class="nm-icon-field__row">
                 <span class="material-symbols-rounded nm-icon-preview">{{ editForm.icon }}</span>
                 <button type="button" class="nm-btn nm-btn--outlined nm-btn--sm" @click="toggleIconPicker">
                   <span class="material-symbols-rounded">image</span>
-                  Change Icon
+                  更换图标
                 </button>
               </div>
               <IconPicker
@@ -195,45 +221,52 @@
               />
             </div>
 
-            <!-- Relative Path -->
+            <!-- 相对路径 -->
             <div class="nm-field-group">
-              <label class="nm-field-label">Relative Path *</label>
+              <label class="nm-field-label">相对路径 *</label>
               <input
                 type="text"
                 class="nm-input"
                 :value="editForm.route"
                 @input="editForm.route = $event.target.value"
               />
-              <span class="nm-field-hint">The relative path on your blog</span>
+              <span class="nm-field-hint">博客站点内的相对路径，例如 /blog</span>
             </div>
 
-            <!-- Linked Page -->
+            <!-- 关联页面 -->
             <div class="nm-field-group">
-              <label class="nm-field-label">Linked Page *</label>
+              <label class="nm-field-label">关联页面 *</label>
               <div class="nm-select-wrapper">
-                <button type="button" class="nm-select" :class="{ 'nm-select--open': linkedPageOpen }" @click="linkedPageOpen = !linkedPageOpen">
-                  <span :class="{ 'nm-select__placeholder': !editForm.linkedPage }">{{ editForm.linkedPage || 'Select the page this menu links to' }}</span>
+                <button
+                  type="button"
+                  class="nm-select"
+                  :class="{ 'nm-select--open': linkedPageOpen }"
+                  aria-haspopup="true"
+                  :aria-expanded="linkedPageOpen"
+                  @click="linkedPageOpen = !linkedPageOpen"
+                >
+                  <span :class="{ 'nm-select__placeholder': !editForm.linkedPage }">{{ getLinkedPageLabel(editForm.linkedPage) || '选择此菜单关联的页面' }}</span>
                   <span class="material-symbols-rounded nm-select__arrow">expand_more</span>
                 </button>
                 <Transition name="nm-dropdown">
                   <div v-if="linkedPageOpen" class="nm-dropdown">
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Home Page' }" @click="onLinkedPageChange('Home Page'); linkedPageOpen = false">Home Page</button>
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Posts List Page' }" @click="onLinkedPageChange('Posts List Page'); linkedPageOpen = false">Posts List Page</button>
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Projects Page' }" @click="onLinkedPageChange('Projects Page'); linkedPageOpen = false">Projects Page</button>
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Projects List Page' }" @click="onLinkedPageChange('Projects List Page'); linkedPageOpen = false">Projects List Page</button>
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'About Page' }" @click="onLinkedPageChange('About Page'); linkedPageOpen = false">About Page</button>
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Blog Archive Page' }" @click="onLinkedPageChange('Blog Archive Page'); linkedPageOpen = false">Blog Archive Page</button>
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Contact Page' }" @click="onLinkedPageChange('Contact Page'); linkedPageOpen = false">Contact Page</button>
-                    <button type="button" class="nm-dropdown__item" :class="{ 'nm-dropdown__item--active': editForm.linkedPage === 'Custom Page' }" @click="onLinkedPageChange('Custom Page'); linkedPageOpen = false">Custom Page</button>
+                    <button
+                      v-for="option in LINKED_PAGE_OPTIONS"
+                      :key="option.value"
+                      type="button"
+                      class="nm-dropdown__item"
+                      :class="{ 'nm-dropdown__item--active': editForm.linkedPage === option.value }"
+                      @click="onLinkedPageChange(option.value); linkedPageOpen = false"
+                    >{{ option.label }}</button>
                   </div>
                 </Transition>
               </div>
-              <span class="nm-field-hint">Select the page this menu links to</span>
+              <span class="nm-field-hint">选择后可为已知页面自动填入路径</span>
             </div>
 
             <!-- Order -->
             <div class="nm-field-group">
-              <label class="nm-field-label">Order</label>
+              <label class="nm-field-label">排序</label>
               <input
                 type="number"
                 class="nm-input nm-input--small"
@@ -241,7 +274,7 @@
                 :value="editForm.sortOrder"
                 @input="editForm.sortOrder = Math.max(0, parseInt($event.target.value) || 0)"
               />
-              <span class="nm-field-hint">Lower numbers appear higher</span>
+              <span class="nm-field-hint">数值越小，排序越靠前</span>
             </div>
 
             <!-- 二级菜单常驻（仅一级菜单显示） -->
@@ -250,15 +283,18 @@
                 type="button"
                 class="nm-toggle"
                 :class="{ 'nm-toggle--on': editForm.persistent }"
-                @click.stop
+                role="switch"
+                :aria-checked="editForm.persistent"
+                aria-label="宽屏下始终显示子菜单"
+                @click.stop="editForm.persistent = !editForm.persistent"
               ><span class="nm-toggle__handle"></span></button>
-              <span>Sub-menu stays visible on wide screens</span>
+              <span>宽屏下始终显示子菜单</span>
             </label>
 
             <!-- Sub Menus（仅一级菜单显示） -->
             <div v-if="!editTarget.isSub && editForm.subMenus?.length" class="nm-edit-subs">
               <div class="nm-edit-subs-header">
-                <h4>Sub Menus</h4>
+                <h4>子菜单</h4>
                 <span class="nm-badge">{{ editForm.subMenus.length }}</span>
               </div>
               <div class="nm-edit-subs-list">
@@ -273,23 +309,28 @@
                     type="button"
                     class="nm-toggle"
                     :class="{ 'nm-toggle--on': sub.persistent !== false }"
+                    role="switch"
+                    :aria-checked="sub.persistent !== false"
+                    :aria-label="`切换 ${sub.label} 的常驻显示`"
                     @click.stop="toggleSubInEdit(j)"
                   ><span class="nm-toggle__handle"></span></button>
-                   <button type="button" class="nm-icon-btn" @click.stop="removeSubFromEdit(j)" title="Delete">
+                   <button type="button" class="nm-icon-btn" @click.stop="removeSubFromEdit(j)" title="删除子菜单" aria-label="删除子菜单">
                      <span class="material-symbols-rounded">close</span>
                    </button>
                 </div>
               </div>
             </div>
 
-            <!-- Add Sub Menu（仅一级菜单） -->
+            <!-- 添加子菜单（仅一级菜单） -->
             <button
               v-if="!editTarget.isSub"
+              type="button"
               class="nm-btn nm-btn--primary nm-add-sub-btn"
+              :disabled="saving"
               @click="addSubFromEdit"
             >
               <span class="material-symbols-rounded">add</span>
-              Add Sub Menu
+              添加子菜单
             </button>
           </form>
         </div>
@@ -298,8 +339,8 @@
         <div v-else class="nm-edit-panel nm-edit-panel--empty">
           <div class="nm-empty-state">
             <span class="material-symbols-rounded nm-empty-state__icon">edit_note</span>
-            <p class="nm-empty-state__title">No item selected</p>
-            <p class="nm-empty-state__desc">Select a menu item from the list to edit its properties</p>
+            <p class="nm-empty-state__title">未选择菜单</p>
+            <p class="nm-empty-state__desc">从左侧列表选择一个菜单，即可编辑其属性</p>
           </div>
         </div>
       </div>
@@ -307,12 +348,12 @@
 
     <!-- ======== 删除确认对话框 ======== -->
     <div v-if="showDeleteConfirm" class="nm-dialog-overlay" @click.self="showDeleteConfirm = false">
-      <div class="nm-dialog">
-        <h3 class="nm-dialog__title">Confirm Delete</h3>
+      <div class="nm-dialog" role="dialog" aria-modal="true" aria-labelledby="nav-delete-title">
+        <h3 id="nav-delete-title" class="nm-dialog__title">确认删除</h3>
         <p class="nm-dialog__body">{{ deleteConfirmMessage }}</p>
         <div class="nm-dialog__actions">
-          <button class="nm-btn nm-btn--outlined" @click="showDeleteConfirm = false">Cancel</button>
-          <button class="nm-btn nm-btn--danger" @click="onConfirmDelete" :disabled="saving">Delete</button>
+          <button type="button" class="nm-btn nm-btn--outlined" @click="showDeleteConfirm = false">取消</button>
+          <button type="button" class="nm-btn nm-btn--danger" @click="onConfirmDelete" :disabled="saving">删除</button>
         </div>
       </div>
     </div>
@@ -360,9 +401,9 @@ const lastSavedAt = ref(null)
 const lastSavedText = computed(() => {
   if (!lastSavedAt.value) return ''
   const diff = Math.floor((Date.now() - lastSavedAt.value) / 60000)
-  if (diff < 1) return 'Last saved just now'
-  if (diff < 60) return `Last saved ${diff} min ago`
-  return `Last saved ${Math.floor(diff / 60)} hr ago`
+  if (diff < 1) return '刚刚自动保存'
+  if (diff < 60) return `${diff} 分钟前自动保存`
+  return `${Math.floor(diff / 60)} 小时前自动保存`
 })
 
 // 定期刷新 last saved 文字
@@ -457,10 +498,18 @@ function isSubSelected(i, j) {
   return editTarget.value?.type === 'sub' && editTarget.value.p === i && editTarget.value.s === j
 }
 
+let populatingEditForm = false
+
+function populateEditForm(values) {
+  populatingEditForm = true
+  Object.assign(editForm, values)
+  nextTick(() => { populatingEditForm = false })
+}
+
 function selectTop(i) {
   const item = navItems.value[i]
   editTarget.value = { type: 'nav', p: i, isSub: false }
-  Object.assign(editForm, {
+  populateEditForm({
     label: item.label,
     icon: item.icon,
     route: item.route,
@@ -476,7 +525,7 @@ function selectSub(i, j) {
   const sub = navItems.value[i]?.children?.[j]
   if (!sub) return
   editTarget.value = { type: 'sub', p: i, s: j, isSub: true }
-  Object.assign(editForm, {
+  populateEditForm({
     label: sub.label,
     icon: sub.icon || '',
     route: sub.route,
@@ -501,6 +550,25 @@ const PAGE_MAP = {
   '/about': 'About Page',
   '/projects': 'Projects Page',
   '/contact': 'Contact Page',
+}
+
+const LINKED_PAGE_OPTIONS = [
+  { value: 'Home Page', label: '首页' },
+  { value: 'Posts List Page', label: '文章列表页' },
+  { value: 'Projects Page', label: '项目首页' },
+  { value: 'Projects List Page', label: '项目列表页' },
+  { value: 'About Page', label: '关于页' },
+  { value: 'Blog Archive Page', label: '博客归档页' },
+  { value: 'Contact Page', label: '联系页' },
+  { value: 'Custom Page', label: '自定义页面' },
+]
+
+const LINKED_PAGE_LABELS = Object.fromEntries(
+  LINKED_PAGE_OPTIONS.map(option => [option.value, option.label])
+)
+
+function getLinkedPageLabel(value) {
+  return LINKED_PAGE_LABELS[value] || value || ''
 }
 
 function getPageLabel(route) {
@@ -688,6 +756,7 @@ async function doSaveEditForm() {
       }
     }
     await reloadNavData()
+    lastSavedAt.value = Date.now()
   } catch (e) {
     showNotice(parseApiError(e), true)
   } finally {
@@ -695,9 +764,9 @@ async function doSaveEditForm() {
   }
 }
 
-// 表单字段变化时自动保存
+// 表单字段变化时自动保存；填充选中项时不触发保存
 watch(() => [editForm.label, editForm.route, editForm.persistent, editForm.sortOrder, editForm.linkedPage], () => {
-  if (editTarget.value) autoSaveEditForm()
+  if (!populatingEditForm && editTarget.value) autoSaveEditForm()
 }, { deep: true })
 
 // ===== 二级菜单持久性切换 =====
@@ -791,7 +860,7 @@ function onAddNav() {
   const newId = `nav-${Date.now()}`
   const sortOrder = navItems.value.length
   const defaultIcon = 'article'
-  const defaultLabel = 'New Menu'
+  const defaultLabel = '新菜单'
   const defaultRoute = '/'
 
   saving.value = true
@@ -852,7 +921,7 @@ async function addSubToParent(pIdx) {
   saving.value = true
   try {
     const result = await createNavItem(token, {
-      title: 'New Sub Menu',
+      title: '新子菜单',
       icon: 'article',
       route: '/',
       navId: subNavId,
@@ -860,7 +929,7 @@ async function addSubToParent(pIdx) {
       linkedPage: '',
       parent: { connect: [parentItem._documentId] },
     })
-    optimisticAddSub(pIdx, { id: subNavId, label: 'New Sub Menu', route: '/', linkedPage: '', _documentId: result.documentId })
+    optimisticAddSub(pIdx, { id: subNavId, label: '新子菜单', route: '/', linkedPage: '', _documentId: result.documentId })
     await reloadNavData()
     // 确保展开
     const s = new Set(expandedItems.value)
@@ -892,14 +961,14 @@ function onDeleteEditTarget() {
 
 function removeNav(i) {
   const item = navItems.value[i]
-  deleteConfirmMessage.value = `Delete "${item?.label}"? Its sub-menus will also be removed.`
+  deleteConfirmMessage.value = `确定删除“${item?.label}”吗？其下的子菜单也会一并删除。`
   deleteAction.value = { type: 'nav', index: i }
   showDeleteConfirm.value = true
 }
 
 function removeSub(p, s) {
   const subItem = navItems.value[p]?.children?.[s]
-  deleteConfirmMessage.value = `Delete sub-menu "${subItem?.label || ''}"?`
+  deleteConfirmMessage.value = `确定删除子菜单“${subItem?.label || ''}”吗？`
   deleteAction.value = { type: 'sub', p, s }
   showDeleteConfirm.value = true
 }
@@ -1076,10 +1145,10 @@ function removeSubFromEdit(j) {
   flex: 1 1 0%;
   min-width: 0;
   background: var(--md-sys-color-surface-container, #f3edf7);
-  border: 1px solid var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: var(--md-sys-shape-corner-small);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-medium);
   padding: 16px;
-  box-shadow: var(--md-sys-elevation-1);
+  box-shadow: none;
 }
 
 /* ======== 操作按钮行 ======== */
@@ -1091,25 +1160,26 @@ function removeSubFromEdit(j) {
   align-items: center;
 }
 
-/* 原生按钮（非 M3）—— 效果图 32px 高, 6px 圆角 */
+/* M3 按钮：40px 触控高度、药丸形轮廓与状态层反馈 */
 .nm-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 16px;
-  border-radius: var(--md-sys-shape-corner-small);
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: var(--md-sys-shape-corner-full);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   border: 1px solid transparent;
-  transition: background 120ms, border-color 120ms, box-shadow 120ms;
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   white-space: nowrap;
   font-family: var(--md-sys-typescale-label-large-font-family, 'Google Sans', sans-serif);
 }
 
 .nm-btn .material-symbols-rounded {
-  font-size: 16px;
+  font-size: 18px;
 }
 
 .nm-btn--primary {
@@ -1119,23 +1189,23 @@ function removeSubFromEdit(j) {
 }
 
 .nm-btn--primary:hover {
-  background: var(--md-sys-color-primary, #6750a4);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 92%, var(--md-sys-color-on-primary, #ffffff));
 }
 
 .nm-btn--outlined {
-  background: var(--md-sys-color-surface-container, #f3edf7);
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-  border-color: var(--md-sys-color-outline-variant, #e6e0e9);
+  background: transparent;
+  color: var(--md-sys-color-primary, #6750a4);
+  border-color: var(--md-sys-color-outline, #79747e);
 }
 
 .nm-btn--outlined:hover {
-  background: var(--md-sys-color-surface, #fffbfe);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 8%, transparent);
 }
 
 .nm-btn--sm {
-  height: 30px;
-  padding: 0 12px;
-  font-size: 12px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
 }
 
 .nm-btn--danger {
@@ -1145,33 +1215,41 @@ function removeSubFromEdit(j) {
 }
 
 .nm-btn--danger:hover {
-  background: var(--md-sys-color-error, #b3261e);
+  background: color-mix(in srgb, var(--md-sys-color-error, #b3261e) 92%, var(--md-sys-color-on-error, #ffffff));
 }
 
 .nm-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.38;
   cursor: not-allowed;
 }
 
-/* 原生图标按钮（非 M3 md-icon-button）—— 居中图标 */
+.nm-btn:focus-visible,
+.nm-icon-btn:focus-visible,
+.nm-toggle:focus-visible,
+.nm-dropdown__item:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
+}
+
+/* 标准图标按钮 */
 .nm-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--md-sys-shape-corner-small);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
   border: none;
   background: transparent;
   cursor: pointer;
   color: var(--md-sys-color-on-surface-variant, #49454f);
-  transition: background 120ms;
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   padding: 0;
   flex-shrink: 0;
 }
 
 .nm-icon-btn:hover {
-  background: var(--md-sys-color-surface-container, #f3edf7);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #49454f) 8%, transparent);
 }
 
 .nm-icon-btn .material-symbols-rounded {
@@ -1207,13 +1285,13 @@ function removeSubFromEdit(j) {
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-medium);
   cursor: pointer;
-  transition: background 120ms, box-shadow 120ms;
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   position: relative;
   min-height: 56px;
   background: var(--md-sys-color-surface-container, #f3edf7);
-  box-shadow: var(--md-sys-elevation-1);
+  box-shadow: none;
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
 }
 
@@ -1227,9 +1305,9 @@ function removeSubFromEdit(j) {
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-medium);
   cursor: pointer;
-  transition: background 120ms, box-shadow 120ms;
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   position: relative;
   min-height: 48px;
   background: var(--md-sys-color-surface-container, #f3edf7);
@@ -1246,12 +1324,14 @@ function removeSubFromEdit(j) {
 }
 
 /* 展开/折叠 chevron */
-.nm-row__chevron {
-  cursor: pointer;
-  font-size: 16px;
-  color: var(--md-sys-color-outline, #79747e);
-  transition: transform var(--md-sys-motion-duration-short2);
+.nm-row__chevron-btn {
   margin-left: auto;
+}
+
+.nm-row__chevron {
+  font-size: 20px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  transition: transform var(--md-sys-motion-duration-short2);
   flex-shrink: 0;
 }
 
@@ -1262,7 +1342,13 @@ function removeSubFromEdit(j) {
 /* 所有行共享样式 */
 .nm-row {
   cursor: pointer;
-  transition: background 120ms, box-shadow 120ms;
+  outline: none;
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+}
+
+.nm-row:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 
 /* 菜单组（一级+子级） */
@@ -1276,11 +1362,20 @@ function removeSubFromEdit(j) {
 }
 
 .nm-row:hover {
-  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 
 .nm-row--selected {
   background: var(--md-sys-color-secondary-container, #e8def8);
+}
+
+.nm-row--selected:hover {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container, #e8def8) 92%, var(--md-sys-color-on-secondary-container, #1d192b));
+}
+
+.nm-row--selected .nm-row__name,
+.nm-row--selected .nm-row__chevron {
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
 }
 
 /* 拖拽手柄 */
@@ -1322,38 +1417,45 @@ function removeSubFromEdit(j) {
   min-width: 0;
 }
 
-/* ======== 自定义 Toggle 开关（非 M3） ======== */
-/* 效果图规格：40×20px 轨道, 圆角 10px, off=var(--md-sys-color-outline-variant, #e6e0e9), on=var(--md-sys-color-primary, #6750a4), 把手 16px 白色圆 */
+/* M3 开关：52×32px 轨道，无投影 */
 .nm-toggle {
   position: relative;
-  width: 40px;
-  height: 20px;
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-outline-variant, #e6e0e9);
-  border: none;
-  padding: 2px;
+  width: 52px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest, #e6e0e9);
+  border: 2px solid var(--md-sys-color-outline, #79747e);
+  padding: 0;
   cursor: pointer;
-  transition: background var(--md-sys-motion-duration-short2);
+  transition: background var(--md-sys-motion-duration-short2), border-color var(--md-sys-motion-duration-short2);
   box-sizing: border-box;
   flex-shrink: 0;
 }
 
 .nm-toggle--on {
   background: var(--md-sys-color-primary, #6750a4);
+  border-color: var(--md-sys-color-primary, #6750a4);
 }
 
 .nm-toggle__handle {
+  position: absolute;
+  top: 50%;
+  left: 6px;
   display: block;
   width: 16px;
   height: 16px;
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-surface-container, #f3edf7);
-  transition: transform var(--md-sys-motion-duration-short2);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  background: var(--md-sys-color-outline, #79747e);
+  transform: translateY(-50%);
+  transition: left var(--md-sys-motion-duration-short2), width var(--md-sys-motion-duration-short2), height var(--md-sys-motion-duration-short2), background var(--md-sys-motion-duration-short2);
+  box-shadow: none;
 }
 
 .nm-toggle--on .nm-toggle__handle {
-  transform: translateX(20px);
+  left: 20px;
+  width: 24px;
+  height: 24px;
+  background: var(--md-sys-color-on-primary, #ffffff);
 }
 
 /* ======== 二级菜单行 ======== */
@@ -1372,7 +1474,7 @@ function removeSubFromEdit(j) {
   white-space: nowrap;
   flex-shrink: 0;
   background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1407,7 +1509,7 @@ function removeSubFromEdit(j) {
   white-space: nowrap;
   flex-shrink: 0;
   background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
   height: 20px;
   line-height: 16px;
   display: inline-flex;
@@ -1479,9 +1581,9 @@ function removeSubFromEdit(j) {
   min-width: 280px;
   max-width: 360px;
   background: var(--md-sys-color-surface-container, #f3edf7);
-  border: 1px solid var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: var(--md-sys-shape-corner-small);
-  box-shadow: var(--md-sys-elevation-2);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: none;
   padding: 20px;
   position: sticky;
   top: 24px;
@@ -1695,7 +1797,7 @@ function removeSubFromEdit(j) {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   border-radius: var(--md-sys-shape-corner-medium);
-  box-shadow: var(--md-sys-elevation-3);
+  box-shadow: var(--md-sys-elevation-2);
   padding: 4px;
   max-height: 240px;
   overflow-y: auto;
@@ -1718,12 +1820,12 @@ function removeSubFromEdit(j) {
 }
 
 .nm-dropdown__item:hover {
-  background: var(--md-sys-color-surface, #fffbfe);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface, #1c1b1f) 8%, transparent);
 }
 
 .nm-dropdown__item--active {
   background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
 }
 
 /* 下拉过渡动画 */
@@ -1801,7 +1903,7 @@ function removeSubFromEdit(j) {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   border-radius: var(--md-sys-shape-corner-medium);
-  box-shadow: var(--md-sys-elevation-3);
+  box-shadow: var(--md-sys-elevation-2);
   padding: 8px;
 }
 
@@ -1872,7 +1974,7 @@ function removeSubFromEdit(j) {
 }
 
 .nm-sub-row:hover {
-  background: var(--md-sys-color-surface, #fffbfe);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 
 .nm-sub-row__drag {
@@ -1906,7 +2008,7 @@ function removeSubFromEdit(j) {
 
 .nm-dialog {
   background: var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-extra-large);
   padding: 24px;
   min-width: 360px;
   max-width: 420px;
@@ -2005,7 +2107,7 @@ function removeSubFromEdit(j) {
 :global([data-theme="dark"] .nm-edit-panel) {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: var(--md-sys-elevation-4);
+  box-shadow: none;
 }
 
 :global([data-theme="dark"] .nm-section-header h2) {
@@ -2024,12 +2126,16 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-row:hover) {
-  background: var(--md-sys-color-outline-variant, #49454f);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 
 :global([data-theme="dark"] .nm-row--selected) {
-  background: var(--md-sys-color-primary-container, #4f378b);
+  background: var(--md-sys-color-secondary-container, #4a4458);
   border-color: transparent;
+}
+
+:global([data-theme="dark"] .nm-row--selected:hover) {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container, #4a4458) 92%, var(--md-sys-color-on-secondary-container, #e8def8));
 }
 
 :global([data-theme="dark"] .nm-row__chevron) {
@@ -2038,8 +2144,8 @@ function removeSubFromEdit(j) {
 
 :global([data-theme="dark"] .nm-tag--top),
 :global([data-theme="dark"] .nm-tag--sub) {
-  background: var(--md-sys-color-primary-container, #4f378b);
-  color: var(--md-sys-color-on-primary-container, #eaddff);
+  background: var(--md-sys-color-secondary-container, #4a4458);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 :global([data-theme="dark"] .nm-tag--page) {
@@ -2048,8 +2154,8 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-tag--list) {
-  background: var(--md-sys-color-primary-container, #4f378b);
-  color: var(--md-sys-color-on-primary-container, #eaddff);
+  background: var(--md-sys-color-secondary-container, #4a4458);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 :global([data-theme="dark"] .nm-tag--custom) {
@@ -2061,16 +2167,31 @@ function removeSubFromEdit(j) {
   color: var(--md-sys-color-on-surface, #e6e1e5);
 }
 
+:global([data-theme="dark"] .nm-row--selected .nm-row__name),
+:global([data-theme="dark"] .nm-row--selected .nm-row__chevron) {
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
+}
+
 :global([data-theme="dark"] .nm-row__drag) {
   color: var(--md-sys-color-outline, #938f99);
 }
 
 :global([data-theme="dark"] .nm-toggle) {
-  background: var(--md-sys-color-outline, #938f99);
+  background: var(--md-sys-color-surface-container-highest, #36343b);
+  border-color: var(--md-sys-color-outline, #938f99);
 }
 
 :global([data-theme="dark"] .nm-toggle--on) {
-  background: var(--md-sys-color-primary-container, #4f378b);
+  background: var(--md-sys-color-primary, #d0bcff);
+  border-color: var(--md-sys-color-primary, #d0bcff);
+}
+
+:global([data-theme="dark"] .nm-toggle__handle) {
+  background: var(--md-sys-color-outline, #938f99);
+}
+
+:global([data-theme="dark"] .nm-toggle--on .nm-toggle__handle) {
+  background: var(--md-sys-color-on-primary, #381e72);
 }
 
 :global([data-theme="dark"] .nm-icon-picker) {
@@ -2084,7 +2205,7 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-sub-row:hover) {
-  background: var(--md-sys-color-outline-variant, #49454f);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 
 :global([data-theme="dark"] .nm-sub-row__name) {
@@ -2092,13 +2213,13 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-tip) {
-  background: var(--md-sys-color-primary-container, #4f378b);
+  background: var(--md-sys-color-secondary-container, #4a4458);
   border: none;
-  color: var(--md-sys-color-on-surface-variant, #cac4d0);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 :global([data-theme="dark"] .nm-tip .material-symbols-rounded) {
-  color: var(--md-sys-color-primary, #d0bcff);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 :global([data-theme="dark"] .operation-notice) {
@@ -2136,7 +2257,7 @@ function removeSubFromEdit(j) {
 :global([data-theme="dark"] .nm-dropdown) {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: var(--md-sys-elevation-4);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 :global([data-theme="dark"] .nm-dropdown__item) {
@@ -2144,12 +2265,12 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-dropdown__item:hover) {
-  background: var(--md-sys-color-outline-variant, #49454f);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface, #e6e1e5) 8%, transparent);
 }
 
 :global([data-theme="dark"] .nm-dropdown__item--active) {
-  background: var(--md-sys-color-primary-container, #4f378b);
-  color: var(--md-sys-color-on-primary-container, #eaddff);
+  background: var(--md-sys-color-secondary-container, #4a4458);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 :global([data-theme="dark"] .nm-input) {
@@ -2178,13 +2299,13 @@ function removeSubFromEdit(j) {
 /* .nm-btn--primary: 不覆盖暗色 bg，让 primary/on-primary token 自动翻转（暗色=浅紫底+深字）*/
 
 :global([data-theme="dark"] .nm-btn--outlined) {
-  background: var(--md-sys-color-surface-container, #211f26);
-  color: var(--md-sys-color-on-surface, #e6e1e5);
-  border-color: var(--md-sys-color-outline-variant, #49454f);
+  background: transparent;
+  color: var(--md-sys-color-primary, #d0bcff);
+  border-color: var(--md-sys-color-outline, #938f99);
 }
 
 :global([data-theme="dark"] .nm-btn--outlined:hover) {
-  background: var(--md-sys-color-outline-variant, #49454f);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #d0bcff) 8%, transparent);
 }
 
 :global([data-theme="dark"] .nm-icon-btn) {
@@ -2192,7 +2313,7 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-icon-btn:hover) {
-  background: var(--md-sys-color-outline-variant, #49454f);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #cac4d0) 8%, transparent);
 }
 
 :global([data-theme="dark"] .nm-dialog-overlay) {
@@ -2221,13 +2342,13 @@ function removeSubFromEdit(j) {
 }
 
 :global([data-theme="dark"] .nm-edit-header__icon) {
-  background: var(--md-sys-color-primary-container, #4f378b);
-  color: var(--md-sys-color-on-primary-container, #eaddff);
+  background: var(--md-sys-color-secondary-container, #4a4458);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 :global([data-theme="dark"] .nm-icon-preview) {
-  background: var(--md-sys-color-primary-container, #4f378b);
-  color: var(--md-sys-color-on-primary-container, #eaddff);
+  background: var(--md-sys-color-secondary-container, #4a4458);
+  color: var(--md-sys-color-on-secondary-container, #e8def8);
 }
 
 /* ======== 响应式 ======== */
