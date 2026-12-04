@@ -3,16 +3,16 @@
     <!-- 搜索框（装饰性） -->
     <div class="admin-topbar__search">
       <span class="material-symbols-rounded admin-topbar__search-icon">search</span>
-      <span class="admin-topbar__search-placeholder">Search articles...</span>
+      <span class="admin-topbar__search-placeholder">搜索文章…</span>
       <span class="admin-topbar__search-kbd">⌘K</span>
     </div>
     <!-- 右侧操作区 -->
     <div class="admin-topbar__actions">
       <button class="admin-topbar__new-btn" @click="$emit('new-article')">
         <span class="material-symbols-rounded admin-topbar__new-icon">add</span>
-        New Article
+        新建文章
       </button>
-      <button class="admin-topbar__icon-btn" aria-label="Notifications">
+      <button class="admin-topbar__icon-btn" aria-label="通知" title="通知">
         <span class="material-symbols-rounded">notifications</span>
         <span class="admin-topbar__badge"></span>
       </button>
@@ -52,17 +52,16 @@ defineEmits(['new-article'])
   width: 420px;
   height: 40px;
   padding: 0 12px 0 40px;
-  border-radius: var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-surface, #fffbfe);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   cursor: pointer;
-  transition: border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  transition: border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   position: relative;
 }
 
 .admin-topbar__search:hover {
-  border-color: var(--md-sys-color-outline, #cac4d0);
-  box-shadow: 0 0 0 1px var(--md-sys-color-outline, #cac4d0);
+  background: color-mix(in srgb, var(--md-sys-color-surface, #fffbfe) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 
 .admin-topbar__search-icon {
@@ -99,7 +98,7 @@ defineEmits(['new-article'])
   flex-shrink: 0;
 }
 
-/* New Article 按钮 — 原生 HTML */
+/* New Article 按钮 — M3 filled button（药丸形 + state layer） */
 .admin-topbar__new-btn {
   display: inline-flex;
   align-items: center;
@@ -107,7 +106,7 @@ defineEmits(['new-article'])
   gap: 6px;
   height: 40px;
   padding: 0 20px;
-  border-radius: var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-full);
   border: none;
   background: var(--md-sys-color-primary, #6750a4);
   color: var(--md-sys-color-on-primary, #ffffff);
@@ -115,18 +114,16 @@ defineEmits(['new-article'])
   font-weight: 500;
   font-family: inherit;
   cursor: pointer;
-  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   white-space: nowrap;
 }
 
 .admin-topbar__new-btn:hover {
-  background: var(--md-sys-color-primary, #6750a4);
-  box-shadow: 0 2px 8px rgba(103, 80, 164, 0.3);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 92%, var(--md-sys-color-on-primary, #ffffff));
 }
 
 .admin-topbar__new-btn:active {
-  background: var(--md-sys-color-primary, #6750a4);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 90%, var(--md-sys-color-on-primary, #ffffff));
 }
 
 .admin-topbar__new-icon {
@@ -141,7 +138,7 @@ defineEmits(['new-article'])
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-full);
   border: none;
   background: transparent;
   cursor: pointer;
@@ -185,8 +182,7 @@ defineEmits(['new-article'])
 }
 
 .admin-topbar__avatar:hover {
-  background: var(--md-sys-color-primary-container, #eaddff);
-  box-shadow: inset 0 0 0 1px var(--md-sys-color-primary, #6750a4);
+  background: color-mix(in srgb, var(--md-sys-color-primary-container, #eaddff) 92%, var(--md-sys-color-on-primary-container, #21005d));
 }
 
 .admin-topbar__avatar .material-symbols-rounded {
@@ -230,8 +226,7 @@ defineEmits(['new-article'])
 }
 
 [data-theme="dark"] .admin-topbar__search:hover {
-  border-color: var(--md-sys-color-surface-container-highest, #36343b);
-  box-shadow: 0 0 0 1px var(--md-sys-color-surface-container-highest, #36343b);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high, #2b2930) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 
 [data-theme="dark"] .admin-topbar__search-icon {
@@ -268,7 +263,7 @@ defineEmits(['new-article'])
 }
 
 [data-theme="dark"] .admin-topbar__avatar:hover {
-  background: var(--md-sys-color-surface-container-highest, #36343b);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high, #2b2930) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 
 [data-theme="dark"] .admin-topbar__avatar .material-symbols-rounded {

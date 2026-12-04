@@ -51,8 +51,8 @@
 
         <!-- 1. 问候模块 -->
         <section class="dashboard-greeting">
-          <h1 class="dashboard-greeting__title">{{ greetingText }}, {{ adminName || 'Administrator' }} 👋</h1>
-          <p class="dashboard-greeting__subtitle">Here's what's happening with your blog today.</p>
+          <h1 class="dashboard-greeting__title">{{ greetingText }}，{{ adminName || 'Administrator' }}</h1>
+          <p class="dashboard-greeting__subtitle">这是您博客的最新动态。</p>
         </section>
 
         <!-- 2. Stats 统计概览 -->
@@ -75,9 +75,9 @@
           </div>
         </section>
 
-        <!-- 3. Continue writing — 用最近编辑的文章做占位 -->
+        <!-- 3. 继续写作 — 用最近编辑的文章做占位 -->
         <section v-if="continueArticle" class="dashboard-section">
-          <h2 class="dashboard-section__title">Continue writing</h2>
+          <h2 class="dashboard-section__title">继续写作</h2>
           <div class="continue-card">
             <div class="continue-card__thumb">
               <span class="material-symbols-rounded continue-card__thumb-icon">
@@ -87,14 +87,14 @@
             <div class="continue-card__body">
               <span class="continue-card__title">{{ continueArticle.title || '(无标题)' }}</span>
               <span class="continue-card__desc">{{ continueArticle.description || '暂无描述' }}</span>
-              <span class="continue-card__meta">Last edited {{ formatRelativeTime(continueArticle.updatedAt) }}</span>
+              <span class="continue-card__meta">最近编辑：{{ formatRelativeTime(continueArticle.updatedAt) }}</span>
             </div>
             <div class="continue-card__actions">
-              <button class="continue-card__menu" aria-label="More options">
+              <button class="continue-card__menu" aria-label="更多操作">
                 <span class="material-symbols-rounded">more_vert</span>
               </button>
               <button class="continue-card__action" @click="onContinueWriting(continueArticle)">
-                <span>Continue writing</span>
+                <span>继续写作</span>
                 <span class="material-symbols-rounded">arrow_forward</span>
               </button>
             </div>
@@ -104,9 +104,9 @@
         <!-- 4. Recent articles -->
         <section class="dashboard-section">
           <div class="dashboard-section__header">
-            <h2 class="dashboard-section__title">Recent articles</h2>
+            <h2 class="dashboard-section__title">最近文章</h2>
             <button class="dashboard-section__link" @click="goToArticles">
-              View all <span class="material-symbols-rounded">arrow_forward</span>
+              查看全部 <span class="material-symbols-rounded">arrow_forward</span>
             </button>
           </div>
           <div class="recent-list" v-if="recentArticles.length">
@@ -131,7 +131,7 @@
                 class="recent-item__status"
                 :class="art.status === 'published' ? 'recent-item__status--published' : 'recent-item__status--draft'"
               >
-                {{ art.status === 'published' ? 'Published' : 'Draft' }}
+                {{ art.status === 'published' ? '已发布' : '草稿' }}
               </span>
               <!-- 日期 -->
               <span class="recent-item__date">{{ formatDate(art.date || art.createdAt) }}</span>
@@ -144,7 +144,7 @@
                 />
               </div>
               <!-- 三点菜单 -->
-              <button class="recent-item__menu" aria-label="More options" @click.stop>
+              <button class="recent-item__menu" aria-label="更多操作" @click.stop>
                 <span class="material-symbols-rounded">more_vert</span>
               </button>
             </div>
@@ -157,15 +157,15 @@
 
         <!-- 5. Quick actions -->
         <section class="dashboard-section dashboard-section--last">
-          <h2 class="dashboard-section__title">Quick actions</h2>
+          <h2 class="dashboard-section__title">快捷操作</h2>
           <div class="quick-actions-grid">
             <button class="quick-action-card" @click="onQuickAction('new-article')">
               <div class="quick-action-card__icon quick-action-card__icon--purple">
                 <span class="material-symbols-rounded">edit</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__name">New article</span>
-                <span class="quick-action-card__desc">Start writing a new article</span>
+                <span class="quick-action-card__name">新建文章</span>
+                <span class="quick-action-card__desc">开始撰写新文章</span>
               </div>
             </button>
             <button class="quick-action-card" @click="onQuickAction('upload-media')">
@@ -173,8 +173,8 @@
                 <span class="material-symbols-rounded">image</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__name">Upload media</span>
-                <span class="quick-action-card__desc">Add image or file</span>
+                <span class="quick-action-card__name">上传媒体</span>
+                <span class="quick-action-card__desc">添加图片或文件</span>
               </div>
             </button>
             <button class="quick-action-card" @click="onQuickAction('new-category')">
@@ -182,8 +182,8 @@
                 <span class="material-symbols-rounded">folder</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__name">New category</span>
-                <span class="quick-action-card__desc">Create a new category</span>
+                <span class="quick-action-card__name">新建分类</span>
+                <span class="quick-action-card__desc">创建新分类</span>
               </div>
             </button>
             <button class="quick-action-card" @click="onQuickAction('view-analytics')">
@@ -191,8 +191,8 @@
                 <span class="material-symbols-rounded">bar_chart</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__name">View analytics</span>
-                <span class="quick-action-card__desc">Check your blog stats</span>
+                <span class="quick-action-card__name">数据分析</span>
+                <span class="quick-action-card__desc">查看博客统计数据</span>
               </div>
             </button>
             <button class="quick-action-card" @click="onQuickAction('api-docs')">
@@ -200,8 +200,8 @@
                 <span class="material-symbols-rounded">api</span>
               </div>
               <div class="quick-action-card__text">
-                <span class="quick-action-card__name">API Explorer</span>
-                <span class="quick-action-card__desc">GraphQL Playground</span>
+                <span class="quick-action-card__name">API 调试</span>
+                <span class="quick-action-card__desc">GraphQL 控制台</span>
               </div>
             </button>
           </div>
@@ -244,10 +244,10 @@ const articleStats = computed(() => {
 })
 
 const statCards = computed(() => [
-  { key: 'total', icon: 'article', label: 'Total articles', value: articleStats.value.total, mod: 'purple', tab: 'articles' },
-  { key: 'published', icon: 'check_circle', label: 'Published', value: articleStats.value.published, mod: 'green', tab: 'articles' },
-  { key: 'drafts', icon: 'edit_note', label: 'Drafts', value: articleStats.value.drafts, mod: 'orange', tab: 'articles' },
-  { key: 'media', icon: 'image', label: 'Media files', value: mediaCount.value ?? '—', mod: 'blue', tab: 'media' },
+  { key: 'total', icon: 'article', label: '文章总数', value: articleStats.value.total, mod: 'purple', tab: 'articles' },
+  { key: 'published', icon: 'check_circle', label: '已发布', value: articleStats.value.published, mod: 'green', tab: 'articles' },
+  { key: 'drafts', icon: 'edit_note', label: '草稿', value: articleStats.value.drafts, mod: 'orange', tab: 'articles' },
+  { key: 'media', icon: 'image', label: '媒体文件', value: mediaCount.value ?? '—', mod: 'blue', tab: 'media' },
 ])
 
 // ===== 管理员名称 =====
@@ -256,9 +256,9 @@ const adminName = ref('')
 // ===== 问候语 =====
 const greetingText = computed(() => {
   const hour = new Date().getHours()
-  if (hour < 12) return 'Good morning'
-  if (hour < 18) return 'Good afternoon'
-  return 'Good evening'
+  if (hour < 12) return '早上好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
 })
 
 // ===== 最近文章（按更新时间倒序取前 3 篇） =====
@@ -374,8 +374,7 @@ function onQuickAction(action) {
 function formatDate(isoStr) {
   if (!isoStr) return ''
   const d = new Date(isoStr)
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
 }
 
 function formatRelativeTime(isoStr) {
@@ -384,12 +383,12 @@ function formatRelativeTime(isoStr) {
   const then = new Date(isoStr).getTime()
   const diffMs = now - then
   const diffMin = Math.floor(diffMs / 60000)
-  if (diffMin < 1) return 'just now'
-  if (diffMin < 60) return `${diffMin} minutes ago`
+  if (diffMin < 1) return '刚刚'
+  if (diffMin < 60) return `${diffMin} 分钟前`
   const diffHr = Math.floor(diffMin / 60)
-  if (diffHr < 24) return `${diffHr} hour${diffHr > 1 ? 's' : ''} ago`
+  if (diffHr < 24) return `${diffHr} 小时前`
   const diffDay = Math.floor(diffHr / 24)
-  if (diffDay < 30) return `${diffDay} day${diffDay > 1 ? 's' : ''} ago`
+  if (diffDay < 30) return `${diffDay} 天前`
   return formatDate(isoStr)
 }
 
@@ -554,16 +553,13 @@ function getVisibleTags(tags) {
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  box-shadow: var(--md-sys-elevation-1);
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  transition: box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 .stat-card:hover {
-  box-shadow: var(--md-sys-elevation-2);
-  transform: translateY(-1px);
-  border-color: var(--md-sys-color-outline, #cac4d0);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 .stat-card__icon {
   width: 44px;
@@ -614,7 +610,6 @@ function getVisibleTags(tags) {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border-radius: var(--md-sys-shape-corner-large);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  box-shadow: var(--md-sys-elevation-1);
   position: relative;
 }
 .continue-card__thumb {
@@ -697,27 +692,27 @@ function getVisibleTags(tags) {
   color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
-/* Continue writing 按钮 — M3 tonal button（无边框） */
+/* 继续写作按钮 — M3 tonal button（secondary-container + 药丸形 + state layer） */
 .continue-card__action {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 16px;
-  border-radius: var(--md-sys-shape-corner-medium);
+  height: 40px;
+  padding: 0 24px;
+  border-radius: var(--md-sys-shape-corner-full);
   border: none;
-  background: var(--md-sys-color-primary-container, #eaddff);
-  color: var(--md-sys-color-on-primary-container, #21005d);
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   font-family: inherit;
-  transition: box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   flex-shrink: 0;
   white-space: nowrap;
 }
 .continue-card__action:hover {
-  box-shadow: var(--md-sys-elevation-1);
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container, #e8def8) 92%, var(--md-sys-color-on-secondary-container, #1d192b));
 }
 .continue-card__action .material-symbols-rounded {
   font-size: 16px;
@@ -730,7 +725,6 @@ function getVisibleTags(tags) {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border-radius: var(--md-sys-shape-corner-large);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  box-shadow: var(--md-sys-elevation-1);
   overflow: hidden;
 }
 .recent-item {
@@ -749,7 +743,7 @@ function getVisibleTags(tags) {
   border-bottom: none;
 }
 .recent-item:hover {
-  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 
 /* 封面图占位 — 48x48, 圆角8px */
@@ -866,7 +860,6 @@ function getVisibleTags(tags) {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border-radius: var(--md-sys-shape-corner-large);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  box-shadow: var(--md-sys-elevation-1);
   color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 .empty-state__icon {
@@ -896,16 +889,13 @@ function getVisibleTags(tags) {
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  box-shadow: var(--md-sys-elevation-1);
   cursor: pointer;
   text-align: left;
   font-family: inherit;
-  transition: box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 .quick-action-card:hover {
-  box-shadow: var(--md-sys-elevation-1);
-  transform: translateY(-1px);
-  border-color: var(--md-sys-color-outline, #cac4d0);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 
 /* 图标容器：44x44, 10px圆角 */
@@ -1056,12 +1046,10 @@ function getVisibleTags(tags) {
 [data-theme="dark"] .stat-card {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: var(--md-sys-elevation-1);
 }
 
 [data-theme="dark"] .stat-card:hover {
-  box-shadow: var(--md-sys-elevation-2);
-  border-color: var(--md-sys-color-surface-container-highest, #36343b);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 
 [data-theme="dark"] .stat-card__icon--purple { background: var(--md-sys-color-primary-container, #4f378b); }
@@ -1080,7 +1068,6 @@ function getVisibleTags(tags) {
 [data-theme="dark"] .continue-card {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: var(--md-sys-elevation-1);
 }
 
 [data-theme="dark"] .continue-card__thumb {
@@ -1107,13 +1094,12 @@ function getVisibleTags(tags) {
   color: var(--md-sys-color-outline, #938f99);
 }
 
-/* continue 按钮: primary-container/on-primary-container token 自动翻转，暗色无需覆盖 */
+/* continue 按钮: secondary-container token 自动翻转，暗色无需覆盖 */
 
 /* ---- Recent articles 列表 ---- */
 [data-theme="dark"] .recent-list {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: var(--md-sys-elevation-1);
 }
 
 [data-theme="dark"] .recent-item {
@@ -1122,7 +1108,7 @@ function getVisibleTags(tags) {
 }
 
 [data-theme="dark"] .recent-item:hover {
-  background: var(--md-sys-color-surface-container-high, #2b2930);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 
 [data-theme="dark"] .recent-item__thumb--purple {
@@ -1167,7 +1153,6 @@ function getVisibleTags(tags) {
 [data-theme="dark"] .empty-state {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: var(--md-sys-elevation-1);
   color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
 
@@ -1179,12 +1164,10 @@ function getVisibleTags(tags) {
 [data-theme="dark"] .quick-action-card {
   background: var(--md-sys-color-surface-container, #211f26);
   border-color: var(--md-sys-color-outline-variant, #49454f);
-  box-shadow: var(--md-sys-elevation-1);
 }
 
 [data-theme="dark"] .quick-action-card:hover {
-  box-shadow: var(--md-sys-elevation-2);
-  border-color: var(--md-sys-color-surface-container-highest, #36343b);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 
 [data-theme="dark"] .quick-action-card__icon--purple {
