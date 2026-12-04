@@ -16,6 +16,11 @@
         <div class="skeleton skeleton--subtitle"></div>
       </section>
       <section class="dashboard-section">
+        <div class="stats-grid">
+          <div class="skeleton skeleton--stat-card" v-for="i in 4" :key="i"></div>
+        </div>
+      </section>
+      <section class="dashboard-section">
         <div class="skeleton skeleton--section-title"></div>
         <div class="skeleton skeleton--card-wide"></div>
       </section>
@@ -50,7 +55,27 @@
           <p class="dashboard-greeting__subtitle">Here's what's happening with your blog today.</p>
         </section>
 
-        <!-- 2. Continue writing — 用最近编辑的文章做占位 -->
+        <!-- 2. Stats 统计概览 -->
+        <section class="dashboard-section dashboard-stats" aria-label="Blog statistics">
+          <div class="stats-grid">
+            <button
+              v-for="card in statCards"
+              :key="card.key"
+              class="stat-card"
+              @click="onStatClick(card)"
+            >
+              <div class="stat-card__icon" :class="`stat-card__icon--${card.mod}`">
+                <span class="material-symbols-rounded">{{ card.icon }}</span>
+              </div>
+              <div class="stat-card__text">
+                <span class="stat-card__value">{{ card.value }}</span>
+                <span class="stat-card__label">{{ card.label }}</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- 3. Continue writing — 用最近编辑的文章做占位 -->
         <section v-if="continueArticle" class="dashboard-section">
           <h2 class="dashboard-section__title">Continue writing</h2>
           <div class="continue-card">
@@ -76,7 +101,7 @@
           </div>
         </section>
 
-        <!-- 3. Recent articles -->
+        <!-- 4. Recent articles -->
         <section class="dashboard-section">
           <div class="dashboard-section__header">
             <h2 class="dashboard-section__title">Recent articles</h2>
@@ -130,7 +155,7 @@
           </div>
         </section>
 
-        <!-- 4. Quick actions -->
+        <!-- 5. Quick actions -->
         <section class="dashboard-section dashboard-section--last">
           <h2 class="dashboard-section__title">Quick actions</h2>
           <div class="quick-actions-grid">
@@ -208,6 +233,23 @@ const loader = useAdminLoader()
 
 const articles = ref([])
 
+// ===== 媒体文件总数（用于统计卡片） =====
+const mediaCount = ref(null)
+
+// ===== 统计概览 =====
+const articleStats = computed(() => {
+  const total = articles.value.length
+  const published = articles.value.filter(a => a.status === 'published').length
+  return { total, published, drafts: total - published }
+})
+
+const statCards = computed(() => [
+  { key: 'total', icon: 'article', label: 'Total articles', value: articleStats.value.total, mod: 'purple', tab: 'articles' },
+  { key: 'published', icon: 'check_circle', label: 'Published', value: articleStats.value.published, mod: 'green', tab: 'articles' },
+  { key: 'drafts', icon: 'edit_note', label: 'Drafts', value: articleStats.value.drafts, mod: 'orange', tab: 'articles' },
+  { key: 'media', icon: 'image', label: 'Media files', value: mediaCount.value ?? '—', mod: 'blue', tab: 'media' },
+])
+
 // ===== 管理员名称 =====
 const adminName = ref('')
 
@@ -267,7 +309,24 @@ async function loadAdminName() {
 onMounted(() => {
   loadArticles()
   loadAdminName()
+  loadMediaCount()
 })
+
+// ===== 媒体文件总数（失败时保持 null，卡片显示占位符） =====
+async function loadMediaCount() {
+  try {
+    const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api').replace(/\/api$/, '')
+    const res = await fetch(`${apiBase}/upload/files?pagination[pageSize]=1`, {
+      headers: { Authorization: `Bearer ${props.token}` },
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    mediaCount.value = data.pagination?.total ?? data.results?.length ?? 0
+  } catch (e) {
+    mediaCount.value = null
+    console.warn('[AdminDashboard] 获取媒体总数失败:', e.message)
+  }
+}
 
 // ===== 路由跳转 =====
 function goToArticles() {
@@ -280,6 +339,10 @@ function onContinueWriting(art) {
 
 function onArticleClick(art) {
   router.push(`/admin?tab=articles&editDocId=${art.documentId}`)
+}
+
+function onStatClick(card) {
+  router.push(`/admin?tab=${card.tab}`)
 }
 
 function onQuickAction(action) {
@@ -405,6 +468,7 @@ function getVisibleTags(tags) {
 .skeleton-list .skeleton--list-item:last-child { border-radius: var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large); }
 .skeleton-list .skeleton--list-item:only-child { border-radius: var(--md-sys-shape-corner-large); }
 .skeleton--action-card { height: 80px; border-radius: var(--md-sys-shape-corner-medium); }
+.skeleton--stat-card { height: 88px; border-radius: var(--md-sys-shape-corner-medium); }
 
 /* ===== 内容区：居中布局 ===== */
 .dashboard-body {
@@ -472,6 +536,71 @@ function getVisibleTags(tags) {
 .dashboard-section__link:hover { opacity: 0.8; }
 .dashboard-section__link .material-symbols-rounded {
   font-size: 16px;
+}
+
+/* ================================================================
+   Stats 统计概览卡片
+   ================================================================ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container, #f3edf7);
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  box-shadow: var(--md-sys-elevation-1);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+}
+.stat-card:hover {
+  box-shadow: var(--md-sys-elevation-2);
+  transform: translateY(-1px);
+  border-color: var(--md-sys-color-outline, #cac4d0);
+}
+.stat-card__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--md-sys-shape-corner-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stat-card__icon .material-symbols-rounded { font-size: 22px; }
+.stat-card__icon--purple { background: var(--md-sys-color-primary-container, #eaddff); }
+.stat-card__icon--purple .material-symbols-rounded { color: var(--md-sys-color-on-primary-container, #21005d); }
+.stat-card__icon--green { background: var(--md-sys-color-tertiary-container, #ffd8e4); }
+.stat-card__icon--green .material-symbols-rounded { color: var(--md-sys-color-on-tertiary-container, #31111d); }
+.stat-card__icon--orange { background: var(--md-sys-color-secondary-container, #e8def8); }
+.stat-card__icon--orange .material-symbols-rounded { color: var(--md-sys-color-on-secondary-container, #1d192b); }
+.stat-card__icon--blue { background: var(--md-sys-color-primary-container, #eaddff); }
+.stat-card__icon--blue .material-symbols-rounded { color: var(--md-sys-color-on-primary-container, #21005d); }
+.stat-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.stat-card__value {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 32px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+}
+.stat-card__label {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 /* ================================================================
@@ -568,7 +697,7 @@ function getVisibleTags(tags) {
   color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
-/* Continue writing 按钮 */
+/* Continue writing 按钮 — M3 tonal button（无边框） */
 .continue-card__action {
   display: inline-flex;
   align-items: center;
@@ -576,20 +705,19 @@ function getVisibleTags(tags) {
   height: 36px;
   padding: 0 16px;
   border-radius: var(--md-sys-shape-corner-medium);
-  border: 1px solid var(--md-sys-color-primary, #6750a4);
+  border: none;
   background: var(--md-sys-color-primary-container, #eaddff);
   color: var(--md-sys-color-on-primary-container, #21005d);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
   font-family: inherit;
-  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  transition: box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   flex-shrink: 0;
   white-space: nowrap;
 }
 .continue-card__action:hover {
-  background: var(--md-sys-color-primary-container, #eaddff);
-  border-color: var(--md-sys-color-primary, #6750a4);
+  box-shadow: var(--md-sys-elevation-1);
 }
 .continue-card__action .material-symbols-rounded {
   font-size: 16px;
@@ -621,7 +749,7 @@ function getVisibleTags(tags) {
   border-bottom: none;
 }
 .recent-item:hover {
-  background: var(--md-sys-color-surface, #fffbfe);
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
 }
 
 /* 封面图占位 — 48x48, 圆角8px */
@@ -848,6 +976,7 @@ function getVisibleTags(tags) {
 }
 
 @media (max-width: 1100px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .recent-item {
     grid-template-columns: 48px 1fr 80px 90px 28px;
   }
@@ -922,6 +1051,30 @@ function getVisibleTags(tags) {
 [data-theme="dark"] .dashboard-section__link {
   color: var(--md-sys-color-on-surface-variant, #cac4d0);
 }
+
+/* ---- Stats 统计卡片 ---- */
+[data-theme="dark"] .stat-card {
+  background: var(--md-sys-color-surface-container, #211f26);
+  border-color: var(--md-sys-color-outline-variant, #49454f);
+  box-shadow: var(--md-sys-elevation-1);
+}
+
+[data-theme="dark"] .stat-card:hover {
+  box-shadow: var(--md-sys-elevation-2);
+  border-color: var(--md-sys-color-surface-container-highest, #36343b);
+}
+
+[data-theme="dark"] .stat-card__icon--purple { background: var(--md-sys-color-primary-container, #4f378b); }
+[data-theme="dark"] .stat-card__icon--purple .material-symbols-rounded { color: var(--md-sys-color-on-primary-container, #eaddff); }
+[data-theme="dark"] .stat-card__icon--green { background: var(--md-sys-color-tertiary-container, #633b48); }
+[data-theme="dark"] .stat-card__icon--green .material-symbols-rounded { color: var(--md-sys-color-on-tertiary-container, #ffd8e4); }
+[data-theme="dark"] .stat-card__icon--orange { background: var(--md-sys-color-secondary-container, #4a4458); }
+[data-theme="dark"] .stat-card__icon--orange .material-symbols-rounded { color: var(--md-sys-color-on-secondary-container, #e8def8); }
+[data-theme="dark"] .stat-card__icon--blue { background: var(--md-sys-color-primary-container, #4f378b); }
+[data-theme="dark"] .stat-card__icon--blue .material-symbols-rounded { color: var(--md-sys-color-on-primary-container, #eaddff); }
+
+[data-theme="dark"] .stat-card__value { color: var(--md-sys-color-on-surface, #e6e1e5); }
+[data-theme="dark"] .stat-card__label { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 
 /* ---- Continue writing 卡片 ---- */
 [data-theme="dark"] .continue-card {
