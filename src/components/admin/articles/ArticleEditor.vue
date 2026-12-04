@@ -6,21 +6,21 @@
       <div class="ed-topbar__row1">
         <div class="ed-topbar__search">
           <span class="material-symbols-rounded">search</span>
-          <input type="text" class="ed-topbar__search-input" placeholder="Search articles..." />
+          <input type="text" class="ed-topbar__search-input" placeholder="搜索文章…" />
           <span class="ed-topbar__search-shortcut">⌘K</span>
         </div>
         <div class="ed-topbar__actions">
           <button class="ed-btn ed-btn--outlined" @click="onPreview" :disabled="saving">
             <span class="material-symbols-rounded">visibility</span>
-            Preview
+            预览
           </button>
           <button class="ed-btn ed-btn--outlined" @click="$emit('save', { publish: false })" :disabled="saving">
             <span class="material-symbols-rounded">save</span>
-            {{ saving ? 'Saving...' : 'Save' }}
+            {{ saving ? '保存中…' : '保存' }}
           </button>
           <button class="ed-btn ed-btn--filled" @click="$emit('save', { publish: true })" :disabled="saving">
             <span class="material-symbols-rounded">upload</span>
-            {{ saving ? 'Publishing...' : 'Publish' }}
+            {{ saving ? '发布中…' : '发布' }}
           </button>
         </div>
       </div>
@@ -30,17 +30,17 @@
           <button class="ed-topbar__back" @click="$emit('close')" aria-label="返回列表">
             <span class="material-symbols-rounded">arrow_back</span>
           </button>
-          <span class="ed-topbar__crumb" @click="$emit('close')">Articles</span>
+          <span class="ed-topbar__crumb" @click="$emit('close')">文章</span>
           <span class="material-symbols-rounded ed-topbar__chevron">chevron_right</span>
           <span class="ed-topbar__current">{{ form.title || '未命名文章' }}</span>
           <span class="ed-topbar__badge" :class="form.isPublished ? 'ed-topbar__badge--published' : 'ed-topbar__badge--draft'">
-            {{ form.isPublished ? 'Published' : 'Draft' }}
+            {{ form.isPublished ? '已发布' : '草稿' }}
           </span>
         </div>
         <div class="ed-topbar__save">
           <span v-if="lastSavedAt" class="ed-topbar__save-status">
             <span class="material-symbols-rounded ed-topbar__save-check">check_circle</span>
-            Last saved {{ lastSavedAt }}
+            最近保存：{{ lastSavedAt }}
           </span>
         </div>
       </div>
@@ -51,8 +51,8 @@
       <!-- 左栏：大纲 Outline -->
       <aside class="ed-outline">
         <div class="ed-outline__header">
-          <span class="ed-outline__title">Outline</span>
-          <button class="ed-outline__add" aria-label="Add heading" @click="insertMd('heading')">
+          <span class="ed-outline__title">大纲</span>
+          <button class="ed-outline__add" aria-label="添加标题" @click="insertMd('heading')">
             <span class="material-symbols-rounded">add</span>
           </button>
         </div>
@@ -64,13 +64,13 @@
               @click="scrollToHeading(h.line)"
             >
               <span class="ed-outline__item-label">{{ h.text }}</span>
-              <button class="ed-outline__item-remove" @click.stop="removeHeading(h.line)" aria-label="Remove heading">
+              <button class="ed-outline__item-remove" @click.stop="removeHeading(h.line)" aria-label="移除标题">
                 <span class="material-symbols-rounded">close</span>
               </button>
             </div>
           </template>
           <div v-if="!outlineHeadings.length" class="ed-outline__empty">
-            Add headings to create an outline
+            添加标题后会自动生成大纲
           </div>
         </nav>
       </aside>
@@ -92,47 +92,47 @@
               </div>
             </div>
             <div class="ed-toolbar__divider"></div>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('bold')" title="Bold (Ctrl+B)"><strong>B</strong></button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('italic')" title="Italic (Ctrl+I)"><em>I</em></button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('strikethrough')" title="Strikethrough"><s>S</s></button>
+            <button class="ed-toolbar__icon-btn" @click="insertMd('bold')" title="粗体（Ctrl+B）"><strong>B</strong></button>
+            <button class="ed-toolbar__icon-btn" @click="insertMd('italic')" title="斜体（Ctrl+I）"><em>I</em></button>
+            <button class="ed-toolbar__icon-btn" @click="insertMd('strikethrough')" title="删除线"><s>S</s></button>
             <div class="ed-toolbar__divider"></div>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('link')" title="Insert link">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('link')" title="插入链接">
               <span class="material-symbols-rounded">link</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="imageDialogOpen = true" title="Insert image">
+            <button class="ed-toolbar__icon-btn" @click="imageDialogOpen = true" title="插入图片">
               <span class="material-symbols-rounded">image</span>
             </button>
             <div class="ed-toolbar__divider"></div>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('ul')" title="Bullet list">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('ul')" title="无序列表">
               <span class="material-symbols-rounded">format_list_bulleted</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('ol')" title="Numbered list">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('ol')" title="有序列表">
               <span class="material-symbols-rounded">format_list_numbered</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('quote')" title="Blockquote">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('quote')" title="引用">
               <span class="material-symbols-rounded">format_quote</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('code')" title="Inline code">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('code')" title="行内代码">
               <span class="material-symbols-rounded">code</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('codeblock')" title="Code block">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('codeblock')" title="代码块">
               <span class="material-symbols-rounded">data_object</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('table')" title="Insert table">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('table')" title="插入表格">
               <span class="material-symbols-rounded">table_chart</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="insertMd('hr')" title="Horizontal rule">
+            <button class="ed-toolbar__icon-btn" @click="insertMd('hr')" title="分割线">
               <span class="material-symbols-rounded">horizontal_rule</span>
             </button>
           </div>
           <div class="ed-toolbar__right">
-            <button class="ed-toolbar__icon-btn" :class="{ 'ed-toolbar__icon-btn--active': markdownTab === 'split' }" @click="markdownTab = markdownTab === 'split' ? 'edit' : 'split'" title="Split view">
+            <button class="ed-toolbar__icon-btn" :class="{ 'ed-toolbar__icon-btn--active': markdownTab === 'split' }" @click="markdownTab = markdownTab === 'split' ? 'edit' : 'split'" title="分栏视图">
               <span class="material-symbols-rounded">vertical_split</span>
             </button>
-            <button class="ed-toolbar__icon-btn" :class="{ 'ed-toolbar__icon-btn--active': markdownTab === 'preview' }" @click="markdownTab = markdownTab === 'preview' ? 'edit' : 'preview'" title="Preview">
+            <button class="ed-toolbar__icon-btn" :class="{ 'ed-toolbar__icon-btn--active': markdownTab === 'preview' }" @click="markdownTab = markdownTab === 'preview' ? 'edit' : 'preview'" title="预览">
               <span class="material-symbols-rounded">visibility</span>
             </button>
-            <button class="ed-toolbar__icon-btn" @click="toggleFullscreen" title="Fullscreen">
+            <button class="ed-toolbar__icon-btn" @click="toggleFullscreen" title="全屏">
               <span class="material-symbols-rounded">fullscreen</span>
             </button>
           </div>
@@ -144,13 +144,13 @@
             class="ed-content__title"
             :value="form.title"
             @input="form.title = $event.target.value"
-            placeholder="Article title..."
+            placeholder="文章标题…"
           />
           <input
             class="ed-content__excerpt"
             :value="form.description"
             @input="form.description = $event.target.value"
-            placeholder="Add a short description or excerpt for your article..."
+            placeholder="添加简短摘要…"
           />
           <div class="ed-content__editor-body" :class="'ed-content__editor-body--' + markdownTab">
             <textarea
@@ -159,7 +159,7 @@
               class="ed-content__textarea"
               :value="form.content"
               @input="onTextareaInput"
-              placeholder="Start writing your article..."
+              placeholder="开始撰写文章…"
               spellcheck="false"
             ></textarea>
             <div
@@ -176,10 +176,10 @@
             <span class="ed-bottombar__mode-label">Markdown</span>
           </div>
           <div class="ed-bottombar__right">
-            <span class="ed-bottombar__stat">{{ wordCount }} words</span>
-            <span class="ed-bottombar__stat">{{ charCount }} characters</span>
-            <span class="ed-bottombar__stat">{{ readTime }} min read</span>
-            <a class="ed-bottombar__icon-btn" href="https://www.markdownguide.org/cheat-sheet/" target="_blank" rel="noopener" title="Markdown guide">
+            <span class="ed-bottombar__stat">{{ wordCount }} 字</span>
+            <span class="ed-bottombar__stat">{{ charCount }} 个字符</span>
+            <span class="ed-bottombar__stat">{{ readTime }} 分钟阅读</span>
+            <a class="ed-bottombar__icon-btn" href="https://www.markdownguide.org/cheat-sheet/" target="_blank" rel="noopener" title="Markdown 语法指南">
               <span class="material-symbols-rounded">help</span>
             </a>
           </div>
@@ -189,40 +189,40 @@
       <!-- 右栏：文档设置 -->
       <aside class="ed-settings">
         <!-- Header -->
-        <div class="ed-settings__header">Settings</div>
+        <div class="ed-settings__header">设置</div>
 
         <!-- Document Content -->
         <div class="ed-settings__content">
           <!-- Status -->
           <div class="ed-settings__section ed-settings__status-section">
-            <h4 class="ed-settings__section-title">Status</h4>
+            <h4 class="ed-settings__section-title">状态</h4>
             <div class="ed-settings__dropdown-wrap">
               <button class="ed-settings__dropdown" @click="statusDropdownEditorOpen = !statusDropdownEditorOpen">
                 <span class="ed-settings__status-dot" :class="form.isPublished ? 'ed-settings__status-dot--published' : 'ed-settings__status-dot--draft'"></span>
-                {{ form.isPublished ? 'Published' : 'Draft' }}
+                {{ form.isPublished ? '已发布' : '草稿' }}
                 <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
               </button>
               <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': statusDropdownEditorOpen }">
                 <button @click="form.isPublished = false; statusDropdownEditorOpen = false">
-                  <span class="ed-settings__status-dot ed-settings__status-dot--draft"></span> Draft
+                  <span class="ed-settings__status-dot ed-settings__status-dot--draft"></span> 草稿
                 </button>
                 <button @click="form.isPublished = true; statusDropdownEditorOpen = false">
-                  <span class="ed-settings__status-dot ed-settings__status-dot--published"></span> Published
+                  <span class="ed-settings__status-dot ed-settings__status-dot--published"></span> 已发布
                 </button>
               </div>
             </div>
             <p class="ed-settings__helper">
-              {{ form.isPublished ? 'This article is published and visible to readers.' : 'This article is in draft mode and not visible to readers.' }}
+              {{ form.isPublished ? '文章已发布，读者可以查看。' : '文章处于草稿状态，读者无法查看。' }}
             </p>
           </div>
 
           <!-- Category -->
           <div class="ed-settings__section ed-settings__category-section">
-            <h4 class="ed-settings__section-title">Category</h4>
+            <h4 class="ed-settings__section-title">分类</h4>
             <div class="ed-settings__dropdown-wrap">
               <button class="ed-settings__dropdown" @click="categoryEditorOpen = !categoryEditorOpen">
                 <span class="material-symbols-rounded">folder</span>
-                {{ form.tagsDisplay ? formTags[0] : 'Select category' }}
+                {{ form.tagsDisplay ? formTags[0] : '选择分类' }}
                 <span class="material-symbols-rounded ed-settings__dropdown-arrow">expand_more</span>
               </button>
               <div class="ed-settings__dropdown-menu ed-dropdown-animate" :class="{ 'ed-dropdown-animate--open': categoryEditorOpen }">
@@ -230,7 +230,7 @@
                   <span class="material-symbols-rounded">folder</span> {{ cat }}
                 </button>
                 <button v-if="!editorCategoryOptions.length" disabled class="ed-settings__dropdown-empty">
-                  No categories available
+                  暂无可用分类
                 </button>
               </div>
             </div>
@@ -238,20 +238,20 @@
 
           <!-- Date -->
           <div class="ed-settings__section">
-            <h4 class="ed-settings__section-title">Date</h4>
+            <h4 class="ed-settings__section-title">发布日期</h4>
             <div class="ed-settings__date-input-wrap">
               <span class="material-symbols-rounded ed-settings__date-icon">calendar_today</span>
               <input class="ed-settings__date-input" type="date" v-model="form.date" />
-              <button v-if="form.date" class="ed-settings__date-clear" @click="form.date = ''" aria-label="Clear date">
+              <button v-if="form.date" class="ed-settings__date-clear" @click="form.date = ''" aria-label="清除日期">
                 <span class="material-symbols-rounded">close</span>
               </button>
             </div>
-            <p class="ed-settings__helper">{{ form.date ? 'Custom publish date' : 'Auto-set from publish time' }}</p>
+            <p class="ed-settings__helper">{{ form.date ? '自定义发布日期' : '留空则使用实际发布时间' }}</p>
           </div>
 
           <!-- Tags -->
           <div class="ed-settings__section">
-            <h4 class="ed-settings__section-title">Tags</h4>
+            <h4 class="ed-settings__section-title">标签</h4>
             <div class="ed-settings__tags">
               <span
                 v-for="(tag, ti) in formTags"
@@ -265,7 +265,7 @@
               </span>
               <button class="ed-settings__tag-add" @click="showTagInput = true">
                 <span class="material-symbols-rounded">add</span>
-                Add tag
+                添加标签
               </button>
             </div>
             <div v-if="showTagInput" class="ed-settings__tag-input-row">
@@ -274,7 +274,7 @@
                 v-model="newTagValue"
                 @keydown.enter="addTag"
                 @keydown.escape="showTagInput = false; newTagValue = ''"
-                placeholder="Tag name"
+                placeholder="标签名称"
                 autofocus
               />
               <button class="ed-settings__tag-input-confirm" @click="addTag">
@@ -285,26 +285,26 @@
 
           <!-- Featured Image -->
           <div class="ed-settings__section">
-            <h4 class="ed-settings__section-title">Featured Image</h4>
+            <h4 class="ed-settings__section-title">封面图</h4>
             <div class="ed-settings__featured">
               <div v-if="form.featuredImage" class="ed-settings__featured-preview" @click="featuredImageExpanded = !featuredImageExpanded">
-                <img :src="form.featuredImage" :alt="form.featuredImageAlt || 'Featured'" />
+                <img :src="form.featuredImage" :alt="form.featuredImageAlt || '封面图'" />
               </div>
               <div v-else class="ed-settings__featured-placeholder" @click="featuredImageExpanded = !featuredImageExpanded">
                 <span class="material-symbols-rounded">add_photo_alternate</span>
-                <span>Click to add image URL</span>
+                <span>点击添加图片地址</span>
               </div>
               <div v-if="featuredImageExpanded" class="ed-settings__featured-form">
-                <label class="ed-settings__alt-label">Image URL</label>
+                <label class="ed-settings__alt-label">图片地址</label>
                 <input class="ed-settings__alt-input" v-model="form.featuredImage" placeholder="https://example.com/image.png" />
-                <label class="ed-settings__alt-label" style="margin-top:8px">Alt text</label>
-                <input class="ed-settings__alt-input" v-model="form.featuredImageAlt" placeholder="Describe the image..." />
+                <label class="ed-settings__alt-label" style="margin-top:8px">替代文本</label>
+                <input class="ed-settings__alt-input" v-model="form.featuredImageAlt" placeholder="描述图片内容…" />
                 <div class="ed-settings__featured-actions">
                   <button v-if="form.featuredImage" class="ed-btn ed-btn--sm ed-btn--outlined" @click="form.featuredImage = ''; form.featuredImageAlt = ''">
-                    <span class="material-symbols-rounded">delete</span> Remove
+                    <span class="material-symbols-rounded">delete</span> 移除
                   </button>
                   <button class="ed-btn ed-btn--sm ed-btn--outlined" @click="featuredImageExpanded = false">
-                    Done
+                    完成
                   </button>
                 </div>
               </div>
@@ -314,21 +314,21 @@
           <!-- More Options -->
           <div class="ed-settings__section ed-settings__section--collapsible" @click="moreExpanded = !moreExpanded">
             <h4 class="ed-settings__section-title">
-              More Options
+              更多选项
               <span class="material-symbols-rounded ed-settings__section-arrow" :class="{ 'ed-settings__section-arrow--open': moreExpanded }">expand_more</span>
             </h4>
           </div>
           <div class="ed-settings__collapsible-body ed-settings__collapsible-body--more" :class="{ 'ed-settings__collapsible-body--open': moreExpanded }">
             <div class="ed-settings__section">
-              <label class="ed-settings__alt-label">Slug (URL identifier)</label>
-              <input class="ed-settings__alt-input" v-model="form.slug" placeholder="auto-generated from title" />
-              <p class="ed-settings__helper">Leave empty to auto-generate from title</p>
+              <label class="ed-settings__alt-label">路径标识（Slug）</label>
+              <input class="ed-settings__alt-input" v-model="form.slug" placeholder="根据标题自动生成" />
+              <p class="ed-settings__helper">留空则根据标题自动生成</p>
             </div>
 
             <!-- Up Next 显示控制 -->
             <div class="ed-settings__section" style="margin-top: 12px;">
               <div class="ed-toggle-row">
-                <label class="ed-toggle-row__label">Show "Up Next" section</label>
+                <label class="ed-toggle-row__label">显示“接下来阅读”栏目</label>
                 <button
                   class="ed-toggle-switch"
                   :class="{ 'ed-toggle-switch--on': form.showUpNext }"
@@ -343,14 +343,14 @@
 
             <!-- 关联文章管理 -->
             <div v-if="form.showUpNext" class="ed-settings__section" style="margin-top: 12px;">
-              <label class="ed-settings__alt-label">Related Articles</label>
-              <p class="ed-settings__helper">Select articles to show in "Up Next". Leave empty for auto-selection.</p>
+              <label class="ed-settings__alt-label">关联文章</label>
+              <p class="ed-settings__helper">选择要显示在“接下来阅读”中的文章；留空则自动推荐。</p>
 
               <!-- 已关联文章列表 -->
               <div v-if="form.relatedArticles.length > 0" class="ed-related-list">
                 <div v-for="(ra, ri) in form.relatedArticles" :key="ra.slug" class="ed-related-item">
                   <span class="ed-related-item__title">{{ ra.title || ra.slug }}</span>
-                  <button class="ed-related-item__remove" @click="removeRelatedArticle(ri)" type="button" title="Remove">
+                  <button class="ed-related-item__remove" @click="removeRelatedArticle(ri)" type="button" title="移除">
                     <span class="material-symbols-rounded">close</span>
                   </button>
                 </div>
@@ -362,7 +362,7 @@
                   class="ed-settings__alt-input"
                   :value="relatedSearchQuery"
                   @input="onRelatedSearchInput"
-                  placeholder="Search articles to add..."
+                  placeholder="搜索要关联的文章…"
                   @focus="relatedSearchQuery && searchRelatedArticles(relatedSearchQuery)"
                 />
                 <!-- 搜索结果下拉 — Teleport 到 body 避免 overflow 裁切 -->
@@ -371,7 +371,7 @@
                     class="ed-related-dropdown"
                     :style="relatedDropdownStyle"
                   >
-                    <div v-if="relatedSearchLoading" class="ed-related-dropdown__loading">Searching...</div>
+                    <div v-if="relatedSearchLoading" class="ed-related-dropdown__loading">搜索中…</div>
                     <button
                       v-for="result in relatedSearchResults"
                       :key="result.documentId"
@@ -392,7 +392,7 @@
           <div class="ed-settings__section ed-settings__section--danger">
             <button class="ed-settings__delete-btn" @click="$emit('remove')">
               <span class="material-symbols-rounded">delete</span>
-              Delete article
+              移至回收站
             </button>
           </div>
         </div>
@@ -460,12 +460,12 @@ watch(relatedSearchOpen, (open) => {
 })
 
 const headingOptions = [
-  { key: 'paragraph', label: 'Paragraph' },
-  { key: 'h2', label: 'Heading 2' },
-  { key: 'h3', label: 'Heading 3' },
-  { key: 'h4', label: 'Heading 4' },
+  { key: 'paragraph', label: '正文' },
+  { key: 'h2', label: '二级标题' },
+  { key: 'h3', label: '三级标题' },
+  { key: 'h4', label: '四级标题' },
 ]
-const headingLabel = computed(() => 'Heading 2') // default
+const headingLabel = computed(() => '二级标题') // 默认标题层级
 
 // ===== 图片插入对话框 =====
 const imageDialogOpen = ref(false)
@@ -793,7 +793,7 @@ function insertMd(type) {
       before = '\n---\n'; after = ''; newCursorOffset = before.length
       break
     case 'table':
-      before = '\n| Header 1 | Header 2 | Header 3 |\n| --- | --- | --- |\n| '; after = ' |  |  |\n'; newCursorOffset = before.length
+      before = '\n| 标题 1 | 标题 2 | 标题 3 |\n| --- | --- | --- |\n| '; after = ' |  |  |\n'; newCursorOffset = before.length
       break
   }
 

@@ -10,7 +10,7 @@
         <!-- Articles 分组 -->
         <div class="am-subnav__group">
           <div class="am-subnav__group-header">
-            <span class="am-subnav__group-title">Articles</span>
+            <span class="am-subnav__group-title">文章</span>
             <span class="material-symbols-rounded am-subnav__group-icon">edit_note</span>
           </div>
           <button
@@ -29,8 +29,8 @@
         <div class="am-subnav__divider"></div>
         <div class="am-subnav__group">
           <div class="am-subnav__group-header">
-            <span class="am-subnav__group-title am-subnav__group-title--small">Categories</span>
-            <button class="am-subnav__group-edit" aria-label="Edit categories" @click="showTagColorDialog = true">
+            <span class="am-subnav__group-title am-subnav__group-title--small">分类</span>
+            <button class="am-subnav__group-edit" aria-label="编辑分类颜色" @click="showTagColorDialog = true">
               <span class="material-symbols-rounded">edit</span>
             </button>
           </div>
@@ -59,15 +59,15 @@
       <div class="am-main">
         <!-- 页面标题 -->
         <div class="am-page-header">
-          <h1 class="am-page-header__title">All Articles</h1>
-          <p class="am-page-header__subtitle">{{ filteredArticles.length }} articles found</p>
+          <h1 class="am-page-header__title">{{ pageTitle }}</h1>
+          <p class="am-page-header__subtitle">共 {{ filteredArticles.length }} 篇文章</p>
         </div>
 
         <!-- 筛选栏 -->
         <div class="am-filter-bar">
           <div class="am-filter-bar__search">
             <span class="material-symbols-rounded">search</span>
-            <input v-model="searchQuery" type="text" placeholder="Search articles..." class="am-filter-bar__search-input" />
+            <input v-model="searchQuery" type="text" placeholder="搜索文章…" class="am-filter-bar__search-input" />
           </div>
           <button class="am-sort-btn" @click="toggleSort">
             <span class="material-symbols-rounded">{{ sortAsc ? 'arrow_upward' : 'arrow_downward' }}</span>
@@ -100,7 +100,7 @@
             </div>
             <span class="am-article-row__col-status">
               <span class="am-status-tag" :class="isArticlePublished(art) ? 'am-status-tag--published' : 'am-status-tag--draft'">
-                {{ isArticlePublished(art) ? 'Published' : 'Draft' }}
+                {{ isArticlePublished(art) ? '已发布' : '草稿' }}
               </span>
             </span>
             <span class="am-article-row__col-date">{{ formatDate(art.date || art.createdAt) }}</span>
@@ -114,7 +114,7 @@
               <span v-if="getTagOverflowCount(art.tags) > 0" class="am-tag-overflow">+{{ getTagOverflowCount(art.tags) }}</span>
               <span v-else-if="art.tags && art.tags.length === 0" class="am-article-row__col-tags-placeholder">—</span>
             </span>
-            <button class="am-article-row__menu" @click.stop aria-label="More options">
+            <button class="am-article-row__menu" @click.stop aria-label="更多操作">
               <span class="material-symbols-rounded">more_vert</span>
             </button>
           </div>
@@ -127,29 +127,29 @@
               <input type="checkbox" :checked="allSelected" @change="toggleSelectAll($event)" />
               <span class="am-checkbox__box"></span>
             </label>
-            <span class="am-bottom-bar__count">{{ selectedIds.size }} selected</span>
+            <span class="am-bottom-bar__count">已选 {{ selectedIds.size }} 项</span>
             <div class="am-bottom-bar__actions">
               <template v-if="publishedFilter === 'trash'">
                 <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkRestore">
                   <span class="material-symbols-rounded">restore_from_trash</span>
-                  Restore
+                  恢复
                 </button>
                 <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
                   <span class="material-symbols-rounded">delete_forever</span>
-                  Delete Forever
+                  彻底删除
                 </button>
               </template>
               <template v-else>
                 <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkPublish">
                   <span class="material-symbols-rounded">publish</span>
-                  Publish
+                  发布
                 </button>
-                <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="selectedIds.clear()">Archive</button>
+                <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="selectedIds.clear()">取消选择</button>
                 <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
                   <span class="material-symbols-rounded">delete</span>
-                  Delete
+                  移至回收站
                 </button>
-                <button class="am-bottom-bar__btn am-bottom-bar__btn--icon" :disabled="selectedIds.size === 0" aria-label="More actions">
+                <button class="am-bottom-bar__btn am-bottom-bar__btn--icon" :disabled="selectedIds.size === 0" aria-label="更多操作">
                   <span class="material-symbols-rounded">more_horiz</span>
                 </button>
               </template>
@@ -176,7 +176,7 @@
         <div v-else class="am-empty">
           <span class="material-symbols-rounded am-empty__icon">article</span>
           <p class="am-empty__title">暂无文章</p>
-          <p class="am-empty__desc">点击右上角 New Article 创建第一篇文章</p>
+          <p class="am-empty__desc">点击右上角「新建文章」创建第一篇文章</p>
         </div>
       </div>
     </div>
@@ -184,7 +184,7 @@
     <!-- Tag 颜色编辑对话框 -->
     <div v-if="showTagColorDialog" class="am-native-dialog-overlay" @click.self="showTagColorDialog = false">
       <div class="am-native-dialog am-native-dialog--wide">
-        <div class="am-native-dialog__headline">Edit Category Colors</div>
+        <div class="am-native-dialog__headline">编辑分类颜色</div>
         <div class="am-native-dialog__content">
           <div style="display:flex;flex-direction:column;gap:12px;min-width:320px;">
             <div
@@ -202,14 +202,14 @@
                   :class="{ 'tag-color-dot-btn--active': (customTagColors[cat.value] !== undefined ? customTagColors[cat.value] : getTagColorIndex(cat.label)) === pi }"
                   :style="{ background: preset.color }"
                   @click="customTagColors[cat.value] = pi; saveCustomTagColors()"
-                  :aria-label="'Color ' + pi"
+                  :aria-label="'颜色 ' + pi"
                 ></button>
               </div>
             </div>
           </div>
         </div>
         <div class="am-native-dialog__actions">
-          <button class="am-native-dialog__btn" @click="showTagColorDialog = false">Done</button>
+          <button class="am-native-dialog__btn" @click="showTagColorDialog = false">完成</button>
         </div>
       </div>
     </div>
@@ -351,10 +351,10 @@ function onRowClick(art) {
 
 // ===== 二级子导航数据 =====
 const subnavArticles = computed(() => [
-  { label: 'All Articles', value: 'all', count: props.articles.length, filter: 'all' },
-  { label: 'Drafts', value: 'drafts', count: draftCount.value, filter: 'draft' },
-  { label: 'Published', value: 'published', count: publishedCount.value, filter: 'published' },
-  { label: 'Trash', value: 'trash', count: trashedArticles.value.length, filter: 'trash' },
+  { label: '全部文章', value: 'all', count: props.articles.length, filter: 'all' },
+  { label: '草稿', value: 'drafts', count: draftCount.value, filter: 'draft' },
+  { label: '已发布', value: 'published', count: publishedCount.value, filter: 'published' },
+  { label: '回收站', value: 'trash', count: trashedArticles.value.length, filter: 'trash' },
 ])
 
 const subnavCategories = computed(() => {
@@ -373,6 +373,13 @@ const subnavCategories = computed(() => {
 })
 
 // ===== 分页 =====
+// 页面标题跟随当前筛选（分类筛选时显示分类名）
+const pageTitle = computed(() => {
+  if (categoryFilter.value) return categoryFilter.value
+  const current = subnavArticles.value.find(i => i.value === activeSubnav.value)
+  return current ? current.label : '全部文章'
+})
+
 const totalPages = computed(() => Math.max(1, Math.ceil(filteredArticles.value.length / pageSize)))
 const paginatedArticles = computed(() => {
   const start = (currentPage.value - 1) * pageSize
@@ -465,8 +472,7 @@ function toggleSort() {
 function formatDate(isoStr) {
   if (!isoStr) return ''
   const d = new Date(isoStr)
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
 }
 
 // ===== tags 列溢出计算 =====
@@ -526,10 +532,10 @@ function getTagOverflowCount(tags) {
 }
 
 function getReadTime(content) {
-  if (!content) return '1 min read'
+  if (!content) return '1 分钟阅读'
   const words = content.trim().split(/\s+/).length
   const minutes = Math.max(1, Math.ceil(words / 200))
-  return `${minutes} min read`
+  return `${minutes} 分钟阅读`
 }
 
 // ===== tags 列宽度测量 =====

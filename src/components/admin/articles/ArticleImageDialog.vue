@@ -8,14 +8,14 @@
     >
       <div class="ed-dialog">
         <div class="ed-dialog__header">
-          <span class="ed-dialog__title">Insert Image</span>
-          <button class="ed-dialog__close" @click="close" aria-label="Close">
+          <span class="ed-dialog__title">插入图片</span>
+          <button class="ed-dialog__close" @click="close" aria-label="关闭">
             <span class="material-symbols-rounded">close</span>
           </button>
         </div>
         <div class="ed-dialog__body">
           <!-- URL 输入 -->
-          <label class="ed-dialog__label">Image URL</label>
+          <label class="ed-dialog__label">图片地址</label>
           <input
             v-model="imageUrl"
             class="ed-dialog__input"
@@ -24,7 +24,7 @@
             @keydown.enter="confirm"
           />
           <!-- Caption 输入 -->
-          <label class="ed-dialog__label" style="margin-top: 12px;">Caption</label>
+          <label class="ed-dialog__label" style="margin-top: 12px;">图片说明</label>
           <input
             v-model="imageCaption"
             class="ed-dialog__input"
@@ -33,9 +33,9 @@
             @keydown.enter="confirm"
           />
           <!-- 分隔 -->
-          <div class="ed-dialog__divider"><span>or</span></div>
+          <div class="ed-dialog__divider"><span>或</span></div>
           <!-- 上传到 Strapi -->
-          <label class="ed-dialog__label">Upload to Strapi</label>
+          <label class="ed-dialog__label">上传到 Strapi</label>
           <div
             class="ed-dialog__upload-area"
             @click="triggerStrapiUpload"
@@ -43,7 +43,7 @@
           >
             <template v-if="imageUploading">
               <span class="material-symbols-rounded ed-spin">progress_activity</span>
-              <span>Uploading...</span>
+              <span>上传中…</span>
             </template>
             <template v-else-if="imageUploadError">
               <span class="material-symbols-rounded" style="color: var(--md-sys-color-error, #b3261e);">error</span>
@@ -51,7 +51,7 @@
             </template>
             <template v-else>
               <span class="material-symbols-rounded">cloud_upload</span>
-              <span>Click to select file</span>
+              <span>点击选择图片文件</span>
             </template>
           </div>
           <input
@@ -63,13 +63,13 @@
           />
           <!-- 预览 -->
           <div v-if="imageUrl" class="ed-dialog__preview">
-            <img :src="imageUrl" alt="Preview" @error="imagePreviewError = true" />
+            <img :src="imageUrl" alt="图片预览" @error="imagePreviewError = true" />
             <div v-if="imagePreviewError" class="ed-dialog__preview-error">图片加载失败</div>
           </div>
         </div>
         <div class="ed-dialog__footer">
-          <button class="ed-btn ed-btn--text" @click="close">Cancel</button>
-          <button class="ed-btn ed-btn--filled" @click="confirm" :disabled="!imageUrl">Insert</button>
+          <button class="ed-btn ed-btn--text" @click="close">取消</button>
+          <button class="ed-btn ed-btn--filled" @click="confirm" :disabled="!imageUrl">插入</button>
         </div>
       </div>
     </div>
