@@ -24,7 +24,7 @@
       <div class="mm-header">
         <div class="mm-header__title-area">
           <h1 class="mm-header__title">媒体库</h1>
-          <span class="mm-header__count">{{ files.length }} 个文件</span>
+          <span class="mm-header__count">{{ fileCountLabel }}</span>
         </div>
         <div class="mm-header__actions">
           <div class="mm-search">
@@ -33,7 +33,7 @@
               v-model="searchQuery"
               class="mm-search__input"
               type="text"
-              placeholder="搜索文件..."
+              placeholder="搜索文件…"
             />
           </div>
           <button class="mm-btn mm-btn--filled" @click="triggerUpload">
@@ -58,14 +58,20 @@
         @dragover.prevent="isDragOver = true"
         @dragleave.prevent="isDragOver = false"
         @drop.prevent="onDrop"
+        @click="triggerUpload"
+        @keydown.enter.prevent="triggerUpload"
+        @keydown.space.prevent="triggerUpload"
+        role="button"
+        tabindex="0"
+        aria-label="上传媒体文件"
       >
         <div v-if="uploadingCount > 0" class="mm-dropzone__uploading">
           <span class="material-symbols-rounded mm-spin">progress_activity</span>
-          <span>正在上传 {{ uploadingCount }} 个文件...</span>
+          <span>正在上传 {{ uploadingCount }} 个文件…</span>
         </div>
         <div v-else class="mm-dropzone__hint">
           <span class="material-symbols-rounded">cloud_upload</span>
-          <span>拖拽文件到此处上传，或点击上方按钮选择文件</span>
+          <span>拖拽文件到此处，或点击选择文件</span>
         </div>
       </div>
 
@@ -75,11 +81,15 @@
           v-for="file in filteredFiles"
           :key="file.documentId || file.id"
           class="mm-card"
+          role="button"
+          tabindex="0"
           @click="onFileClick(file)"
+          @keydown.enter.prevent="onFileClick(file)"
+          @keydown.space.prevent="onFileClick(file)"
         >
           <div class="mm-card__thumb">
             <img
-              v-if="file.url"
+              v-if="file.url && !file._error"
               :src="resolveUrl(file.url)"
               :alt="file.name"
               loading="lazy"
@@ -127,7 +137,7 @@
             >
               <span v-if="deleting" class="material-symbols-rounded mm-spin">progress_activity</span>
               <span v-else class="material-symbols-rounded">delete</span>
-              <span>{{ deleting ? '删除中...' : '删除' }}</span>
+              <span>{{ deleting ? '删除中…' : '删除' }}</span>
             </button>
           </div>
         </div>
@@ -163,6 +173,11 @@ const filteredFiles = computed(() => {
   if (!searchQuery.value.trim()) return files.value
   const q = searchQuery.value.toLowerCase()
   return files.value.filter(f => f.name?.toLowerCase().includes(q))
+})
+
+const fileCountLabel = computed(() => {
+  if (!searchQuery.value.trim()) return `${files.value.length} 个文件`
+  return `找到 ${filteredFiles.value.length} / ${files.value.length} 个文件`
 })
 
 function resolveUrl(url) {
@@ -280,7 +295,7 @@ async function doDelete() {
 function onFileClick(file) {
   // 预留：未来可扩展为"选择文件插入到文章"功能
   // 当前仅展示媒体库
-  showToast(`文件: ${file.name} (${formatSize(file.size)})`, 'info')
+  showToast(`文件：${file.name}（${formatSize(file.size)}）`, 'info')
 }
 
 function onImageError(file) {
@@ -398,10 +413,15 @@ function onImageError(file) {
   color: var(--md-sys-color-on-primary, #ffffff);
   border: none;
 }
-.mm-btn--filled:hover { box-shadow: var(--md-sys-elevation-1); }
+.mm-btn--filled:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 92%, var(--md-sys-color-on-primary, #ffffff));
+}
+.mm-btn--filled.mm-btn--danger:hover {
+  background: color-mix(in srgb, var(--md-sys-color-error, #b3261e) 92%, var(--md-sys-color-on-error, #ffffff));
+}
 .mm-btn--filled:disabled { opacity: 0.38; cursor: not-allowed; }
 .mm-btn--text { background: transparent; color: var(--md-sys-color-primary, #6750a4); border: none; }
-.mm-btn--text:hover { background: var(--md-sys-color-surface-container-high, #ece6f0); }
+.mm-btn--text:hover { background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 8%, transparent); }
 .mm-btn--danger { background: var(--md-sys-color-error, #b3261e); color: var(--md-sys-color-on-error, #ffffff); }
 
 /* ===== 拖拽上传区 ===== */
@@ -417,7 +437,18 @@ function onImageError(file) {
   gap: 12px;
   color: var(--md-sys-color-on-surface-variant, #49454f);
   font-size: 14px;
-  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+}
+.mm-dropzone:hover,
+.mm-dropzone:focus-visible {
+  border-color: var(--md-sys-color-primary, #6750a4);
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 4%, transparent);
+}
+.mm-dropzone:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 .mm-dropzone--dragover {
   border-color: var(--md-sys-color-primary, #6750a4);
@@ -442,14 +473,18 @@ function onImageError(file) {
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  box-shadow: var(--md-sys-elevation-1);
   overflow: hidden;
   cursor: pointer;
-  transition: box-shadow var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), transform var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  outline: none;
+  transition: background-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 .mm-card:hover {
-  box-shadow: var(--md-sys-elevation-2);
-  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
+}
+.mm-card:focus-visible {
+  border-color: var(--md-sys-color-primary, #6750a4);
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 .mm-card__thumb {
   width: 100%;
@@ -488,8 +523,8 @@ function onImageError(file) {
   position: absolute;
   top: 8px;
   right: 8px;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--md-sys-shape-corner-full);
   border: none;
   background: rgba(0, 0, 0, 0.4);
@@ -501,7 +536,9 @@ function onImageError(file) {
   opacity: 0;
   transition: opacity var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
-.mm-card:hover .mm-card__delete { opacity: 1; }
+.mm-card:hover .mm-card__delete,
+.mm-card:focus-visible .mm-card__delete,
+.mm-card__delete:focus-visible { opacity: 1; }
 .mm-card__delete:hover { background: var(--md-sys-color-error, #b3261e); }
 .mm-card__delete .material-symbols-rounded { font-size: 16px; }
 
@@ -535,11 +572,11 @@ function onImageError(file) {
 }
 .mm-dialog {
   background: var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: var(--md-sys-shape-corner-medium);
+  border-radius: var(--md-sys-shape-corner-extra-large);
   padding: 24px;
   min-width: 360px;
   max-width: 480px;
-  box-shadow: var(--md-sys-elevation-5);
+  box-shadow: var(--md-sys-elevation-3);
   animation: mm-dialog-content-in var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 @keyframes mm-dialog-content-in {
@@ -586,6 +623,7 @@ function onImageError(file) {
 [data-theme="dark"] .mm-dropzone { border-color: var(--md-sys-color-outline-variant, #49454f); color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 [data-theme="dark"] .mm-dropzone--dragover { border-color: var(--md-sys-color-primary, #d0bcff); background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
 [data-theme="dark"] .mm-card { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
+[data-theme="dark"] .mm-card:hover { background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5)); }
 [data-theme="dark"] .mm-card__thumb { background: var(--md-sys-color-surface-container-high, #2b2930); }
 [data-theme="dark"] .mm-card__thumb-placeholder .material-symbols-rounded { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 [data-theme="dark"] .mm-card__name { color: var(--md-sys-color-on-surface, #e6e1e5); }
@@ -594,5 +632,5 @@ function onImageError(file) {
 [data-theme="dark"] .mm-dialog { background: var(--md-sys-color-surface-container, #211f26); }
 [data-theme="dark"] .mm-dialog__headline { color: var(--md-sys-color-on-surface, #e6e1e5); }
 [data-theme="dark"] .mm-dialog__content { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
-[data-theme="dark"] .mm-btn--text:hover { background: var(--md-sys-color-surface-container-high, #2b2930); }
+[data-theme="dark"] .mm-btn--text:hover { background: color-mix(in srgb, var(--md-sys-color-primary, #d0bcff) 8%, transparent); }
 </style>
