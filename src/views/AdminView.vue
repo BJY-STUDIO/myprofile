@@ -162,7 +162,11 @@ function onLoginSuccess(token) {
 }
 
 // ===== 模块切换（由 NavigationRail 通过 route.query.tab 驱动） =====
-const activeModule = computed(() => route.query.tab || 'dashboard')
+// 未知 tab 回退 dashboard，避免空白内容区
+const VALID_MODULES = ['dashboard', 'articles', 'cards', 'pages', 'navigation', 'media', 'settings']
+const activeModule = computed(() =>
+  VALID_MODULES.includes(route.query.tab) ? route.query.tab : 'dashboard'
+)
 
 // 登录后确保 URL 有 tab 参数
 watch([authToken, () => route.query.tab], ([token, tab]) => {
