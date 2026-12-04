@@ -43,18 +43,21 @@
       <!-- 页面标题 -->
       <div class="csm-header">
         <div>
-          <h1 class="csm-header__title">Homepage Layout Management</h1>
-          <p class="csm-header__subtitle">Customize how your content appears on the homepage</p>
+          <h1 class="csm-header__title">首页布局管理</h1>
+          <p class="csm-header__subtitle">自定义首页内容区块、文章顺序与展示方式</p>
         </div>
       </div>
 
       <!-- Tab 导航 -->
-      <div class="csm-tabs">
+      <div class="csm-tabs" role="tablist" aria-label="首页布局管理视图">
         <button
           v-for="tab in tabs"
           :key="tab.key"
+          type="button"
+          role="tab"
           class="csm-tab"
           :class="{ 'csm-tab--active': activeTab === tab.key }"
+          :aria-selected="activeTab === tab.key"
           @click="activeTab = tab.key"
         >{{ tab.label }}</button>
       </div>
@@ -66,12 +69,12 @@
           <div class="csm-card">
             <div class="csm-card__header">
               <div>
-                <h2 class="csm-card__title">Manage homepage content structure</h2>
-                <p class="csm-card__desc">Define your homepage sections and their display settings.</p>
+                <h2 class="csm-card__title">管理首页内容结构</h2>
+                <p class="csm-card__desc">配置首页区块及其显示设置。</p>
               </div>
-              <button class="csm-btn csm-btn--primary" @click="onCreateSection">
+              <button type="button" class="csm-btn csm-btn--primary" :disabled="saving" @click="onCreateSection">
                 <span class="material-symbols-rounded">add</span>
-                Add Section
+                添加区块
               </button>
             </div>
 
@@ -82,17 +85,22 @@
                 :key="sec.documentId"
                 class="csm-section-row"
                 :class="{ 'csm-section-row--selected': selectedSectionIndex === i }"
+                role="button"
+                tabindex="0"
+                :aria-pressed="selectedSectionIndex === i"
                 @click="selectedSectionIndex = i"
+                @keydown.enter="selectedSectionIndex = i"
+                @keydown.space.prevent="selectedSectionIndex = i"
               >
                 <span class="material-symbols-rounded csm-section-row__drag">drag_indicator</span>
                 <span class="csm-section-row__icon">{{ i + 1 }}</span>
                 <div class="csm-section-row__info">
                   <div class="csm-section-row__top">
-                    <span class="csm-section-row__name">{{ sec.title || '(Untitled)' }}</span>
+                    <span class="csm-section-row__name">{{ sec.title || '（未命名）' }}</span>
                     <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
-                      {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}
+                      {{ sec.headingLevel === 'section-header' ? '主标题' : '子标题' }}
                     </span>
-                    <span v-if="sec.noJumplink" class="csm-section-row__badge csm-section-row__badge--nojumplink">No Jump Links</span>
+                    <span v-if="sec.noJumplink" class="csm-section-row__badge csm-section-row__badge--nojumplink">无跳转链接</span>
                   </div>
                 </div>
               </div>
@@ -101,82 +109,90 @@
             <!-- 空状态 -->
             <div v-else class="csm-empty">
               <span class="material-symbols-rounded">dashboard</span>
-              <p>No sections yet</p>
+              <p>暂无内容区块</p>
             </div>
 
             <!-- Add Section CTA -->
-            <button class="csm-add-cta" @click="onCreateSection">
+            <button type="button" class="csm-add-cta" :disabled="saving" @click="onCreateSection">
               <span class="material-symbols-rounded">add</span>
-              Add Section
+              添加区块
             </button>
           </div>
 
           <!-- Section Settings -->
           <div v-if="selectedSectionIndex >= 0 && sections[selectedSectionIndex]" class="csm-card" style="margin-top:16px;">
             <div class="csm-card__header" style="margin-bottom:16px;">
-              <h3 class="csm-card__title">Section Settings</h3>
-              <button class="csm-btn csm-btn--danger csm-btn--sm" @click="onRemoveSection(selectedSectionIndex)">
+              <h3 class="csm-card__title">区块设置</h3>
+              <button type="button" class="csm-btn csm-btn--danger csm-btn--sm" :disabled="saving" @click="onRemoveSection(selectedSectionIndex)">
                 <span class="material-symbols-rounded">delete</span>
-                Delete Section
+                删除区块
               </button>
             </div>
             <div class="csm-form-grid">
               <div class="csm-field-group">
-                <label class="csm-field-label">Section Title</label>
+                <label class="csm-field-label">区块标题</label>
                 <input type="text" class="csm-input" v-model="settingsForm.title" @input="settingsForm._dirty = true" />
-                <span class="csm-field-hint">This title will be displayed on the homepage</span>
+                <span class="csm-field-hint">该标题将显示在首页</span>
               </div>
               <div class="csm-field-group">
-                <label class="csm-field-label">Title Style</label>
+                <label class="csm-field-label">标题样式</label>
                 <div class="csm-select-wrapper">
                   <button type="button" class="csm-select" :class="{ 'csm-select--open': titleStyleOpen }" @click="titleStyleOpen = !titleStyleOpen">
-                    <span>{{ settingsForm.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}</span>
+                    <span>{{ settingsForm.headingLevel === 'section-header' ? '主标题' : '子标题' }}</span>
                     <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
                   </button>
                   <Transition name="csm-dropdown">
                     <div v-if="titleStyleOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'section-header' }" @click="settingsForm.headingLevel = 'section-header'; settingsForm._dirty = true; titleStyleOpen = false">Section Header</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'sub-heading' }" @click="settingsForm.headingLevel = 'sub-heading'; settingsForm._dirty = true; titleStyleOpen = false">Sub Heading</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'section-header' }" @click="settingsForm.headingLevel = 'section-header'; settingsForm._dirty = true; titleStyleOpen = false">主标题</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'sub-heading' }" @click="settingsForm.headingLevel = 'sub-heading'; settingsForm._dirty = true; titleStyleOpen = false">子标题</button>
                     </div>
                   </Transition>
                 </div>
-                <span class="csm-field-hint">Choose how this title is displayed</span>
+                <span class="csm-field-hint">选择标题在首页的显示样式</span>
               </div>
               <div class="csm-field-group">
-                <label class="csm-field-label">Sort Order</label>
+                <label class="csm-field-label">排序</label>
                 <input type="number" class="csm-input csm-input--small" min="0" v-model.number="settingsForm.sortOrder" @input="settingsForm._dirty = true" />
-                <span class="csm-field-hint">Lower numbers appear higher</span>
+                <span class="csm-field-hint">数值越小，排序越靠前</span>
               </div>
               <div class="csm-field-group">
-                <label class="csm-field-label">No Jump Links</label>
+                <label class="csm-field-label">不生成跳转链接</label>
                 <label class="csm-switch-field" style="padding:0;" @click.prevent="settingsForm.noJumplink = !settingsForm.noJumplink; settingsForm._dirty = true">
-                  <button type="button" class="csm-toggle" :class="{ 'csm-toggle--on': settingsForm.noJumplink }"><span class="csm-toggle__handle"></span></button>
-                  <span class="csm-toggle-label">{{ settingsForm.noJumplink ? 'Enabled' : 'Disabled' }}</span>
+                  <button
+                    type="button"
+                    class="csm-toggle"
+                    :class="{ 'csm-toggle--on': settingsForm.noJumplink }"
+                    role="switch"
+                    :aria-checked="settingsForm.noJumplink"
+                    aria-label="不生成跳转链接"
+                    @click.stop="settingsForm.noJumplink = !settingsForm.noJumplink; settingsForm._dirty = true"
+                  ><span class="csm-toggle__handle"></span></button>
+                  <span class="csm-toggle-label">{{ settingsForm.noJumplink ? '已开启' : '已关闭' }}</span>
                 </label>
-                <span class="csm-field-hint">When enabled, this section acts as a heading for sections below it and can be empty</span>
+                <span class="csm-field-hint">开启后，此区块可作为下方内容的分组标题，且允许没有文章</span>
               </div>
               <div class="csm-field-group" style="grid-column: 1 / -1;">
-                <label class="csm-field-label">Feature Article</label>
+                <label class="csm-field-label">置顶文章</label>
                 <div class="csm-select-wrapper">
                   <button type="button" class="csm-select" :class="{ 'csm-select--open': settingsFeatureOpen }" @click="settingsFeatureOpen = !settingsFeatureOpen">
-                    <span :class="{ 'csm-select__placeholder': !settingsForm.featureArticleDocId }">{{ settingsForm.featureArticleDocId ? getArticleTitle(settingsForm.featureArticleDocId) : 'Select feature article' }}</span>
+                    <span :class="{ 'csm-select__placeholder': !settingsForm.featureArticleDocId }">{{ settingsForm.featureArticleDocId ? getArticleTitle(settingsForm.featureArticleDocId) : '选择置顶文章' }}</span>
                     <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
                   </button>
                   <Transition name="csm-dropdown">
                     <div v-if="settingsFeatureOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': !settingsForm.featureArticleDocId }" @click="settingsForm.featureArticleDocId = ''; settingsForm._dirty = true; settingsFeatureOpen = false">None</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.featureArticleDocId === art.documentId }" v-for="art in publishedArticles" :key="art.documentId" @click="settingsForm.featureArticleDocId = art.documentId; settingsForm._dirty = true; settingsFeatureOpen = false">{{ art.title || '(Untitled)' }}</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': !settingsForm.featureArticleDocId }" @click="settingsForm.featureArticleDocId = ''; settingsForm._dirty = true; settingsFeatureOpen = false">不设置</button>
+                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.featureArticleDocId === art.documentId }" v-for="art in publishedArticles" :key="art.documentId" @click="settingsForm.featureArticleDocId = art.documentId; settingsForm._dirty = true; settingsFeatureOpen = false">{{ art.title || '（未命名）' }}</button>
                     </div>
                   </Transition>
                 </div>
-                <span class="csm-field-hint">Featured article displayed prominently at the top of this section</span>
+                <span class="csm-field-hint">置顶文章将突出显示在此区块顶部</span>
               </div>
             </div>
             <div class="csm-form-actions">
-              <button class="csm-btn csm-btn--outlined" @click="selectedSectionIndex = -1">Close</button>
-              <button class="csm-btn csm-btn--primary" :disabled="!settingsForm._dirty || settingsSaving" @click="saveSettings">
+              <button type="button" class="csm-btn csm-btn--outlined" @click="selectedSectionIndex = -1">关闭</button>
+              <button type="button" class="csm-btn csm-btn--primary" :disabled="!settingsForm._dirty || settingsSaving" @click="saveSettings">
                 <span v-if="settingsSaving" class="material-symbols-rounded" style="animation:spin 1s linear infinite;">progress_activity</span>
-                {{ settingsSaving ? 'Saving...' : 'Save' }}
+                {{ settingsSaving ? '保存中...' : '保存更改' }}
               </button>
             </div>
           </div>
@@ -186,19 +202,19 @@
         <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
           <div class="csm-preview__header">
             <div>
-              <h2 class="csm-preview__title">Homepage Preview</h2>
-              <p class="csm-preview__desc">This is how your homepage will look</p>
+              <h2 class="csm-preview__title">首页预览</h2>
+              <p class="csm-preview__desc">预览首页内容的展示效果</p>
             </div>
             <div class="csm-view-toggle">
-              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
+              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" :aria-pressed="previewMode === 'desktop'" aria-label="桌面预览" title="桌面预览" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
+              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" :aria-pressed="previewMode === 'mobile'" aria-label="手机预览" title="手机预览" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
             </div>
           </div>
           <div class="csm-preview__content">
             <div class="csm-preview__layout">
               <div class="csm-preview__main">
                 <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
-                  <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
+                  <h3 class="csm-preview__section-title">{{ sec.title || '（未命名）' }}</h3>
                   <div v-if="sec._fa.title" class="csm-featured-card">
                     <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
                     <div class="csm-featured-card__body">
@@ -212,14 +228,14 @@
                       <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
                       <div class="csm-grid-card__body">
                         <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
-                        <span class="csm-preview-card__title">{{ art.title }}</span>
+                        <span class="csm-preview-card__title">{{ art.title || '（未命名）' }}</span>
                         <span v-if="art.description" class="csm-preview-card__desc">{{ art.description }}</span>
                       </div>
                     </div>
                   </div>
                   <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
                     <span class="material-symbols-rounded">article</span>
-                    <span>No articles yet</span>
+                    <span>暂无文章</span>
                   </div>
                 </div>
               </div>
@@ -229,7 +245,7 @@
           </div>
           <div class="csm-preview__footer">
             <span class="material-symbols-rounded">info</span>
-            <span>Changes are autosaved and will be reflected on the homepage immediately.</span>
+            <span>拖拽排序会自动保存；区块标题与显示设置需手动保存。</span>
           </div>
         </div>
       </div>
@@ -240,12 +256,12 @@
           <div class="csm-card">
             <div class="csm-card__header">
               <div>
-                <h2 class="csm-card__title">Manage article order on homepage</h2>
-                <p class="csm-card__desc">Drag and drop articles to customize the display order within each section.</p>
+                <h2 class="csm-card__title">管理首页文章顺序</h2>
+                <p class="csm-card__desc">拖拽文章，调整其在各区块内的显示顺序。</p>
               </div>
-              <button class="csm-btn csm-btn--outlined" @click="resetArticleOrder">
+              <button type="button" class="csm-btn csm-btn--outlined" :disabled="saving || !sections.length" @click="resetArticleOrder">
                 <span class="material-symbols-rounded">restart_alt</span>
-                Reset Order
+                恢复默认排序
               </button>
             </div>
 
@@ -254,17 +270,22 @@
                 <div
                   class="csm-order-section__header"
                   :class="{ 'csm-order-section__header--selected': selectedOrderSection === si }"
+                  role="button"
+                  tabindex="0"
+                  :aria-expanded="expandedOrderSections.has(si)"
+                  :draggable="!saving"
                   @click="toggleOrderSection(si)"
-                  draggable="true"
+                  @keydown.enter="toggleOrderSection(si)"
+                  @keydown.space.prevent="toggleOrderSection(si)"
                   @dragstart="onSectionDragStart($event, si)"
                   @dragover.prevent="onSectionDragOver($event, si)"
                   @drop="onSectionDrop($event, si)"
                 >
                   <span class="material-symbols-rounded csm-order-section__drag">drag_indicator</span>
                   <span class="csm-order-section__icon">{{ si + 1 }}</span>
-                  <span class="csm-order-section__name">{{ sec.title || '(Untitled)' }}</span>
+                  <span class="csm-order-section__name">{{ sec.title || '（未命名）' }}</span>
                   <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
-                    {{ sec.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}
+                    {{ sec.headingLevel === 'section-header' ? '主标题' : '子标题' }}
                   </span>
                   <span class="material-symbols-rounded csm-order-section__chevron" :class="{ 'csm-order-section__chevron--open': expandedOrderSections.has(si) }">chevron_right</span>
                 </div>
@@ -285,7 +306,7 @@
                     </div>
                     <span class="csm-order-article__badge csm-order-article__badge--feature">
                       <span class="material-symbols-rounded" style="font-size:14px;">star</span>
-                      Feature Card
+                      置顶文章
                     </span>
                   </div>
                   <!-- Regular Articles -->
@@ -293,7 +314,7 @@
                     v-for="(art, ai) in getSectionArticles(sec)"
                     :key="art.documentId"
                     class="csm-order-article"
-                    draggable="true"
+                    :draggable="!saving"
                     @dragstart="onArticleDragStart($event, si, ai)"
                     @dragover.prevent="onArticleDragOver($event, si, ai)"
                     @drop="onArticleDrop($event, si, ai)"
@@ -302,35 +323,35 @@
                     <span class="csm-order-article__num">{{ ai + 1 }}</span>
                     <span class="csm-order-article__thumb"><span class="material-symbols-rounded">deployed_code</span></span>
                     <div class="csm-order-article__info">
-                      <span class="csm-order-article__title">{{ art.title || '(Untitled)' }}</span>
+                      <span class="csm-order-article__title">{{ art.title || '（未命名）' }}</span>
                       <span class="csm-order-article__date">{{ formatDate(art.createdAt) }}</span>
                     </div>
-                    <button type="button" class="csm-icon-btn csm-icon-btn--remove" @click.stop="removeArticleFromSection(si, art)" title="Remove from section">
+                    <button type="button" class="csm-icon-btn csm-icon-btn--remove" :disabled="saving" @click.stop="removeArticleFromSection(si, art)" aria-label="从区块中移除文章" title="从区块中移除文章">
                       <span class="material-symbols-rounded">close</span>
                     </button>
                   </div>
                   <!-- Empty state -->
                   <div v-if="!resolveArticle(sec.featureArticle)?.title && !getSectionArticles(sec).length" class="csm-order-empty">
                     <span class="material-symbols-rounded">article</span>
-                    <span>No articles in this section</span>
+                    <span>此区块暂无文章</span>
                   </div>
                   <!-- Add Article button -->
                   <div class="csm-order-add">
                     <div class="csm-select-wrapper">
-                      <button type="button" class="csm-add-cta csm-add-cta--small" @click="toggleAddArticleDropdown(si)">
+                      <button type="button" class="csm-add-cta csm-add-cta--small" :disabled="saving" :aria-expanded="addArticleOpen === si" @click="toggleAddArticleDropdown(si)">
                         <span class="material-symbols-rounded">add</span>
-                        Add Article
+                        添加文章
                       </button>
                       <Transition name="csm-dropdown">
                         <div v-if="addArticleOpen === si" class="csm-dropdown csm-dropdown--add">
-                          <div v-if="getAvailableArticlesForSection(sec).length === 0" class="csm-dropdown__item csm-dropdown__item--disabled">No more articles to add</div>
+                          <div v-if="getAvailableArticlesForSection(sec).length === 0" class="csm-dropdown__item csm-dropdown__item--disabled">暂无可添加的文章</div>
                           <button
                             type="button"
                             class="csm-dropdown__item"
                             v-for="art in getAvailableArticlesForSection(sec)"
                             :key="art.documentId"
                             @click="addArticleToSection(si, art.documentId)"
-                          >{{ art.title || '(Untitled)' }}</button>
+                          >{{ art.title || '（未命名）' }}</button>
                         </div>
                       </Transition>
                     </div>
@@ -344,19 +365,19 @@
         <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
           <div class="csm-preview__header">
             <div>
-              <h2 class="csm-preview__title">Homepage Preview</h2>
-              <p class="csm-preview__desc">This is how your homepage will look</p>
+              <h2 class="csm-preview__title">首页预览</h2>
+              <p class="csm-preview__desc">预览首页内容的展示效果</p>
             </div>
             <div class="csm-view-toggle">
-              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
+              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" :aria-pressed="previewMode === 'desktop'" aria-label="桌面预览" title="桌面预览" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
+              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" :aria-pressed="previewMode === 'mobile'" aria-label="手机预览" title="手机预览" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
             </div>
           </div>
           <div class="csm-preview__content">
             <div class="csm-preview__layout">
               <div class="csm-preview__main">
                 <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
-                  <h3 class="csm-preview__section-title">{{ sec.title }}</h3>
+                  <h3 class="csm-preview__section-title">{{ sec.title || '（未命名）' }}</h3>
                   <div v-if="sec._fa.title" class="csm-featured-card">
                     <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
                     <div class="csm-featured-card__body">
@@ -370,14 +391,14 @@
                       <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
                       <div class="csm-grid-card__body">
                         <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
-                        <span class="csm-preview-card__title">{{ art.title }}</span>
+                        <span class="csm-preview-card__title">{{ art.title || '（未命名）' }}</span>
                          <span v-if="art.description" class="csm-preview-card__desc">{{ art.description }}</span>
                       </div>
                     </div>
                   </div>
                   <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
                     <span class="material-symbols-rounded">article</span>
-                    <span>No articles yet</span>
+                    <span>暂无文章</span>
                   </div>
                 </div>
               </div>
@@ -387,7 +408,7 @@
           </div>
           <div class="csm-preview__footer">
             <span class="material-symbols-rounded">info</span>
-            <span>Changes are autosaved and will be reflected on the homepage immediately.</span>
+            <span>拖拽排序会自动保存；区块标题与显示设置需手动保存。</span>
           </div>
         </div>
       </div>
@@ -396,12 +417,12 @@
 
     <!-- ======== 删除确认对话框 ======== -->
     <div v-if="showDeleteConfirm" class="csm-dialog-overlay" @click.self="showDeleteConfirm = false">
-      <div class="csm-dialog">
-        <h3 class="csm-dialog__title">Confirm Delete</h3>
+      <div class="csm-dialog" role="dialog" aria-modal="true" aria-labelledby="csm-delete-title">
+        <h3 id="csm-delete-title" class="csm-dialog__title">确认删除区块</h3>
         <p class="csm-dialog__body">{{ deleteConfirmMessage }}</p>
         <div class="csm-dialog__actions">
-          <button class="csm-btn csm-btn--outlined" @click="showDeleteConfirm = false">Cancel</button>
-          <button class="csm-btn csm-btn--danger" @click="onConfirmDeleteSection" :disabled="saving">Delete</button>
+          <button type="button" class="csm-btn csm-btn--outlined" @click="showDeleteConfirm = false">取消</button>
+          <button type="button" class="csm-btn csm-btn--danger" @click="onConfirmDeleteSection" :disabled="saving">删除</button>
         </div>
       </div>
     </div>
@@ -429,8 +450,8 @@ const saving = ref(false)
 const activeTab = ref('structure')
 
 const tabs = [
-  { key: 'structure', label: 'Content Structure' },
-  { key: 'order', label: 'Article Order' },
+  { key: 'structure', label: '内容结构' },
+  { key: 'order', label: '文章排序' },
 ]
 
 // Content Structure
@@ -560,16 +581,16 @@ function getArticleSection(art) {
         const docId = typeof a === 'string' ? a : a.documentId
         return docId === art.documentId
       })
-      if (found) return sec.title || 'Unknown'
+      if (found) return sec.title || '未命名区块'
     }
   }
-  return 'Unassigned'
+  return '未分配'
 }
 
 function formatDate(dateStr) {
   if (!dateStr) return ''
   const d = new Date(dateStr)
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
 }
 
 // ===== 数据加载 =====
@@ -637,7 +658,7 @@ async function saveSettings() {
     await cmUpdate(props.token, HS_UID, sec.documentId, payload)
     await reloadSections()
     settingsForm._dirty = false
-    showNotice('Settings saved')
+    showNotice('区块设置已保存')
   } catch (e) {
     showNotice(parseApiError(e), true)
   } finally {
@@ -656,7 +677,7 @@ async function onCreateSection() {
       noJumplink: false,
       sortOrder,
     })
-    showNotice('Section created')
+    showNotice('区块已创建')
     await reloadSections()
     // Select the newly created section
     selectedSectionIndex.value = sections.value.length - 1
@@ -684,7 +705,7 @@ const pendingDeleteIndex = ref(-1)
 
 function onRemoveSection(i) {
   const sec = sections.value[i]
-  deleteConfirmMessage.value = `Delete section "${sec.title || '(Untitled)'}"? This will not delete the associated articles.`
+  deleteConfirmMessage.value = `确定删除区块“${sec.title || '（未命名）'}”吗？此操作不会删除区块内的文章。`
   pendingDeleteIndex.value = i
   showDeleteConfirm.value = true
 }
@@ -702,7 +723,7 @@ async function doRemoveSection(i) {
   saving.value = true
   try {
     await cmDelete(props.token, HS_UID, sec.documentId)
-    showNotice('Section deleted')
+    showNotice('区块已删除')
     selectedSectionIndex.value = -1
     await reloadSections()
   } catch (e) {
@@ -741,24 +762,29 @@ function getAvailableArticlesForSection(sec) {
 }
 
 async function addArticleToSection(si, docId) {
+  if (saving.value) return
   addArticleOpen.value = -1
   const sec = sections.value[si]
   const currentArts = sec.articles && Array.isArray(sec.articles) ? sec.articles : []
   const currentIds = currentArts.map(a => typeof a === 'string' ? a : a.documentId)
   if (currentIds.includes(docId)) return // already in section
   const newIds = [...currentIds, docId]
+  saving.value = true
   try {
     await cmUpdate(props.token, HS_UID, sec.documentId, {
       articles: { set: newIds.map(id => ({ documentId: id })) }
     })
     await reloadSections()
-    showNotice('Article added to section')
+    showNotice('文章已添加到区块')
   } catch (e) {
     showNotice(parseApiError(e), true)
+  } finally {
+    saving.value = false
   }
 }
 
 async function removeArticleFromSection(si, art) {
+  if (saving.value) return
   const sec = sections.value[si]
   if (!sec.articles || !Array.isArray(sec.articles)) return
   const artDocId = typeof art === 'string' ? art : art.documentId
@@ -767,25 +793,58 @@ async function removeArticleFromSection(si, art) {
     return id !== artDocId
   })
   const newIds = newArts.map(a => typeof a === 'string' ? a : a.documentId)
+  saving.value = true
   try {
     await cmUpdate(props.token, HS_UID, sec.documentId, {
       articles: { set: newIds.map(id => ({ documentId: id })) }
     })
     await reloadSections()
-    showNotice('Article removed from section')
+    showNotice('文章已从区块中移除')
   } catch (e) {
     showNotice(parseApiError(e), true)
+  } finally {
+    saving.value = false
   }
 }
 
-function resetArticleOrder() {
-  showNotice('Article order reset')
+async function resetArticleOrder() {
+  if (saving.value) return
+  const sectionsToReset = sections.value.filter(sec => Array.isArray(sec.articles) && sec.articles.length > 1)
+  if (!sectionsToReset.length) {
+    showNotice('当前没有需要重新排序的文章')
+    return
+  }
+
+  saving.value = true
+  try {
+    await Promise.all(sectionsToReset.map(sec => {
+      const sortedArticles = [...sec.articles].sort((a, b) => {
+        const timeA = new Date(resolveArticle(a).createdAt || 0).getTime() || 0
+        const timeB = new Date(resolveArticle(b).createdAt || 0).getTime() || 0
+        return timeB - timeA
+      })
+      const articleIds = sortedArticles.map(article => ({
+        documentId: typeof article === 'string' ? article : article.documentId,
+      }))
+      return cmUpdate(props.token, HS_UID, sec.documentId, { articles: { set: articleIds } })
+    }))
+    await reloadSections()
+    showNotice('已按发布时间从新到旧恢复文章顺序')
+  } catch (e) {
+    showNotice(parseApiError(e), true)
+  } finally {
+    saving.value = false
+  }
 }
 
 // Section drag-and-drop
 let dragSectionIndex = -1
 
 function onSectionDragStart(e, si) {
+  if (saving.value) {
+    e.preventDefault()
+    return
+  }
   dragSectionIndex = si
   e.dataTransfer.effectAllowed = 'move'
   e.dataTransfer.setData('text/plain', 'section')
@@ -795,25 +854,43 @@ function onSectionDragOver(e, si) {
   e.dataTransfer.dropEffect = 'move'
 }
 
-function onSectionDrop(e, si) {
-  if (dragSectionIndex < 0 || dragSectionIndex === si) return
-  const arr = [...sections.value]
-  const [moved] = arr.splice(dragSectionIndex, 1)
-  arr.splice(si, 0, moved)
-  sections.value = arr
-  // Persist new sort orders
-  arr.forEach((sec, idx) => {
-    cmUpdate(props.token, HS_UID, sec.documentId, { sortOrder: idx }).catch(() => {})
-    sec.sortOrder = idx
-  })
+async function onSectionDrop(e, si) {
+  const fromIndex = dragSectionIndex
   dragSectionIndex = -1
-  showNotice('Section order updated')
+  if (saving.value || fromIndex < 0 || fromIndex === si) return
+
+  const previousSections = sections.value
+  const reorderedSections = [...previousSections]
+  const [moved] = reorderedSections.splice(fromIndex, 1)
+  reorderedSections.splice(si, 0, moved)
+  const nextSections = reorderedSections.map((sec, index) => ({ ...sec, sortOrder: index }))
+  sections.value = nextSections
+  saving.value = true
+  let persisted = false
+
+  try {
+    await Promise.all(nextSections.map(sec =>
+      cmUpdate(props.token, HS_UID, sec.documentId, { sortOrder: sec.sortOrder })
+    ))
+    persisted = true
+    await reloadSections()
+    showNotice('区块顺序已更新')
+  } catch (e) {
+    if (!persisted) sections.value = previousSections
+    showNotice(persisted ? '区块顺序已保存，但列表刷新失败，请刷新页面' : parseApiError(e), true)
+  } finally {
+    saving.value = false
+  }
 }
 
 // Article drag-and-drop (within same section)
 let dragArticleInfo = { sectionIdx: -1, articleIdx: -1 }
 
 function onArticleDragStart(e, si, ai) {
+  if (saving.value) {
+    e.preventDefault()
+    return
+  }
   dragArticleInfo = { sectionIdx: si, articleIdx: ai }
   e.dataTransfer.effectAllowed = 'move'
   e.dataTransfer.setData('text/plain', 'article')
@@ -823,23 +900,38 @@ function onArticleDragOver(e, si, ai) {
   e.dataTransfer.dropEffect = 'move'
 }
 
-function onArticleDrop(e, si, ai) {
+async function onArticleDrop(e, si, ai) {
   const { sectionIdx, articleIdx } = dragArticleInfo
-  if (sectionIdx < 0 || (sectionIdx === si && articleIdx === ai)) return
-  // Only reorder within same section for now
+  dragArticleInfo = { sectionIdx: -1, articleIdx: -1 }
+  if (saving.value || sectionIdx < 0 || (sectionIdx === si && articleIdx === ai)) return
+  // 目前仅支持同一区块内排序
   if (sectionIdx !== si) return
   const sec = sections.value[si]
-  if (!sec.articles) return
-  const arts = [...sec.articles]
-  const [moved] = arts.splice(articleIdx, 1)
-  arts.splice(ai, 0, moved)
-  sec.articles = arts
-  // Persist
-  const artIds = arts.map(a => typeof a === 'string' ? a : a.documentId)
-  cmUpdate(props.token, HS_UID, sec.documentId, { articles: { set: artIds.map(id => ({ documentId: id })) } })
-    .then(() => showNotice('Article order updated'))
-    .catch(e => showNotice(parseApiError(e), true))
-  dragArticleInfo = { sectionIdx: -1, articleIdx: -1 }
+  if (!Array.isArray(sec?.articles)) return
+
+  const previousArticles = [...sec.articles]
+  const reorderedArticles = [...previousArticles]
+  const [moved] = reorderedArticles.splice(articleIdx, 1)
+  if (!moved) return
+  reorderedArticles.splice(ai, 0, moved)
+  sec.articles = reorderedArticles
+  const articleIds = reorderedArticles.map(article => ({
+    documentId: typeof article === 'string' ? article : article.documentId,
+  }))
+
+  saving.value = true
+  let persisted = false
+  try {
+    await cmUpdate(props.token, HS_UID, sec.documentId, { articles: { set: articleIds } })
+    persisted = true
+    await reloadSections()
+    showNotice('文章顺序已更新')
+  } catch (e) {
+    if (!persisted) sec.articles = previousArticles
+    showNotice(persisted ? '文章顺序已保存，但列表刷新失败，请刷新页面' : parseApiError(e), true)
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -918,20 +1010,24 @@ function onArticleDrop(e, si, ai) {
 }
 
 .csm-tab {
-  padding: 12px 20px;
+  min-height: 48px;
+  padding: 0 20px;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--md-sys-color-on-surface-variant, #49454f);
-  background: none;
+  background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
   cursor: pointer;
-  transition: color 120ms, border-color 120ms;
+  transition: color 120ms, border-color 120ms, background 120ms;
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
   white-space: nowrap;
 }
 
-.csm-tab:hover { color: var(--md-sys-color-on-surface, #1c1b1f); }
+.csm-tab:hover {
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface, #1c1b1f) 8%, transparent);
+}
 
 .csm-tab--active {
   color: var(--md-sys-color-primary, #6750a4);
@@ -957,7 +1053,7 @@ function onArticleDrop(e, si, ai) {
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   border-radius: var(--md-sys-shape-corner-medium);
   padding: 24px;
-  box-shadow: var(--md-sys-elevation-1);
+  box-shadow: none;
 }
 
 .csm-card__header {
@@ -987,10 +1083,11 @@ function onArticleDrop(e, si, ai) {
 .csm-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 36px;
+  height: 40px;
   padding: 0 20px;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-full);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -1000,7 +1097,7 @@ function onArticleDrop(e, si, ai) {
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
 }
 
-.csm-btn .material-symbols-rounded { font-size: 16px; }
+.csm-btn .material-symbols-rounded { font-size: 18px; }
 
 .csm-btn--primary {
   background: var(--md-sys-color-primary, #6750a4);
@@ -1008,15 +1105,15 @@ function onArticleDrop(e, si, ai) {
   border-color: var(--md-sys-color-primary, #6750a4);
 }
 
-.csm-btn--primary:hover { background: var(--md-sys-color-primary, #6750a4); }
+.csm-btn--primary:hover:not(:disabled) { background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 92%, var(--md-sys-color-on-primary, #ffffff)); }
 
 .csm-btn--outlined {
-  background: var(--md-sys-color-surface-container, #f3edf7);
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-  border-color: var(--md-sys-color-outline-variant, #e6e0e9);
+  background: transparent;
+  color: var(--md-sys-color-primary, #6750a4);
+  border-color: var(--md-sys-color-outline, #79747e);
 }
 
-.csm-btn--outlined:hover { background: var(--md-sys-color-surface, #fffbfe); }
+.csm-btn--outlined:hover:not(:disabled) { background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 8%, transparent); }
 
 .csm-btn--danger {
   background: var(--md-sys-color-error, #b3261e);
@@ -1024,24 +1121,35 @@ function onArticleDrop(e, si, ai) {
   border-color: var(--md-sys-color-error, #b3261e);
 }
 
-.csm-btn--danger:hover { background: var(--md-sys-color-error, #b3261e); }
+.csm-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--md-sys-color-error, #b3261e) 92%, var(--md-sys-color-on-error, #ffffff)); }
 
 .csm-btn--sm {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
 }
 
-.csm-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.csm-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+.csm-btn:focus-visible,
+.csm-icon-btn:focus-visible,
+.csm-toggle:focus-visible,
+.csm-dropdown__item:focus-visible,
+.csm-section-row:focus-visible,
+.csm-order-section__header:focus-visible,
+.csm-view-toggle__btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
+}
 
 /* ======== 图标按钮 ======== */
 .csm-icon-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--md-sys-shape-corner-small);
+  width: 40px;
+  height: 40px;
+  border-radius: var(--md-sys-shape-corner-full);
   border: none;
   background: transparent;
   cursor: pointer;
@@ -1051,37 +1159,50 @@ function onArticleDrop(e, si, ai) {
   flex-shrink: 0;
 }
 
-.csm-icon-btn:hover { background: var(--md-sys-color-surface-container, #f3edf7); }
+.csm-icon-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #49454f) 8%, transparent); }
 .csm-icon-btn .material-symbols-rounded { font-size: 20px; }
 
 /* ======== Toggle 开关 ======== */
+/* M3 开关：52×32px 轨道，无投影 */
 .csm-toggle {
   position: relative;
-  width: 40px;
-  height: 20px;
-  border-radius: var(--md-sys-shape-corner-medium);
-  background: var(--md-sys-color-outline-variant, #e6e0e9);
-  border: none;
-  padding: 2px;
+  width: 52px;
+  height: 32px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-surface-container-highest, #e6e0e9);
+  border: 2px solid var(--md-sys-color-outline, #79747e);
+  padding: 0;
   cursor: pointer;
-  transition: background var(--md-sys-motion-duration-short2);
+  transition: background var(--md-sys-motion-duration-short2), border-color var(--md-sys-motion-duration-short2);
   box-sizing: border-box;
   flex-shrink: 0;
 }
 
-.csm-toggle--on { background: var(--md-sys-color-primary, #6750a4); }
+.csm-toggle--on {
+  background: var(--md-sys-color-primary, #6750a4);
+  border-color: var(--md-sys-color-primary, #6750a4);
+}
 
 .csm-toggle__handle {
+  position: absolute;
+  top: 50%;
+  left: 6px;
   display: block;
   width: 16px;
   height: 16px;
   border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-surface-container, #f3edf7);
-  transition: transform var(--md-sys-motion-duration-short2);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  background: var(--md-sys-color-outline, #79747e);
+  transform: translateY(-50%);
+  transition: left var(--md-sys-motion-duration-short2), width var(--md-sys-motion-duration-short2), height var(--md-sys-motion-duration-short2), background var(--md-sys-motion-duration-short2);
+  box-shadow: none;
 }
 
-.csm-toggle--on .csm-toggle__handle { transform: translateX(20px); }
+.csm-toggle--on .csm-toggle__handle {
+  left: 20px;
+  width: 24px;
+  height: 24px;
+  background: var(--md-sys-color-on-primary, #ffffff);
+}
 
 /* ======== Section 行 ======== */
 .csm-section-list {
@@ -1097,14 +1218,19 @@ function onArticleDrop(e, si, ai) {
   padding: 12px 16px;
   min-height: 64px;
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-medium);
   margin-bottom: 8px;
   cursor: pointer;
   transition: background 120ms;
   background: var(--md-sys-color-surface-container, #f3edf7);
 }
 
-.csm-section-row--selected {
+.csm-section-row:hover {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
+}
+
+.csm-section-row--selected,
+.csm-section-row--selected:hover {
   background: var(--md-sys-color-secondary-container, #e8def8);
   border-color: var(--md-sys-color-outline-variant, #e6e0e9);
 }
@@ -1181,9 +1307,9 @@ function onArticleDrop(e, si, ai) {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  height: 48px;
+  height: 40px;
   border: 1px dashed var(--md-sys-color-primary, #6750a4);
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
   color: var(--md-sys-color-primary, #6750a4);
   font-size: 14px;
@@ -1193,7 +1319,7 @@ function onArticleDrop(e, si, ai) {
   margin-top: 8px;
 }
 
-.csm-add-cta:hover { background: var(--md-sys-color-secondary-container, #e8def8); }
+.csm-add-cta:hover:not(:disabled) { background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 8%, transparent); }
 .csm-add-cta .material-symbols-rounded { font-size: 16px; }
 
 .csm-add-cta--dashed {
@@ -1325,11 +1451,12 @@ function onArticleDrop(e, si, ai) {
 }
 
 .csm-dialog {
-  background: var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  border-radius: var(--md-sys-shape-corner-extra-large, 28px);
   padding: 24px;
-  min-width: 360px;
-  max-width: 420px;
+  width: min(420px, calc(100vw - 48px));
+  min-width: 0;
+  box-sizing: border-box;
   box-shadow: var(--md-sys-elevation-3);
 }
 
@@ -1488,8 +1615,8 @@ function onArticleDrop(e, si, ai) {
   z-index: 100;
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  border-radius: var(--md-sys-shape-corner-small);
-  box-shadow: var(--md-sys-elevation-3);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: var(--md-sys-elevation-2);
   padding: 4px;
   max-height: 240px;
   overflow-y: auto;
@@ -1510,11 +1637,11 @@ function onArticleDrop(e, si, ai) {
   transition: background 120ms;
 }
 
-.csm-dropdown__item:hover { background: var(--md-sys-color-surface, #fffbfe); }
+.csm-dropdown__item:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface, #1c1b1f) 8%, transparent); }
 
 .csm-dropdown__item--active {
   background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
   font-weight: 500;
 }
 
@@ -1586,7 +1713,7 @@ function onArticleDrop(e, si, ai) {
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   border-radius: var(--md-sys-shape-corner-medium);
   padding: 24px;
-  box-shadow: var(--md-sys-elevation-1);
+  box-shadow: none;
 }
 
 /* ======== Article Order ======== */
@@ -1600,15 +1727,20 @@ function onArticleDrop(e, si, ai) {
   gap: 10px;
   padding: 12px 16px 12px 18px;
   min-height: 48px;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-medium);
   cursor: pointer;
-  transition: background 120ms, border-color 120ms, box-shadow 120ms;
+  transition: background 120ms, border-color 120ms;
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   position: relative;
 }
 
-.csm-order-section__header--selected {
+.csm-order-section__header:hover {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
+}
+
+.csm-order-section__header--selected,
+.csm-order-section__header--selected:hover {
   background: var(--md-sys-color-secondary-container, #e8def8);
 }
 
@@ -1648,11 +1780,15 @@ function onArticleDrop(e, si, ai) {
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-medium);
   margin-bottom: 8px;
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   transition: background 120ms;
+}
+
+.csm-order-article:hover {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 
 .csm-order-article__drag { font-size: 16px; color: var(--md-sys-color-outline, #79747e); cursor: grab; }
@@ -1735,7 +1871,8 @@ function onArticleDrop(e, si, ai) {
   transition: opacity 150ms, color 150ms;
 }
 
-.csm-order-article:hover .csm-icon-btn--remove { opacity: 1; }
+.csm-order-article:hover .csm-icon-btn--remove,
+.csm-icon-btn--remove:focus-visible { opacity: 1; }
 
 .csm-icon-btn--remove:hover { color: var(--md-sys-color-error, #b3261e) !important; background: var(--md-sys-color-error-container, #f9dedc) !important; }
 
@@ -1762,9 +1899,9 @@ function onArticleDrop(e, si, ai) {
 }
 
 .csm-add-cta--small {
-  height: 32px;
-  font-size: 13px;
-  border-radius: var(--md-sys-shape-corner-small);
+  height: 40px;
+  font-size: 14px;
+  border-radius: var(--md-sys-shape-corner-full);
   margin-top: 0;
 }
 
@@ -1788,7 +1925,7 @@ function onArticleDrop(e, si, ai) {
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   border-radius: var(--md-sys-shape-corner-medium);
   padding: 24px;
-  box-shadow: var(--md-sys-elevation-1);
+  box-shadow: none;
   position: sticky;
   top: 24px;
   max-height: calc(100vh - 48px);
@@ -1820,15 +1957,15 @@ function onArticleDrop(e, si, ai) {
   display: flex;
   gap: 4px;
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-full);
   padding: 4px;
 }
 
 .csm-view-toggle__btn {
-  width: 28px;
-  height: 28px;
+  width: 40px;
+  height: 40px;
   border: none;
-  border-radius: var(--md-sys-shape-corner-small);
+  border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
   cursor: pointer;
   color: var(--md-sys-color-on-surface-variant, #49454f);
@@ -1838,11 +1975,16 @@ function onArticleDrop(e, si, ai) {
   transition: background 120ms, color 120ms;
 }
 
-.csm-view-toggle__btn .material-symbols-rounded { font-size: 16px; }
+.csm-view-toggle__btn .material-symbols-rounded { font-size: 20px; }
 
-.csm-view-toggle__btn--active {
+.csm-view-toggle__btn:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #49454f) 8%, transparent);
+}
+
+.csm-view-toggle__btn--active,
+.csm-view-toggle__btn--active:hover {
   background: var(--md-sys-color-secondary-container, #e8def8);
-  color: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
 }
 
 .csm-preview__content {
@@ -1979,7 +2121,7 @@ function onArticleDrop(e, si, ai) {
   grid-template-columns: 1fr 1fr;
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container, #f3edf7);
-  box-shadow: var(--md-sys-elevation-1);
+  box-shadow: none;
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   margin-bottom: 6px;
   overflow: hidden;
@@ -2018,7 +2160,7 @@ function onArticleDrop(e, si, ai) {
 .csm-grid-card {
   border-radius: var(--md-sys-shape-corner-medium);
   background: var(--md-sys-color-surface-container, #f3edf7);
-  box-shadow: var(--md-sys-elevation-1);
+  box-shadow: none;
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   display: flex;
   flex-direction: column;
@@ -2154,6 +2296,7 @@ function onArticleDrop(e, si, ai) {
 
 :global([data-theme="dark"] .csm-tabs) { border-bottom-color: var(--md-sys-color-outline-variant, #49454f); }
 :global([data-theme="dark"] .csm-tab) { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
+:global([data-theme="dark"] .csm-tab:hover) { color: var(--md-sys-color-on-surface, #e6e1e5); background: color-mix(in srgb, var(--md-sys-color-on-surface, #e6e1e5) 8%, transparent); }
 :global([data-theme="dark"] .csm-tab--active) { color: var(--md-sys-color-primary, #d0bcff); border-bottom-color: var(--md-sys-color-primary, #d0bcff); }
 
 :global([data-theme="dark"] .csm-card) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
@@ -2161,22 +2304,27 @@ function onArticleDrop(e, si, ai) {
 :global([data-theme="dark"] .csm-card__desc) { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 
 :global([data-theme="dark"] .csm-section-row) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
-:global([data-theme="dark"] .csm-section-row--selected) { background: var(--md-sys-color-primary-container, #4f378b); border-color: var(--md-sys-color-primary, #d0bcff); }
+:global([data-theme="dark"] .csm-section-row:hover) { background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5)); }
+:global([data-theme="dark"] .csm-section-row--selected),
+:global([data-theme="dark"] .csm-section-row--selected:hover) { background: var(--md-sys-color-secondary-container, #4a4458); border-color: var(--md-sys-color-outline-variant, #49454f); }
 :global([data-theme="dark"] .csm-section-row__name) { color: var(--md-sys-color-on-surface, #e6e1e5); }
-:global([data-theme="dark"] .csm-section-row__badge--section-header) { background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
+:global([data-theme="dark"] .csm-section-row__badge--section-header) { background: var(--md-sys-color-secondary-container, #4a4458); color: var(--md-sys-color-on-secondary-container, #e8def8); }
 :global([data-theme="dark"] .csm-section-row__badge--sub-heading) { background: var(--md-sys-color-outline-variant, #49454f); color: var(--md-sys-color-on-surface-variant, #cac4d0); }
-:global([data-theme="dark"] .csm-section-row__badge--nojumplink) { background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
-:global([data-theme="dark"] .csm-section-row__icon) { background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
+:global([data-theme="dark"] .csm-section-row__badge--nojumplink) { background: var(--md-sys-color-tertiary-container, #633b48); color: var(--md-sys-color-on-tertiary-container, #ffd8e4); }
+:global([data-theme="dark"] .csm-section-row__icon) { background: var(--md-sys-color-secondary-container, #4a4458); color: var(--md-sys-color-on-secondary-container, #e8def8); }
 
 :global([data-theme="dark"] .csm-style-item) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
-:global([data-theme="dark"] .csm-style-item--active) { background: var(--md-sys-color-primary-container, #4f378b); border-color: var(--md-sys-color-primary, #d0bcff); }
+:global([data-theme="dark"] .csm-style-item--active) { background: var(--md-sys-color-secondary-container, #4a4458); border-color: var(--md-sys-color-outline-variant, #49454f); }
 :global([data-theme="dark"] .csm-style-item__name) { color: var(--md-sys-color-on-surface, #e6e1e5); }
-:global([data-theme="dark"] .csm-style-item__icon) { background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
+:global([data-theme="dark"] .csm-style-item__icon) { background: var(--md-sys-color-secondary-container, #4a4458); color: var(--md-sys-color-on-secondary-container, #e8def8); }
 
 :global([data-theme="dark"] .csm-style-form) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
 
 :global([data-theme="dark"] .csm-order-section__header) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
+:global([data-theme="dark"] .csm-order-section__header:hover) { background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5)); }
 :global([data-theme="dark"] .csm-order-article) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
+:global([data-theme="dark"] .csm-order-article:hover) { background: color-mix(in srgb, var(--md-sys-color-surface-container, #211f26) 92%, var(--md-sys-color-on-surface, #e6e1e5)); }
+:global([data-theme="dark"] .csm-order-article--feature) { background: var(--md-sys-color-surface-container-high, #2b2930); }
 :global([data-theme="dark"] .csm-order-section__name) { color: var(--md-sys-color-on-surface, #e6e1e5); }
 :global([data-theme="dark"] .csm-order-article__title) { color: var(--md-sys-color-on-surface, #e6e1e5); }
 
@@ -2190,22 +2338,22 @@ function onArticleDrop(e, si, ai) {
 :global([data-theme="dark"] .csm-select--open) { border-color: var(--md-sys-color-primary, #d0bcff); box-shadow: 0 0 0 3px rgba(103, 80, 164, 0.12); }
 :global([data-theme="dark"] .csm-select__placeholder) { color: var(--md-sys-color-outline, #938f99); }
 
-:global([data-theme="dark"] .csm-dropdown) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); box-shadow: var(--md-sys-elevation-4); }
+:global([data-theme="dark"] .csm-dropdown) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); box-shadow: var(--md-sys-elevation-2); }
 :global([data-theme="dark"] .csm-dropdown__item) { color: var(--md-sys-color-on-surface, #e6e1e5); }
-:global([data-theme="dark"] .csm-dropdown__item:hover) { background: var(--md-sys-color-outline-variant, #49454f); }
-:global([data-theme="dark"] .csm-dropdown__item--active) { background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
+:global([data-theme="dark"] .csm-dropdown__item:hover) { background: color-mix(in srgb, var(--md-sys-color-on-surface, #e6e1e5) 8%, transparent); }
+:global([data-theme="dark"] .csm-dropdown__item--active) { background: var(--md-sys-color-secondary-container, #4a4458); color: var(--md-sys-color-on-secondary-container, #e8def8); }
 
 /* .csm-btn--primary: 不覆盖暗色 bg，让 primary/on-primary token 自动翻转（暗色=浅紫底+深字）*/
-:global([data-theme="dark"] .csm-btn--outlined) { background: var(--md-sys-color-surface-container, #211f26); color: var(--md-sys-color-on-surface, #e6e1e5); border-color: var(--md-sys-color-outline-variant, #49454f); }
-:global([data-theme="dark"] .csm-btn--outlined:hover) { background: var(--md-sys-color-outline-variant, #49454f); }
+:global([data-theme="dark"] .csm-btn--outlined) { background: transparent; color: var(--md-sys-color-primary, #d0bcff); border-color: var(--md-sys-color-outline, #938f99); }
+:global([data-theme="dark"] .csm-btn--outlined:hover:not(:disabled)) { background: color-mix(in srgb, var(--md-sys-color-primary, #d0bcff) 8%, transparent); }
 :global([data-theme="dark"] .csm-icon-btn) { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
-:global([data-theme="dark"] .csm-icon-btn:hover) { background: var(--md-sys-color-outline-variant, #49454f); }
+:global([data-theme="dark"] .csm-icon-btn:hover:not(:disabled)) { background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #cac4d0) 8%, transparent); }
 
-:global([data-theme="dark"] .csm-toggle) { background: var(--md-sys-color-outline, #938f99); }
-:global([data-theme="dark"] .csm-toggle--on) { background: var(--md-sys-color-primary-container, #4f378b); }
+:global([data-theme="dark"] .csm-toggle) { background: var(--md-sys-color-surface-container-highest, #36343b); border-color: var(--md-sys-color-outline, #938f99); }
+:global([data-theme="dark"] .csm-toggle--on) { background: var(--md-sys-color-primary, #d0bcff); border-color: var(--md-sys-color-primary, #d0bcff); }
 
 :global([data-theme="dark"] .csm-add-cta) { border-color: var(--md-sys-color-primary, #d0bcff); color: var(--md-sys-color-on-primary-container, #eaddff); }
-:global([data-theme="dark"] .csm-add-cta:hover) { background: var(--md-sys-color-primary-container, #4f378b); }
+:global([data-theme="dark"] .csm-add-cta:hover:not(:disabled)) { background: color-mix(in srgb, var(--md-sys-color-primary, #d0bcff) 8%, transparent); }
 
 :global([data-theme="dark"] .csm-preview) { background: var(--md-sys-color-surface-container, #211f26); border-color: var(--md-sys-color-outline-variant, #49454f); }
 :global([data-theme="dark"] .csm-preview__title) { color: var(--md-sys-color-on-surface, #e6e1e5); }
@@ -2216,13 +2364,15 @@ function onArticleDrop(e, si, ai) {
 
 :global([data-theme="dark"] .csm-view-toggle) { border-color: var(--md-sys-color-outline-variant, #49454f); }
 :global([data-theme="dark"] .csm-view-toggle__btn) { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
-:global([data-theme="dark"] .csm-view-toggle__btn--active) { background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
+:global([data-theme="dark"] .csm-view-toggle__btn:hover) { background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #cac4d0) 8%, transparent); }
+:global([data-theme="dark"] .csm-view-toggle__btn--active),
+:global([data-theme="dark"] .csm-view-toggle__btn--active:hover) { background: var(--md-sys-color-secondary-container, #4a4458); color: var(--md-sys-color-on-secondary-container, #e8def8); }
 
 :global([data-theme="dark"] .csm-field-label) { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 :global([data-theme="dark"] .csm-field-hint) { color: var(--md-sys-color-outline, #938f99); }
 
-:global([data-theme="dark"] .csm-order-article__thumb) { background: var(--md-sys-color-primary-container, #4f378b); }
-:global([data-theme="dark"] .csm-order-section__icon) { background: var(--md-sys-color-primary-container, #4f378b); color: var(--md-sys-color-on-primary-container, #eaddff); }
+:global([data-theme="dark"] .csm-order-article__thumb) { background: var(--md-sys-color-secondary-container, #4a4458); }
+:global([data-theme="dark"] .csm-order-section__icon) { background: var(--md-sys-color-secondary-container, #4a4458); color: var(--md-sys-color-on-secondary-container, #e8def8); }
 
 :global([data-theme="dark"] .operation-notice) { background: var(--md-sys-color-tertiary-container, #633b48); }
 :global([data-theme="dark"] .operation-notice--error) { background: var(--md-sys-color-error-container, #8c1d18); }
@@ -2252,7 +2402,8 @@ function onArticleDrop(e, si, ai) {
 }
 
 /* 暗色 — Article Order 选中状态 */
-:global([data-theme="dark"] .csm-order-section__header--selected) { background: var(--md-sys-color-primary-container, #4f378b); border-color: var(--md-sys-color-outline-variant, #49454f); }
+:global([data-theme="dark"] .csm-order-section__header--selected),
+:global([data-theme="dark"] .csm-order-section__header--selected:hover) { background: var(--md-sys-color-secondary-container, #4a4458); border-color: var(--md-sys-color-outline-variant, #49454f); }
 
 /* 暗色 — Preview mobile mode */
 :global([data-theme="dark"] .csm-preview--mobile .csm-preview__sidebar) { border-top-color: var(--md-sys-color-outline-variant, #49454f); }
@@ -2267,7 +2418,7 @@ function onArticleDrop(e, si, ai) {
 
 /* 暗色 — 删除确认对话框 */
 :global([data-theme="dark"] .csm-dialog-overlay) { background: rgba(0,0,0,0.5); }
-:global([data-theme="dark"] .csm-dialog) { background: var(--md-sys-color-surface-container, #211f26); border: 1px solid var(--md-sys-color-outline-variant, #49454f); }
+:global([data-theme="dark"] .csm-dialog) { background: var(--md-sys-color-surface-container-high, #2b2930); border: 1px solid var(--md-sys-color-outline-variant, #49454f); }
 :global([data-theme="dark"] .csm-dialog__title) { color: var(--md-sys-color-on-surface, #e6e1e5); }
 :global([data-theme="dark"] .csm-dialog__body) { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 </style>
