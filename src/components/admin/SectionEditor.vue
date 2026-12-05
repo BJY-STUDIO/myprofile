@@ -13,14 +13,14 @@
           :key="key"
           :selected="selectedPageId === key"
           @click="selectedPageId = key"
-          :label="key"
+          :label="pages[key]?.title || key"
         ></md-filter-chip>
       </md-chip-set>
     </div>
 
     <!-- TOC 预览 -->
     <div v-if="tocItems.length" class="section-editor__toc">
-      <label class="field-label">自动生成目录 (TOC)</label>
+      <label class="field-label">自动生成目录（TOC）</label>
       <div class="toc-preview">
         <span v-for="(item, i) in tocItems" :key="i" class="toc-preview__item">
           <span class="material-symbols-rounded toc-preview__dot">{{ item.headingLevel === 'section-header' ? 'radio_button_checked' : 'radio_button_unchecked' }}</span>
@@ -46,17 +46,17 @@
             <div>
               <span class="section-block__label">{{ section.label }}</span>
               <span class="section-block__meta">
-                {{ section.headingLevel === 'section-header' ? 'Section Header' : 'Sub Heading' }}
-                <template v-if="section.noJumplink"> | 不进 TOC</template>
-                <template v-else> | 进 TOC</template>
+                {{ section.headingLevel === 'section-header' ? '主标题' : '子标题' }}
+                <template v-if="section.noJumplink"> | 不纳入目录</template>
+                <template v-else> | 纳入目录</template>
               </span>
             </div>
           </div>
           <div class="section-block__actions">
-            <md-icon-button @click="editSectionIdx = si; showSectionDialog = true">
+            <md-icon-button aria-label="编辑区块" title="编辑区块" @click="editSectionIdx = si; showSectionDialog = true">
               <span class="material-symbols-rounded">edit</span>
             </md-icon-button>
-            <md-icon-button @click="removeSection(si)">
+            <md-icon-button aria-label="删除区块" title="删除区块" @click="removeSection(si)">
               <span class="material-symbols-rounded">delete</span>
             </md-icon-button>
           </div>
@@ -65,12 +65,12 @@
         <!-- Feature Card -->
         <div v-if="section.feature" class="card-block card-block--feature">
           <div class="card-block__header">
-            <span class="card-block__badge card-block__badge--feature">Feature Card</span>
+            <span class="card-block__badge card-block__badge--feature">置顶卡片</span>
             <div class="card-block__actions">
-              <md-icon-button @click="openCardEditor(si, 'feature', 0)">
+              <md-icon-button aria-label="编辑置顶卡片" title="编辑置顶卡片" @click="openCardEditor(si, 'feature', 0)">
                 <span class="material-symbols-rounded">edit</span>
               </md-icon-button>
-              <md-icon-button @click="removeCard(si, 'feature', 0)">
+              <md-icon-button aria-label="删除置顶卡片" title="删除置顶卡片" @click="removeCard(si, 'feature', 0)">
                 <span class="material-symbols-rounded">delete</span>
               </md-icon-button>
             </div>
@@ -84,7 +84,7 @@
         <div v-else class="card-block card-block--add-feature">
           <md-text-button @click="addFeatureCard(si)">
             <span class="material-symbols-rounded" slot="icon">add</span>
-            添加 Feature Card
+            添加置顶卡片
           </md-text-button>
         </div>
 
@@ -96,12 +96,12 @@
             class="card-block card-block--regular"
           >
             <div class="card-block__header">
-              <span class="card-block__badge">Card</span>
+              <span class="card-block__badge">内容卡片</span>
               <div class="card-block__actions">
-                <md-icon-button @click="openCardEditor(si, 'regular', ci)">
+                <md-icon-button aria-label="编辑内容卡片" title="编辑内容卡片" @click="openCardEditor(si, 'regular', ci)">
                   <span class="material-symbols-rounded">edit</span>
                 </md-icon-button>
-                <md-icon-button @click="removeCard(si, 'regular', ci)">
+                <md-icon-button aria-label="删除内容卡片" title="删除内容卡片" @click="removeCard(si, 'regular', ci)">
                   <span class="material-symbols-rounded">delete</span>
                 </md-icon-button>
               </div>
@@ -147,17 +147,17 @@
             <md-outlined-segmented-button
               :selected="dialogHeadingLevel === 'section-header'"
               @click="dialogHeadingLevel = 'section-header'"
-              label="Section Header (H2)"
+              label="主标题（H2）"
             ></md-outlined-segmented-button>
             <md-outlined-segmented-button
               :selected="dialogHeadingLevel === 'sub-heading'"
               @click="dialogHeadingLevel = 'sub-heading'"
-              label="Sub Heading (H3)"
+              label="子标题（H3）"
             ></md-outlined-segmented-button>
           </md-outlined-segmented-button-set>
         </div>
         <div class="field-group">
-          <label class="field-label">加入 TOC 目录</label>
+          <label class="field-label">加入目录</label>
           <md-switch
             :selected="!dialogNoJumplink"
             @change="dialogNoJumplink = !$event.target.selected"
@@ -175,7 +175,7 @@
     <!-- 卡片编辑对话框 -->
     <md-dialog :open="showCardDialog" @close="showCardDialog = false">
       <div slot="headline">
-        {{ cardEditType === 'feature' ? 'Feature' : 'Regular' }} Card 编辑
+        {{ cardEditType === 'feature' ? '编辑置顶卡片' : '编辑内容卡片' }}
       </div>
       <form slot="content" class="dialog-form" id="card-form" @submit.prevent>
         <md-outlined-text-field
@@ -184,21 +184,21 @@
           id="card-title"
         ></md-outlined-text-field>
         <md-outlined-text-field
-          label="摘述"
+          label="摘要"
           :value="editingCard?.excerpt || ''"
           id="card-excerpt"
           type="textarea"
           rows="2"
         ></md-outlined-text-field>
         <md-outlined-text-field
-          label="日期 (如 2026-06-18)"
+          label="日期（如 2026-06-18）"
           :value="editingCard?.date || ''"
           id="card-date"
         >
           <span class="material-symbols-rounded" slot="leading-icon">calendar_today</span>
         </md-outlined-text-field>
         <md-outlined-text-field
-          label="路由 (如 /blog/tech)"
+          label="路由（如 /blog/tech）"
           :value="editingCard?.route || ''"
           id="card-route"
         >
@@ -276,7 +276,7 @@ function onAddSection() {
 }
 
 function onSaveSection() {
-  const label = document.getElementById('section-label')?.value?.trim() || '新分区'
+  const label = document.getElementById('section-label')?.value?.trim() || '新区块'
   const updates = {
     label,
     headingLevel: dialogHeadingLevel.value,
@@ -358,7 +358,7 @@ function toggleCardIconPicker() {
 }
 
 function addFeatureCard(si) {
-  pageApi.value.addCard(si, { title: '新 Feature Card', excerpt: '', date: '', icon: 'article', route: '' }, 'feature')
+  pageApi.value.addCard(si, { title: '新置顶卡片', excerpt: '', date: '', icon: 'article', route: '' }, 'feature')
 }
 
 function addRegularCard(si) {
@@ -471,7 +471,8 @@ function removeCard(si, type, ci) {
 
 .section-block {
   border: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
-  border-radius: var(--md-sys-shape-corner-large);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: none;
   padding: 16px;
   background: var(--md-sys-color-surface-container-low, #f7f2fa);
 }
@@ -516,6 +517,7 @@ function removeCard(si, type, ci) {
 .card-block {
   border: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
   border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: none;
   padding: 12px;
   margin: 8px 0;
   background: var(--md-sys-color-surface-container, #f3edf7);
@@ -603,7 +605,8 @@ function removeCard(si, type, ci) {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  min-width: 360px;
+  width: min(480px, calc(100vw - 96px));
+  min-width: 0;
 }
 
 .field-group {

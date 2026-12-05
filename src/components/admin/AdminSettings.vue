@@ -15,6 +15,7 @@
           <button
             v-for="opt in modeOptions"
             :key="opt.value"
+            type="button"
             class="mode-option"
             :class="{ 'mode-option--active': mode === opt.value }"
             role="radio"
@@ -38,7 +39,7 @@
             <span class="account-info__name">{{ displayName }}</span>
             <span class="account-info__email">{{ account.email || '—' }}</span>
           </div>
-          <span class="account-role">Administrator</span>
+          <span class="account-role">管理员</span>
         </div>
         <div v-else class="account-row">
           <div class="skeleton skeleton--avatar"></div>
@@ -53,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { applyThemeFromHCT } from '@/utils/theme'
 import { strapiAdminMe } from '@/services/articleService'
 
@@ -76,9 +77,12 @@ function setMode(value) {
 }
 
 // 系统偏好变化时，仅「跟随系统」需要重新应用
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
+function onSystemThemeChange() {
   if (mode.value === 'system') setMode('system')
-})
+}
+onMounted(() => systemThemeQuery.addEventListener('change', onSystemThemeChange))
+onUnmounted(() => systemThemeQuery.removeEventListener('change', onSystemThemeChange))
 
 // ===== 账户信息 =====
 const account = ref({})
@@ -86,7 +90,7 @@ const accountLoaded = ref(false)
 
 const displayName = computed(() => {
   const full = `${account.value.firstname || ''} ${account.value.lastname || ''}`.trim()
-  return full || account.value.username || account.value.email || 'Administrator'
+  return full || account.value.username || account.value.email || '管理员'
 })
 const avatarInitial = computed(() => displayName.value.charAt(0).toUpperCase())
 
@@ -137,8 +141,8 @@ onMounted(async () => {
 .settings-card {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  border-radius: var(--md-sys-shape-corner-large);
-  box-shadow: var(--md-sys-elevation-1);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: none;
   padding: 24px;
 }
 .settings-card__title {
@@ -176,7 +180,7 @@ onMounted(async () => {
     border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 .mode-option:hover {
-  background: var(--md-sys-color-surface-container-high, #ece6f0);
+  background: color-mix(in srgb, var(--md-sys-color-surface, #fffbfe) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
 .mode-option--active {
   background: var(--md-sys-color-secondary-container, #e8def8);
@@ -184,6 +188,10 @@ onMounted(async () => {
 }
 .mode-option--active:hover {
   background: color-mix(in srgb, var(--md-sys-color-secondary-container, #e8def8) 92%, var(--md-sys-color-on-secondary-container, #1d192b));
+}
+.mode-option:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 .mode-option__icon {
   font-size: 28px;
@@ -254,7 +262,7 @@ onMounted(async () => {
   height: 24px;
   display: inline-flex;
   align-items: center;
-  border-radius: var(--md-sys-shape-corner-button);
+  border-radius: var(--md-sys-shape-corner-full);
   background: var(--md-sys-color-tertiary-container, #ffd8e4);
   color: var(--md-sys-color-on-tertiary-container, #31111d);
   white-space: nowrap;
@@ -302,7 +310,7 @@ onMounted(async () => {
   border-color: var(--md-sys-color-outline-variant, #49454f);
 }
 [data-theme="dark"] .mode-option:hover {
-  background: var(--md-sys-color-surface-container-high, #2b2930);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-low, #1c1b1f) 92%, var(--md-sys-color-on-surface, #e6e1e5));
 }
 [data-theme="dark"] .mode-option--active {
   background: var(--md-sys-color-secondary-container, #4a4458);

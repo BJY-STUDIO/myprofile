@@ -64,7 +64,8 @@ import SectionEditor from './SectionEditor.vue'
 .pages-manager__card {
   background: var(--md-sys-color-surface-container-low, #f7f2fa);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  border-radius: var(--md-sys-shape-corner-extra-large);
+  border-radius: var(--md-sys-shape-corner-medium);
+  box-shadow: none;
   padding: 24px 28px;
 }
 

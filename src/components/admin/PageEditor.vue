@@ -66,7 +66,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { usePage } from '@/stores/blogStore'
 import store from '@/stores/blogStore'
 import '@material/web/textfield/outlined-text-field'
@@ -85,9 +85,10 @@ let saveTimer = null
 
 function onFieldInput(field, event) {
   const value = event.target.value
+  const pageId = selectedPageId.value
   if (saveTimer) clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
-    const pageApi = usePage(selectedPageId.value)
+    const pageApi = usePage(pageId)
     pageApi.updatePageHeader({ [field]: value })
   }, 300)
 }
@@ -150,7 +151,7 @@ function onAddPage() {
 }
 
 .page-editor__preview {
-  border-radius: var(--md-sys-shape-corner-large);
+  border-radius: var(--md-sys-shape-corner-medium);
   overflow: hidden;
   border: 1px solid var(--md-sys-color-outline-variant, #cac4d0);
   max-height: 240px;
