@@ -39,7 +39,7 @@ function loadNavCache() {
     const raw = localStorage.getItem(NAV_CACHE_KEY)
     if (raw) {
       const data = JSON.parse(raw)
-      if (Array.isArray(data) && data.length > 0) return data
+      if (Array.isArray(data)) return data
     }
   } catch {
     console.warn('[blogStore] nav cache load failed')
@@ -110,7 +110,7 @@ watch(
 
 // 应用启动时从 Strapi API 获取最新导航数据
 getNavItems().then(apiNavItems => {
-  if (apiNavItems && apiNavItems.length > 0) {
+  if (Array.isArray(apiNavItems)) {
     store.navItems = apiNavItems
     store.navSource = 'api'
   }
@@ -118,7 +118,7 @@ getNavItems().then(apiNavItems => {
 
 // API 不可达时指数退避重试
 retryNavItemsFetch((apiNavItems) => {
-  if (apiNavItems && apiNavItems.length > 0) {
+  if (Array.isArray(apiNavItems)) {
     store.navItems = apiNavItems
     store.navSource = 'api'
   }
@@ -130,7 +130,7 @@ retryNavItemsFetch((apiNavItems) => {
 export async function refreshNavItems() {
   clearNavItemsCache()
   const apiNavItems = await getNavItems()
-  if (apiNavItems && apiNavItems.length > 0) {
+  if (Array.isArray(apiNavItems)) {
     store.navItems = apiNavItems
     store.navSource = 'api'
     return true

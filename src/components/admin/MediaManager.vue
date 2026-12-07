@@ -18,6 +18,17 @@
       </div>
     </div>
 
+    <!-- ======== 加载失败 ======== -->
+    <div v-else-if="loader.loadError.value" class="mm-load-error" role="alert">
+      <span class="material-symbols-rounded">cloud_off</span>
+      <h1>媒体库加载失败</h1>
+      <p>{{ mediaErrorMessage(loader.loadError.value) }}</p>
+      <button type="button" class="mm-btn mm-btn--filled" @click="loadFiles">
+        <span class="material-symbols-rounded">refresh</span>
+        <span>重新加载</span>
+      </button>
+    </div>
+
     <!-- ======== 真实内容 ======== -->
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
       <!-- 顶部操作栏 -->
@@ -33,10 +44,11 @@
               v-model="searchQuery"
               class="mm-search__input"
               type="text"
+              aria-label="搜索媒体文件"
               placeholder="搜索文件…"
             />
           </div>
-          <button class="mm-btn mm-btn--filled" @click="triggerUpload">
+          <button type="button" class="mm-btn mm-btn--filled" @click="triggerUpload">
             <span class="material-symbols-rounded">upload</span>
             <span>上传文件</span>
           </button>
@@ -49,6 +61,12 @@
             @change="onFilesSelected"
           />
         </div>
+      </div>
+
+      <div v-if="refreshError" class="mm-refresh-error" role="alert">
+        <span class="material-symbols-rounded">error</span>
+        <span>{{ refreshError }}</span>
+        <button type="button" class="mm-btn mm-btn--text" @click="retryRefresh">重新加载</button>
       </div>
 
       <!-- 拖拽上传区 -->
@@ -81,11 +99,6 @@
           v-for="file in filteredFiles"
           :key="file.documentId || file.id"
           class="mm-card"
-          role="button"
-          tabindex="0"
-          @click="onFileClick(file)"
-          @keydown.enter.prevent="onFileClick(file)"
-          @keydown.space.prevent="onFileClick(file)"
         >
           <div class="mm-card__thumb">
             <img
@@ -106,7 +119,8 @@
           <button
             class="mm-card__delete"
             @click.stop="confirmDelete(file)"
-            aria-label="删除文件"
+            type="button"
+            :aria-label="`删除文件：${file.name}`"
           >
             <span class="material-symbols-rounded">delete</span>
           </button>
@@ -120,29 +134,32 @@
       </div>
     </div>
 
-    <!-- 删除确认对话框 -->
-    <Teleport to="body">
-      <div v-if="deleteTarget" class="mm-dialog-overlay" @click.self="deleteTarget = null">
-        <div class="mm-dialog">
-          <div class="mm-dialog__headline">删除文件</div>
-          <div class="mm-dialog__content">
-            确定删除文件「{{ deleteTarget.name }}」？此操作不可撤销。
-          </div>
-          <div class="mm-dialog__actions">
-            <button class="mm-btn mm-btn--text" @click="deleteTarget = null">取消</button>
-            <button
-              class="mm-btn mm-btn--filled mm-btn--danger"
-              :disabled="deleting"
-              @click="doDelete"
-            >
-              <span v-if="deleting" class="material-symbols-rounded mm-spin">progress_activity</span>
-              <span v-else class="material-symbols-rounded">delete</span>
-              <span>{{ deleting ? '删除中…' : '删除' }}</span>
-            </button>
-          </div>
-        </div>
+    <!-- 删除确认对话框：原生 M3 焦点圈定、Escape 与焦点恢复 -->
+    <md-dialog
+      class="mm-delete-dialog"
+      :open="Boolean(deleteTarget)"
+      aria-labelledby="mm-delete-title"
+      @closed="closeDeleteDialog"
+    >
+      <div slot="headline" id="mm-delete-title" class="mm-dialog__headline">删除文件</div>
+      <div slot="content" class="mm-dialog__content">
+        确定删除文件「{{ deleteTarget?.name }}」？此操作不可撤销。
       </div>
-    </Teleport>
+      <div slot="actions" class="mm-dialog__actions">
+        <button type="button" class="mm-btn mm-btn--text" @click="closeDeleteDialog">取消</button>
+        <button
+          type="button"
+          class="mm-btn mm-btn--filled mm-btn--danger"
+          :disabled="deleting"
+          :aria-label="deleting ? '删除中' : '删除'"
+          @click="doDelete"
+        >
+          <span v-if="deleting" class="material-symbols-rounded mm-spin">progress_activity</span>
+          <span v-else class="material-symbols-rounded">delete</span>
+          <span>{{ deleting ? '删除中…' : '删除' }}</span>
+        </button>
+      </div>
+    </md-dialog>
   </div>
 </template>
 
@@ -150,7 +167,9 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { useAdminToast } from '@/composables/useAdminToast'
+import { AuthExpiredError } from '@/services/articleService'
 import '@material/web/progress/linear-progress'
+import '@material/web/dialog/dialog'
 
 const props = defineProps({ token: { type: String, required: true } })
 
@@ -164,6 +183,7 @@ const uploadingCount = ref(0)
 const fileInput = ref(null)
 const deleteTarget = ref(null)
 const deleting = ref(false)
+const refreshError = ref('')
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api').replace(/\/api$/, '')
 const UPLOAD_URL = `${API_BASE}/upload`
@@ -193,28 +213,70 @@ function formatSize(bytes) {
 }
 
 // ===== 数据加载 =====
-async function loadFiles() {
-  loader.dataLoaded.value = false
-  loader.fadeInActive.value = false
-  loader.startProgressAnimation(0, 0.2)
+let filesRequestVersion = 0
 
+function checkMediaResponse(res, action) {
+  if (res.status === 401) {
+    window.dispatchEvent(new CustomEvent('auth:expired'))
+    throw new AuthExpiredError()
+  }
+  if (!res.ok) throw new Error(`${action} (${res.status})`)
+}
+
+function mediaErrorMessage(error) {
+  if (error instanceof AuthExpiredError) return '登录已过期，请重新登录'
+  const message = error?.message || ''
+  if (message.includes('Failed to fetch') || message.includes('NetworkError')) return '网络连接失败，请检查网络后重试'
+  return message || '操作失败，请稍后重试'
+}
+
+async function fetchFiles() {
+  const version = ++filesRequestVersion
   try {
     const res = await fetch(FILES_URL, {
       headers: { Authorization: `Bearer ${props.token}` },
     })
-    if (!res.ok) throw new Error(`加载失败 (${res.status})`)
+    checkMediaResponse(res, '加载失败')
     const data = await res.json()
-    files.value = data.results || data.data || []
-    loader.transitionToLoaded(files.value.length === 0)
-  } catch (e) {
-    console.error('[MediaManager] 加载失败:', e.message)
-    loader.transitionToLoaded(true)
+    const items = Array.isArray(data) ? data : (data.results || data.data || [])
+    return { items: Array.isArray(items) ? items : [], version }
+  } catch (error) {
+    error.mediaRequestVersion = version
+    throw error
   }
 }
 
-onMounted(() => {
-  loadFiles()
-})
+function applyFetchedFiles(result) {
+  if (result.version !== filesRequestVersion) return
+  files.value = result.items
+  refreshError.value = ''
+}
+
+function loadFiles() {
+  refreshError.value = ''
+  return loader.loadCustom(fetchFiles, applyFetchedFiles, () => false)
+}
+
+async function refreshFiles() {
+  try {
+    const result = await fetchFiles()
+    applyFetchedFiles(result)
+  } catch (error) {
+    if (error.mediaRequestVersion === filesRequestVersion) {
+      refreshError.value = `媒体列表刷新失败：${mediaErrorMessage(error)}`
+      throw error
+    }
+  }
+}
+
+async function retryRefresh() {
+  try {
+    await refreshFiles()
+    showToast('媒体列表已刷新', 'success')
+  } catch { /* 保留可见错误与重试入口 */ }
+}
+
+onMounted(loadFiles)
 
 // ===== 上传 =====
 function triggerUpload() {
@@ -236,7 +298,7 @@ function onDrop(event) {
 }
 
 async function uploadFiles(fileList) {
-  uploadingCount.value = fileList.length
+  uploadingCount.value += fileList.length
   let success = 0
   let failed = 0
 
@@ -249,21 +311,29 @@ async function uploadFiles(fileList) {
         headers: { Authorization: `Bearer ${props.token}` },
         body: formData,
       })
-      if (!res.ok) throw new Error(`上传失败 (${res.status})`)
+      checkMediaResponse(res, '上传失败')
       success++
     } catch (e) {
       console.error('[MediaManager] 上传失败:', file.name, e.message)
       failed++
+    } finally {
+      uploadingCount.value = Math.max(0, uploadingCount.value - 1)
     }
   }
 
-  uploadingCount.value = 0
-  if (success > 0) {
-    showToast(`成功上传 ${success} 个文件${failed > 0 ? `，${failed} 个失败` : ''}`, failed > 0 ? 'error' : 'success')
-    await loadFiles()
-  } else {
-    showToast('上传失败，请检查网络或服务器状态', 'error')
+  if (success === 0) {
+    showToast(`上传失败（${failed} 个文件），请检查网络或服务器状态`, 'error')
+    return
   }
+
+  let refreshed = true
+  try {
+    await refreshFiles()
+  } catch {
+    refreshed = false
+  }
+  const message = `成功上传 ${success} 个文件${failed > 0 ? `，${failed} 个失败` : ''}`
+  showToast(refreshed ? message : `${message}，但列表刷新失败`, failed > 0 || !refreshed ? 'error' : 'success')
 }
 
 // ===== 删除 =====
@@ -271,31 +341,34 @@ function confirmDelete(file) {
   deleteTarget.value = file
 }
 
+function closeDeleteDialog() {
+  deleteTarget.value = null
+}
+
 async function doDelete() {
-  if (!deleteTarget.value) return
+  const target = deleteTarget.value
+  if (!target || deleting.value) return
+  const fileId = target.id
   deleting.value = true
   try {
-    const fileId = deleteTarget.value.id
     const res = await fetch(`${FILES_URL}/${fileId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${props.token}` },
     })
-    if (!res.ok) throw new Error(`删除失败 (${res.status})`)
-    showToast('文件已删除', 'success')
+    checkMediaResponse(res, '删除失败')
+    files.value = files.value.filter(file => file.id !== fileId)
     deleteTarget.value = null
-    await loadFiles()
+    try {
+      await refreshFiles()
+      showToast('文件已删除', 'success')
+    } catch {
+      showToast('文件已删除，但媒体列表刷新失败', 'error')
+    }
   } catch (e) {
-    showToast(e.message || '删除失败', 'error')
+    showToast(mediaErrorMessage(e), 'error')
   } finally {
     deleting.value = false
   }
-}
-
-// ===== 文件点击（可扩展为媒体选择器） =====
-function onFileClick(file) {
-  // 预留：未来可扩展为"选择文件插入到文章"功能
-  // 当前仅展示媒体库
-  showToast(`文件：${file.name}（${formatSize(file.size)}）`, 'info')
 }
 
 function onImageError(file) {
@@ -307,6 +380,7 @@ function onImageError(file) {
 <style scoped>
 /* ===== 根容器 ===== */
 .media-manager {
+  min-height: 100%;
   background: var(--md-sys-color-surface, #fffbfe);
   font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
 }
@@ -349,8 +423,36 @@ function onImageError(file) {
   animation: mm-fadein var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate) var(--md-sys-motion-duration-short2) both;
 }
 @keyframes mm-fadein {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.mm-load-error {
+  min-height: 360px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.mm-load-error > .material-symbols-rounded { font-size: 40px; color: var(--md-sys-color-on-surface-variant); }
+.mm-load-error h1 { margin: 0; font-size: 24px; color: var(--md-sys-color-on-surface); }
+.mm-load-error p { margin: 0; font-size: 14px; color: var(--md-sys-color-on-surface-variant); }
+
+.mm-refresh-error {
+  max-width: 1280px;
+  margin: 16px auto 0;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  color: var(--md-sys-color-on-error-container);
+  font-size: 14px;
 }
 
 /* ===== 顶部操作栏 ===== */
@@ -358,6 +460,7 @@ function onImageError(file) {
   max-width: 1280px;
   margin: 0 auto;
   padding: 32px 80px 0;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -381,7 +484,11 @@ function onImageError(file) {
   border-radius: var(--md-sys-shape-corner-full);
   transition: border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
-.mm-search:focus-within { border-color: var(--md-sys-color-primary, #6750a4); }
+.mm-search:focus-within {
+  border-color: var(--md-sys-color-primary, #6750a4);
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
+}
 .mm-search__icon { font-size: 18px; color: var(--md-sys-color-on-surface-variant, #49454f); }
 .mm-search__input {
   border: none;
@@ -405,7 +512,7 @@ function onImageError(file) {
   font-weight: 500;
   cursor: pointer;
   font-family: inherit;
-  transition: all var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
+  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), opacity var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   white-space: nowrap;
 }
 .mm-btn--filled {
@@ -423,12 +530,17 @@ function onImageError(file) {
 .mm-btn--text { background: transparent; color: var(--md-sys-color-primary, #6750a4); border: none; }
 .mm-btn--text:hover { background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 8%, transparent); }
 .mm-btn--danger { background: var(--md-sys-color-error, #b3261e); color: var(--md-sys-color-on-error, #ffffff); }
+.mm-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
+}
 
 /* ===== 拖拽上传区 ===== */
 .mm-dropzone {
   max-width: 1280px;
   margin: 16px auto 0;
   padding: 80px 80px;
+  box-sizing: border-box;
   border: 2px dashed var(--md-sys-color-outline-variant, #cac4d0);
   border-radius: var(--md-sys-shape-corner-large);
   display: flex;
@@ -455,6 +567,14 @@ function onImageError(file) {
   background: var(--md-sys-color-primary-container, #eaddff);
   color: var(--md-sys-color-on-primary-container, #21005d);
 }
+.mm-dropzone__hint,
+.mm-dropzone__uploading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
 .mm-dropzone__hint .material-symbols-rounded { font-size: 32px; }
 
 /* ===== 文件网格 ===== */
@@ -462,6 +582,7 @@ function onImageError(file) {
   max-width: 1280px;
   margin: 24px auto 0;
   padding: 0 80px 32px;
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 16px;
@@ -474,17 +595,14 @@ function onImageError(file) {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   overflow: hidden;
-  cursor: pointer;
   outline: none;
   transition: background-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 .mm-card:hover {
   background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
-.mm-card:focus-visible {
+.mm-card:focus-within {
   border-color: var(--md-sys-color-primary, #6750a4);
-  outline: 2px solid var(--md-sys-color-primary, #6750a4);
-  outline-offset: 2px;
 }
 .mm-card__thumb {
   width: 100%;
@@ -537,8 +655,9 @@ function onImageError(file) {
   transition: opacity var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 .mm-card:hover .mm-card__delete,
-.mm-card:focus-visible .mm-card__delete,
+.mm-card:focus-within .mm-card__delete,
 .mm-card__delete:focus-visible { opacity: 1; }
+.mm-card__delete:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .mm-card__delete:hover { background: var(--md-sys-color-error, #b3261e); }
 .mm-card__delete .material-symbols-rounded { font-size: 16px; }
 
@@ -556,32 +675,9 @@ function onImageError(file) {
 .mm-empty__text { font-size: 14px; color: var(--md-sys-color-on-surface-variant, #49454f); margin: 0; }
 
 /* ===== 删除对话框 ===== */
-.mm-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: mm-dialog-overlay-in 150ms var(--md-sys-motion-easing-emphasized-decelerate);
-}
-@keyframes mm-dialog-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.mm-dialog {
-  background: var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: var(--md-sys-shape-corner-extra-large);
-  padding: 24px;
-  min-width: 360px;
-  max-width: 480px;
-  box-shadow: var(--md-sys-elevation-3);
-  animation: mm-dialog-content-in var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate);
-}
-@keyframes mm-dialog-content-in {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+.mm-delete-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
 }
 .mm-dialog__headline { font-size: 18px; font-weight: 500; color: var(--md-sys-color-on-surface, #1c1b1f); margin-bottom: 12px; }
 .mm-dialog__content { font-size: 14px; color: var(--md-sys-color-on-surface-variant, #49454f); line-height: 1.5; margin-bottom: 24px; }
@@ -605,9 +701,26 @@ function onImageError(file) {
   .mm-search__input { width: 120px; }
 }
 @media (max-width: 600px) {
-  .mm-grid { grid-template-columns: repeat(2, 1fr); }
+  .mm-header, .mm-grid { padding-left: 16px; padding-right: 16px; }
+  .mm-skeleton { padding: 24px 16px; box-sizing: border-box; }
+  .mm-skeleton__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .mm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .mm-header { flex-direction: column; align-items: stretch; }
-  .mm-header__actions { flex-direction: column; }
+  .mm-header__actions { flex-direction: column; align-items: stretch; }
+  .mm-search__input { width: 100%; min-width: 0; }
+  .mm-dropzone { margin-left: 16px; margin-right: 16px; padding: 32px 16px; }
+  .mm-dropzone__hint, .mm-dropzone__uploading { flex-direction: column; }
+  .mm-refresh-error { margin-left: 16px; margin-right: 16px; padding: 12px 0; flex-wrap: wrap; }
+}
+@media (hover: none) {
+  .mm-card__delete { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-manager, .media-manager * {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* ===== 暗色主题 ===== */
@@ -629,7 +742,7 @@ function onImageError(file) {
 [data-theme="dark"] .mm-card__name { color: var(--md-sys-color-on-surface, #e6e1e5); }
 [data-theme="dark"] .mm-card__meta { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 [data-theme="dark"] .mm-empty__icon, [data-theme="dark"] .mm-empty__text { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
-[data-theme="dark"] .mm-dialog { background: var(--md-sys-color-surface-container, #211f26); }
+[data-theme="dark"] .mm-delete-dialog { --md-dialog-container-color: var(--md-sys-color-surface-container, #211f26); }
 [data-theme="dark"] .mm-dialog__headline { color: var(--md-sys-color-on-surface, #e6e1e5); }
 [data-theme="dark"] .mm-dialog__content { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
 [data-theme="dark"] .mm-btn--text:hover { background: color-mix(in srgb, var(--md-sys-color-primary, #d0bcff) 8%, transparent); }

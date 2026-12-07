@@ -37,6 +37,17 @@
       </div>
     </div>
 
+    <!-- ======== 加载失败 ======== -->
+    <div v-else-if="loader.loadError.value" class="nm-load-error" role="alert">
+      <span class="material-symbols-rounded">cloud_off</span>
+      <h2>导航加载失败</h2>
+      <p>{{ parseApiError(loader.loadError.value) }}，请重试。</p>
+      <button type="button" class="nm-btn nm-btn--primary" @click="loadNavData">
+        <span class="material-symbols-rounded">refresh</span>
+        重新加载
+      </button>
+    </div>
+
     <!-- ======== 真实内容（fadeIn） ======== -->
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
       <!-- 操作提示已统一为全局 AdminSnackbar -->
@@ -194,8 +205,9 @@
           <form class="nm-edit-form" @submit.prevent>
             <!-- 菜单名称 -->
             <div class="nm-field-group">
-              <label class="nm-field-label">菜单名称 *</label>
+              <label class="nm-field-label" for="nav-menu-label">菜单名称 *</label>
               <input
+                id="nav-menu-label"
                 type="text"
                 class="nm-input"
                 :value="editForm.label"
@@ -223,8 +235,9 @@
 
             <!-- 相对路径 -->
             <div class="nm-field-group">
-              <label class="nm-field-label">相对路径 *</label>
+              <label class="nm-field-label" for="nav-menu-route">相对路径 *</label>
               <input
+                id="nav-menu-route"
                 type="text"
                 class="nm-input"
                 :value="editForm.route"
@@ -235,10 +248,11 @@
 
             <!-- 关联页面 -->
             <div class="nm-field-group">
-              <label class="nm-field-label">关联页面 *</label>
+              <label class="nm-field-label" for="nav-linked-page">关联页面 *</label>
               <div class="nm-select-wrapper">
                 <button
                   type="button"
+                  id="nav-linked-page"
                   class="nm-select"
                   :class="{ 'nm-select--open': linkedPageOpen }"
                   aria-haspopup="true"
@@ -266,8 +280,9 @@
 
             <!-- Order -->
             <div class="nm-field-group">
-              <label class="nm-field-label">排序</label>
+              <label class="nm-field-label" for="nav-sort-order">排序</label>
               <input
+                id="nav-sort-order"
                 type="number"
                 class="nm-input nm-input--small"
                 min="0"
@@ -346,17 +361,20 @@
       </div>
     </div>
 
-    <!-- ======== 删除确认对话框 ======== -->
-    <div v-if="showDeleteConfirm" class="nm-dialog-overlay" @click.self="showDeleteConfirm = false">
-      <div class="nm-dialog" role="dialog" aria-modal="true" aria-labelledby="nav-delete-title">
-        <h3 id="nav-delete-title" class="nm-dialog__title">确认删除</h3>
-        <p class="nm-dialog__body">{{ deleteConfirmMessage }}</p>
-        <div class="nm-dialog__actions">
-          <button type="button" class="nm-btn nm-btn--outlined" @click="showDeleteConfirm = false">取消</button>
-          <button type="button" class="nm-btn nm-btn--danger" @click="onConfirmDelete" :disabled="saving">删除</button>
-        </div>
+    <!-- ======== 删除确认对话框：原生 M3 焦点圈定、Escape 与焦点恢复 ======== -->
+    <md-dialog
+      class="nm-delete-dialog"
+      :open="showDeleteConfirm"
+      aria-labelledby="nav-delete-title"
+      @closed="closeDeleteDialog"
+    >
+      <div slot="headline" id="nav-delete-title" class="nm-dialog__title">确认删除</div>
+      <div slot="content" class="nm-dialog__body">{{ deleteConfirmMessage }}</div>
+      <div slot="actions" class="nm-dialog__actions">
+        <button type="button" class="nm-btn nm-btn--outlined" @click="closeDeleteDialog">取消</button>
+        <button type="button" class="nm-btn nm-btn--danger" @click="onConfirmDelete" :disabled="saving">删除</button>
       </div>
-    </div>
+    </md-dialog>
 
   </div>
 </template>
@@ -374,6 +392,7 @@ import { useAdminLoader } from '@/composables/useAdminLoader'
 import { useAdminToast } from '@/composables/useAdminToast'
 import IconPicker from './IconPicker.vue'
 import '@material/web/progress/linear-progress'
+import '@material/web/dialog/dialog'
 
 const props = defineProps({ token: { type: String, required: true } })
 
@@ -383,7 +402,6 @@ const loader = useAdminLoader()
 const {
   navItems: getNavItems,
   optimisticAdd,
-  optimisticUpdate,
   optimisticRemove,
   optimisticAddSub,
   optimisticUpdateSub,
@@ -396,7 +414,6 @@ const navItems = computed(() => getNavItems())
 
 // ===== 操作状态 =====
 const saving = ref(false)
-const activeTab = ref('structure')
 const lastSavedAt = ref(null)
 const lastSavedText = computed(() => {
   if (!lastSavedAt.value) return ''
@@ -407,7 +424,7 @@ const lastSavedText = computed(() => {
 })
 
 // 定期刷新 last saved 文字
-setInterval(() => { /* trigger reactivity */ lastSavedAt.value = lastSavedAt.value }, 30000)
+const savedTextTimer = setInterval(() => { /* trigger reactivity */ lastSavedAt.value = lastSavedAt.value }, 30000)
 
 // ===== 数据加载（带冷启动重试） =====
 function loadNavData() {
@@ -420,7 +437,11 @@ function loadNavData() {
 
 async function reloadNavData() {
   await loader.silentReloadCustom(
-    () => refreshNavItems(),
+    async () => {
+      const refreshed = await refreshNavItems()
+      if (!refreshed) throw new Error('导航刷新失败')
+      return refreshed
+    },
     () => {}
   )
 }
@@ -506,9 +527,11 @@ function populateEditForm(values) {
   nextTick(() => { populatingEditForm = false })
 }
 
-function selectTop(i) {
+async function selectTop(i) {
+  if (!await flushAutoSave()) return
   const item = navItems.value[i]
-  editTarget.value = { type: 'nav', p: i, isSub: false }
+  if (!item) return
+  editTarget.value = { type: 'nav', p: i, isSub: false, documentId: item._documentId || '', navId: item.id }
   populateEditForm({
     label: item.label,
     icon: item.icon,
@@ -521,10 +544,11 @@ function selectTop(i) {
   showIconPicker.value = false
 }
 
-function selectSub(i, j) {
+async function selectSub(i, j) {
+  if (!await flushAutoSave()) return
   const sub = navItems.value[i]?.children?.[j]
   if (!sub) return
-  editTarget.value = { type: 'sub', p: i, s: j, isSub: true }
+  editTarget.value = { type: 'sub', p: i, s: j, isSub: true, documentId: sub._documentId || '', navId: sub.id }
   populateEditForm({
     label: sub.label,
     icon: sub.icon || '',
@@ -537,10 +561,17 @@ function selectSub(i, j) {
   showIconPicker.value = false
 }
 
-function closeEditPanel() {
+async function closeEditPanel() {
+  if (!await flushAutoSave()) return
+  clearEditPanel()
+}
+
+function clearEditPanel() {
+  clearTimeout(saveTimer)
+  saveTimer = null
+  saveDirty = false
   editTarget.value = null
   showIconPicker.value = false
-  autoSaveEditForm()
 }
 
 // ===== 页面标签 =====
@@ -670,6 +701,7 @@ function onDragOverSub(i, j, e) {
 async function onDropTop(i, e) {
   e.preventDefault()
   if (dragState.type !== 'top' || dragState.fromP === i) return
+  if (!await flushAutoSave()) return
   const from = dragState.fromP
   await onMoveNav(from, i)
   // 更新编辑面板索引
@@ -686,6 +718,7 @@ async function onDropSub(i, j, e) {
   if (dragState.fromP !== i) return
   const from = dragState.fromS
   if (from === j) return
+  if (!await flushAutoSave()) return
   await onMoveSub(i, from, j)
   // 更新编辑面板索引
   if (editTarget.value?.type === 'sub' && editTarget.value.p === i) {
@@ -696,71 +729,92 @@ async function onDropSub(i, j, e) {
 
 // ===== 自动保存 =====
 let saveTimer = null
+let saveDirty = false
+let saveWorker = null
 
 function autoSaveEditForm() {
   if (!editTarget.value) return
+  saveDirty = true
   clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => doSaveEditForm(), 800)
+  saveTimer = setTimeout(() => { void flushAutoSave() }, 800)
 }
 
-async function doSaveEditForm() {
-  if (!editTarget.value || saving.value) return
-  const token = props.token
-  if (!token) return
+function captureSaveSnapshot() {
+  const target = editTarget.value
+  if (!target?.documentId) return null
+  const payload = {
+    title: editForm.label,
+    icon: editForm.icon || (target.isSub ? 'article' : ''),
+    route: editForm.route,
+    navId: target.navId,
+    persistent: editForm.persistent,
+    linkedPage: editForm.linkedPage,
+  }
+  if (!target.isSub) payload.sortOrder = editForm.sortOrder
+  return {
+    documentId: target.documentId,
+    isSub: target.isSub,
+    payload,
+  }
+}
 
-  saving.value = true
-  try {
-    if (editTarget.value.type === 'nav') {
-      const item = navItems.value[editTarget.value.p]
-      const docId = item._documentId
-      if (docId) {
-        await updateNavItemApi(token, docId, {
-          title: editForm.label,
-          icon: editForm.icon,
-          route: editForm.route,
-          navId: item.id,
-          persistent: editForm.persistent,
-          linkedPage: editForm.linkedPage,
-          sortOrder: editForm.sortOrder,
-        })
-        optimisticUpdate(editTarget.value.p, {
-          label: editForm.label,
-          icon: editForm.icon,
-          route: editForm.route,
-          id: item.id,
-          persistent: editForm.persistent,
-          linkedPage: editForm.linkedPage,
-        })
+function syncEditTargetAfterReload() {
+  const target = editTarget.value
+  if (!target?.documentId) return
+  if (!target.isSub) {
+    const p = navItems.value.findIndex(item => item._documentId === target.documentId)
+    if (p >= 0) editTarget.value = { ...target, p }
+    return
+  }
+  for (let p = 0; p < navItems.value.length; p++) {
+    const s = navItems.value[p]?.children?.findIndex(item => item._documentId === target.documentId) ?? -1
+    if (s >= 0) {
+      editTarget.value = { ...target, p, s }
+      return
+    }
+  }
+}
+
+async function flushAutoSave() {
+  clearTimeout(saveTimer)
+  saveTimer = null
+  if (saveWorker) return saveWorker
+  if (!saveDirty) return true
+
+  saveWorker = (async () => {
+    let success = true
+    while (saveDirty) {
+      const snapshot = captureSaveSnapshot()
+      if (!snapshot) {
+        saveDirty = false
+        break
       }
-    } else if (editTarget.value.type === 'sub') {
-      const pIdx = editTarget.value.p
-      const sIdx = editTarget.value.s
-      const subItem = navItems.value[pIdx]?.children?.[sIdx]
-      const docId = subItem?._documentId
-      if (docId) {
-        await updateNavItemApi(token, docId, {
-          title: editForm.label,
-          icon: editForm.icon || 'article',
-          route: editForm.route,
-          navId: subItem.id,
-          persistent: editForm.persistent,
-          linkedPage: editForm.linkedPage,
-        })
-        optimisticUpdateSub(pIdx, sIdx, {
-          label: editForm.label,
-          route: editForm.route,
-          id: subItem.id,
-          persistent: editForm.persistent,
-          linkedPage: editForm.linkedPage,
-        })
+      // 请求期间的新输入会重新置为 true，并在本次请求后按最新快照补发。
+      saveDirty = false
+      saving.value = true
+      let writeSucceeded = false
+      try {
+        await updateNavItemApi(props.token, snapshot.documentId, snapshot.payload)
+        writeSucceeded = true
+        await reloadNavData()
+        syncEditTargetAfterReload()
+        lastSavedAt.value = Date.now()
+      } catch (e) {
+        saveDirty = true
+        success = false
+        showNotice(writeSucceeded ? '修改已保存，但导航刷新失败，请重试' : parseApiError(e), true)
+        break
+      } finally {
+        saving.value = false
       }
     }
-    await reloadNavData()
-    lastSavedAt.value = Date.now()
-  } catch (e) {
-    showNotice(parseApiError(e), true)
+    return success
+  })()
+
+  try {
+    return await saveWorker
   } finally {
-    saving.value = false
+    saveWorker = null
   }
 }
 
@@ -817,7 +871,11 @@ function onDocumentClick(e) {
   }
 }
 onMounted(() => document.addEventListener('click', onDocumentClick))
-onUnmounted(() => document.removeEventListener('click', onDocumentClick))
+onUnmounted(() => {
+  document.removeEventListener('click', onDocumentClick)
+  clearInterval(savedTextTimer)
+  void flushAutoSave()
+})
 
 // ===== 拖拽排序API =====
 async function onMoveNav(from, to) {
@@ -853,7 +911,8 @@ async function onMoveSub(parentIdx, from, to) {
 }
 
 // ===== 添加一级菜单 =====
-function onAddNav() {
+async function onAddNav() {
+  if (!await flushAutoSave()) return
   const token = props.token
   if (!token) { showNotice('未登录，请先登录', true); return }
 
@@ -864,26 +923,26 @@ function onAddNav() {
   const defaultRoute = '/'
 
   saving.value = true
-  createNavItem(token, {
-    title: defaultLabel,
-    icon: defaultIcon,
-    route: defaultRoute,
-    navId: newId,
-    sortOrder,
-    persistent: false,
-    linkedPage: '',
-  }).then(result => {
+  try {
+    const result = await createNavItem(token, {
+      title: defaultLabel,
+      icon: defaultIcon,
+      route: defaultRoute,
+      navId: newId,
+      sortOrder,
+      persistent: false,
+      linkedPage: '',
+    })
     optimisticAdd({ id: newId, label: defaultLabel, icon: defaultIcon, route: defaultRoute, persistent: false, linkedPage: '', _documentId: result.documentId })
-    return reloadNavData()
-  }).then(() => {
-    // 自动选中新添加的项
-    nextTick(() => selectTop(navItems.value.length - 1))
+    await reloadNavData()
+    await nextTick()
+    await selectTop(navItems.value.length - 1)
     showNotice('菜单已创建')
-  }).catch(e => {
+  } catch (e) {
     showNotice(parseApiError(e), true)
-  }).finally(() => {
+  } finally {
     saving.value = false
-  })
+  }
 }
 
 // ===== Collapse All =====
@@ -892,7 +951,8 @@ function collapseAll() {
 }
 
 // ===== 添加二级菜单 =====
-function onAddSubMenu() {
+async function onAddSubMenu() {
+  if (!await flushAutoSave()) return
   // 如果有选中的一级菜单，添加到其下；否则提示先选择
   if (!editTarget.value || editTarget.value.isSub) {
     showNotice('请先选择一个一级菜单', true)
@@ -901,7 +961,8 @@ function onAddSubMenu() {
   addSubToParent(editTarget.value.p)
 }
 
-function addSubFromEdit() {
+async function addSubFromEdit() {
+  if (!await flushAutoSave()) return
   if (!editTarget.value || editTarget.value.isSub) return
   addSubToParent(editTarget.value.p)
 }
@@ -950,7 +1011,8 @@ const showDeleteConfirm = ref(false)
 const deleteConfirmMessage = ref('')
 const deleteAction = ref(null)
 
-function onDeleteEditTarget() {
+async function onDeleteEditTarget() {
+  if (!await flushAutoSave()) return
   if (!editTarget.value) return
   if (editTarget.value.isSub) {
     removeSub(editTarget.value.p, editTarget.value.s)
@@ -973,15 +1035,17 @@ function removeSub(p, s) {
   showDeleteConfirm.value = true
 }
 
-function onConfirmDelete() {
+function closeDeleteDialog() {
   showDeleteConfirm.value = false
-  if (!deleteAction.value) return
-  if (deleteAction.value.type === 'nav') {
-    doRemoveNav(deleteAction.value.index)
-  } else if (deleteAction.value.type === 'sub') {
-    doRemoveSub(deleteAction.value.p, deleteAction.value.s)
-  }
   deleteAction.value = null
+}
+
+async function onConfirmDelete() {
+  const action = deleteAction.value
+  closeDeleteDialog()
+  if (!action) return
+  if (action.type === 'nav') await doRemoveNav(action.index)
+  else if (action.type === 'sub') await doRemoveSub(action.p, action.s)
 }
 
 async function doRemoveNav(i) {
@@ -1000,7 +1064,7 @@ async function doRemoveNav(i) {
       await deleteNavItemApi(token, docId)
     }
     optimisticRemove(i)
-    if (editTarget.value?.type === 'nav' && editTarget.value.p === i) closeEditPanel()
+    if (editTarget.value?.type === 'nav' && editTarget.value.p === i) clearEditPanel()
     await reloadNavData()
     showNotice('菜单已删除')
   } catch (e) {
@@ -1018,11 +1082,11 @@ async function doRemoveSub(p, s) {
     if (docId) await deleteNavItemApi(token, docId)
     optimisticRemoveSub(p, s)
     if (editTarget.value?.type === 'sub' && editTarget.value.p === p) {
-      closeEditPanel()
-      selectTop(p)
+      clearEditPanel()
+      await selectTop(p)
     } else if (editTarget.value?.type === 'nav' && editTarget.value.p === p) {
       // Refresh sub-menus in edit panel
-      selectTop(p)
+      await selectTop(p)
     }
     await reloadNavData()
     showNotice('子菜单已删除')
@@ -1050,6 +1114,33 @@ function removeSubFromEdit(j) {
   padding: 32px 48px;
   box-sizing: border-box;
   overflow-x: hidden;
+}
+
+/* ======== 初始加载错误 ======== */
+.nm-load-error {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+}
+
+.nm-load-error > .material-symbols-rounded {
+  font-size: 40px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+
+.nm-load-error h2,
+.nm-load-error p {
+  margin: 0;
+}
+
+.nm-load-error p {
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  font-size: 14px;
 }
 
 /* ======== 骨架屏容器 ======== */
@@ -1144,6 +1235,7 @@ function removeSubFromEdit(j) {
 .nm-list-panel {
   flex: 1 1 0%;
   min-width: 0;
+  box-sizing: border-box;
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   border-radius: var(--md-sys-shape-corner-medium);
@@ -1579,6 +1671,7 @@ function removeSubFromEdit(j) {
 .nm-edit-panel {
   flex: 0 0 320px;
   min-width: 280px;
+  box-sizing: border-box;
   max-width: 360px;
   background: var(--md-sys-color-surface-container, #f3edf7);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
@@ -1995,24 +2088,10 @@ function removeSubFromEdit(j) {
   justify-content: center;
 }
 
-/* ======== 自定义对话框 ======== */
-.nm-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background: rgba(0, 0, 0, 0.32);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.nm-dialog {
-  background: var(--md-sys-color-surface-container, #f3edf7);
-  border-radius: var(--md-sys-shape-corner-extra-large);
-  padding: 24px;
-  min-width: 360px;
-  max-width: 420px;
-  box-shadow: var(--md-sys-elevation-3);
+/* ======== M3 删除确认对话框 ======== */
+.nm-delete-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
 }
 
 .nm-dialog__title {
@@ -2316,13 +2395,8 @@ function removeSubFromEdit(j) {
   background: color-mix(in srgb, var(--md-sys-color-on-surface-variant, #cac4d0) 8%, transparent);
 }
 
-:global([data-theme="dark"] .nm-dialog-overlay) {
-  background: rgba(0,0,0,0.5);
-}
-
-:global([data-theme="dark"] .nm-dialog) {
-  background: var(--md-sys-color-surface-container, #211f26);
-  border: 1px solid var(--md-sys-color-outline-variant, #49454f);
+:global([data-theme="dark"] .nm-delete-dialog) {
+  --md-dialog-container-color: var(--md-sys-color-surface-container, #211f26);
 }
 
 :global([data-theme="dark"] .nm-dialog__title) {
@@ -2396,6 +2470,7 @@ function removeSubFromEdit(j) {
 
   .nm-edit-panel {
     flex: none;
+    min-width: 0;
     max-width: none;
     width: 100%;
     position: static;
@@ -2466,6 +2541,33 @@ function removeSubFromEdit(j) {
   .nm-action-row {
     flex-wrap: wrap;
     gap: 8px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .nm-row__page-cell {
+    display: none;
+  }
+
+  .nm-row__name {
+    flex: 1 1 auto;
+  }
+
+  .nm-sub-list {
+    padding-left: 12px;
+  }
+
+  .nm-row--sub {
+    padding-left: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-manager,
+  .nav-manager * {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
 </style>

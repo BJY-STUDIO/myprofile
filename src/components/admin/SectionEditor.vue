@@ -7,7 +7,7 @@
     <!-- 页面选择 -->
     <div class="section-editor__selector">
       <label class="field-label">选择页面</label>
-      <md-chip-set>
+      <md-chip-set aria-label="选择区块草稿页面">
         <md-filter-chip
           v-for="(_, key) in pages"
           :key="key"
@@ -133,7 +133,7 @@
     </div>
 
     <!-- 区块编辑对话框 -->
-    <md-dialog :open="showSectionDialog" @close="showSectionDialog = false">
+    <md-dialog :open="showSectionDialog" @closed="showSectionDialog = false">
       <div slot="headline">{{ editSectionIdx >= 0 ? '编辑区块' : '添加区块' }}</div>
       <form slot="content" class="dialog-form" id="section-form" @submit.prevent>
         <md-outlined-text-field
@@ -172,8 +172,21 @@
       </div>
     </md-dialog>
 
+    <!-- 删除确认对话框 -->
+    <md-dialog :open="showDeleteDialog" @closed="closeDeleteDialog">
+      <div slot="headline">{{ deleteDialogTitle }}</div>
+      <div slot="content" class="delete-dialog__content">
+        <p>{{ deleteDialogDescription }}</p>
+        <p class="delete-dialog__note">仅修改当前浏览器中的草稿，不会同步到 Strapi。</p>
+      </div>
+      <div slot="actions">
+        <md-text-button type="button" @click="closeDeleteDialog">取消</md-text-button>
+        <md-filled-button type="button" class="delete-dialog__confirm" @click="confirmDelete">确认删除</md-filled-button>
+      </div>
+    </md-dialog>
+
     <!-- 卡片编辑对话框 -->
-    <md-dialog :open="showCardDialog" @close="showCardDialog = false">
+    <md-dialog :open="showCardDialog" @closed="showCardDialog = false">
       <div slot="headline">
         {{ cardEditType === 'feature' ? '编辑置顶卡片' : '编辑内容卡片' }}
       </div>
@@ -234,7 +247,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, inject } from 'vue'
 import { usePage } from '@/stores/blogStore'
 import store from '@/stores/blogStore'
 import IconPicker from './IconPicker.vue'
@@ -252,7 +265,8 @@ import '@material/web/labs/segmentedbuttonset/outlined-segmented-button-set'
 import '@material/web/labs/segmentedbutton/outlined-segmented-button'
 
 const pages = computed(() => store.pages)
-const selectedPageId = ref(Object.keys(store.pages)[0] || '')
+const localSelectedPageId = ref(Object.keys(store.pages)[0] || '')
+const selectedPageId = inject('admin-selected-page-id', localSelectedPageId)
 
 const pageApi = computed(() => usePage(selectedPageId.value))
 const page = computed(() => store.pages[selectedPageId.value] || null)
@@ -267,6 +281,47 @@ const showSectionDialog = ref(false)
 const editSectionIdx = ref(-1)
 const dialogHeadingLevel = ref('sub-heading')
 const dialogNoJumplink = ref(false)
+
+// ===== 删除确认（统一使用 M3 对话框，避免原生 confirm 阻塞） =====
+const showDeleteDialog = ref(false)
+const deleteTarget = ref(null)
+
+const deleteDialogTitle = computed(() => deleteTarget.value?.kind === 'section' ? '删除区块' : '删除卡片')
+const deleteDialogDescription = computed(() => {
+  const target = deleteTarget.value
+  if (!target) return ''
+  if (target.kind === 'section') {
+    return `确定删除区块「${target.label}」及其中的 ${target.cardCount} 张卡片吗？此操作无法撤销。`
+  }
+  return `确定删除${target.cardType === 'feature' ? '置顶卡片' : '内容卡片'}「${target.label}」吗？此操作无法撤销。`
+})
+
+function openDeleteDialog(target) {
+  deleteTarget.value = target
+  showDeleteDialog.value = true
+}
+
+function closeDeleteDialog() {
+  showDeleteDialog.value = false
+  deleteTarget.value = null
+}
+
+function confirmDelete() {
+  const target = deleteTarget.value
+  if (!target) return
+  if (target.pageId !== selectedPageId.value) {
+    closeDeleteDialog()
+    return
+  }
+  if (target.kind === 'section') {
+    if (page.value?.sections?.[target.sectionIndex]) pageApi.value.removeSection(target.sectionIndex)
+  } else {
+    const section = page.value?.sections?.[target.sectionIndex]
+    const card = target.cardType === 'feature' ? section?.feature : section?.items?.[target.cardIndex]
+    if (card) pageApi.value.removeCard(target.sectionIndex, target.cardType, target.cardIndex)
+  }
+  closeDeleteDialog()
+}
 
 function onAddSection() {
   editSectionIdx.value = -1
@@ -292,9 +347,15 @@ function onSaveSection() {
 }
 
 function removeSection(si) {
-  if (confirm(`确认删除区块「${page.value?.sections?.[si]?.label}」及其所有卡片？`)) {
-    pageApi.value.removeSection(si)
-  }
+  const section = page.value?.sections?.[si]
+  if (!section) return
+  openDeleteDialog({
+    kind: 'section',
+    pageId: selectedPageId.value,
+    sectionIndex: si,
+    label: section.label || '未命名区块',
+    cardCount: (section.feature ? 1 : 0) + (section.items?.length || 0),
+  })
 }
 
 // ----- 编辑区块时初始化对话框数据 -----
@@ -383,9 +444,17 @@ function onSaveCard() {
 }
 
 function removeCard(si, type, ci) {
-  if (confirm('确认删除此卡片？')) {
-    pageApi.value.removeCard(si, type, ci)
-  }
+  const section = page.value?.sections?.[si]
+  const card = type === 'feature' ? section?.feature : section?.items?.[ci]
+  if (!card) return
+  openDeleteDialog({
+    kind: 'card',
+    pageId: selectedPageId.value,
+    sectionIndex: si,
+    cardType: type,
+    cardIndex: ci,
+    label: card.title || '未命名卡片',
+  })
 }
 </script>
 
@@ -636,6 +705,28 @@ function removeCard(si, type, ci) {
 .icon-field__preview .material-symbols-rounded {
   font-size: 24px;
   color: var(--md-sys-color-primary, #6750a4);
+}
+
+/* 删除确认 */
+.delete-dialog__content {
+  width: min(420px, calc(100vw - 96px));
+  max-width: 100%;
+}
+
+.delete-dialog__content p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.delete-dialog__note {
+  margin-top: 12px !important;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  font-size: 13px;
+}
+
+.delete-dialog__confirm {
+  --md-filled-button-container-color: var(--md-sys-color-error, #b3261e);
+  --md-filled-button-label-text-color: var(--md-sys-color-on-error, #ffffff);
 }
 
 .section-editor__empty {

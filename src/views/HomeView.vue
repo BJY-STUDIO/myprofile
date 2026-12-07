@@ -19,7 +19,7 @@
     <div class="content-container">
       <!-- TOC 占位：骨架屏时预留同尺寸空间防 layout shift；加载后显示真实 TOC -->
       <aside v-if="showSkeleton" class="toc toc--placeholder"></aside>
-      <aside v-else class="toc toc--fade-in">
+      <aside v-else-if="tocSections.length" class="toc toc--fade-in">
         <nav aria-label="page content">
           <div class="toc__overline">On this page</div>
           <h2 class="toc__title">{{ pageTitle }}</h2>
@@ -82,6 +82,17 @@
 
         <!-- 已加载：真实内容 -->
         <div v-else class="posts-inner posts-inner--loaded">
+        <div v-if="homeSectionsError" class="home-state" role="alert">
+          <span class="material-symbols-rounded home-state__icon">cloud_off</span>
+          <h2>首页内容暂时无法加载</h2>
+          <p>请检查网络连接后重试。</p>
+          <button type="button" class="home-state__button" @click="loadHomeSections">重新加载</button>
+        </div>
+        <div v-else-if="!sections.length" class="home-state">
+          <span class="material-symbols-rounded home-state__icon">dashboard</span>
+          <h2>暂无首页内容</h2>
+          <p>内容区块发布后，将在这里显示。</p>
+        </div>
         <!-- Section 分组渲染（对照 M3 Blog: noJumplink h2 + sub-heading h2 合并到同一 section-header） -->
         <div
           v-for="(group, gi) in sectionGroups"
@@ -165,8 +176,10 @@ import MioFooter from '@/components/common/MioFooter.vue'
 const activeSection = ref(-1) // -1 = 无激活态（hide 状态）
 
 // ===== Section 数据：纯 API 驱动，骨架屏覆盖加载态 =====
-const apiSections = ref(null)  // null = 尚未加载（显示骨架屏）; [] = 空结果
+const apiSections = ref(null)  // null = 尚未加载（显示骨架屏）; [] = 空结果或最终失败
+const homeSectionsError = ref(false)
 let cancelRetry = null
+let loadRequestId = 0
 
 // 动态指示器位置：存储每个 item 的 top 和 height（对照 m3: item 高度随文字长度 36/56px 动态变化）
 const indicatorTop = ref(0)   // 指示器 top（相对于 nav）
@@ -344,6 +357,7 @@ function initTocInteraction() {
 
   setupScrollObserver()
 
+  if (scrollRoot) scrollRoot.removeEventListener('scroll', onScroll)
   scrollRoot = document.querySelector('.app-main')
   if (scrollRoot) scrollRoot.addEventListener('scroll', onScroll, { passive: true })
 }
@@ -488,21 +502,35 @@ function isCjk(text) {
   return /[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(text)
 }
 
-onMounted(() => {
-  // 加载 HomeSection 配置（包含关联的文章卡片数据）
-  getHomeSections().then(sections => {
-    if (sections && sections.length > 0) {
-      apiSections.value = sections
-    } else {
-      // API 不可用，启动后台重试（覆盖 Render 冷启动场景）
-      cancelRetry = retryHomeSectionsFetch(sections => {
-        if (sections && sections.length > 0) {
-          apiSections.value = sections
-        }
-      })
+async function loadHomeSections() {
+  const requestId = ++loadRequestId
+  if (cancelRetry) cancelRetry()
+  apiSections.value = null
+  homeSectionsError.value = false
+
+  const result = await getHomeSections()
+  if (requestId !== loadRequestId) return
+  if (Array.isArray(result)) {
+    apiSections.value = result
+    return
+  }
+
+  // 仅请求失败时重试；合法空配置会立即结束骨架屏。
+  cancelRetry = retryHomeSectionsFetch(
+    sections => {
+      if (requestId !== loadRequestId) return
+      apiSections.value = Array.isArray(sections) ? sections : []
+      homeSectionsError.value = false
+    },
+    () => {
+      if (requestId !== loadRequestId) return
+      apiSections.value = []
+      homeSectionsError.value = true
     }
-  })
-})
+  )
+}
+
+onMounted(loadHomeSections)
 
 // 监听 apiSections 变化：API 数据到达后，等 DOM 更新再初始化 TOC 交互
 watch(apiSections, (newVal) => {
@@ -514,6 +542,7 @@ watch(apiSections, (newVal) => {
 })
 
 onBeforeUnmount(() => {
+  loadRequestId++
   if (cancelRetry) cancelRetry()
   if (observer) observer.disconnect()
   if (scrollRoot) scrollRoot.removeEventListener('scroll', onScroll)
@@ -841,6 +870,51 @@ onBeforeUnmount(() => {
 .posts-inner--loaded {
   /* 真实内容淡入：M3 官方 fadeIn 动画（opacity 0→1 + translateY 10px→0, 200ms） */
   animation: posts-fade-in 200ms linear forwards;
+}
+
+.home-state {
+  margin: 72px 24px 96px;
+  padding: 48px 24px;
+  border: 1px dashed var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: 24px;
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+
+.home-state__icon {
+  display: block;
+  font-size: 40px;
+  margin-bottom: 16px;
+}
+
+.home-state h2 {
+  margin: 0 0 8px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.home-state p { margin: 0; }
+
+.home-state__button {
+  min-height: 40px;
+  margin-top: 24px;
+  padding: 0 24px;
+  border: 1px solid var(--md-sys-color-outline, #79747e);
+  border-radius: 20px;
+  background: transparent;
+  color: var(--md-sys-color-primary, #6750a4);
+  font: inherit;
+  cursor: pointer;
+}
+
+.home-state__button:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 8%, transparent);
+}
+
+.home-state__button:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 
 @keyframes posts-fade-in {

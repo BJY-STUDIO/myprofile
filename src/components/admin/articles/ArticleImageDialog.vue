@@ -4,28 +4,30 @@
       v-show="modelValue"
       class="ed-dialog-overlay"
       @click.self="close"
-      @keydown.esc="close"
     >
-      <div class="ed-dialog">
+      <div ref="dialogRef" class="ed-dialog" role="dialog" aria-modal="true" aria-labelledby="image-dialog-title" tabindex="-1">
         <div class="ed-dialog__header">
-          <span class="ed-dialog__title">插入图片</span>
-          <button class="ed-dialog__close" @click="close" aria-label="关闭">
+          <span id="image-dialog-title" class="ed-dialog__title">插入图片</span>
+          <button type="button" class="ed-dialog__close" @click="close" aria-label="关闭">
             <span class="material-symbols-rounded">close</span>
           </button>
         </div>
         <div class="ed-dialog__body">
           <!-- URL 输入 -->
-          <label class="ed-dialog__label">图片地址</label>
+          <label class="ed-dialog__label" for="image-dialog-url">图片地址</label>
           <input
+            id="image-dialog-url"
             v-model="imageUrl"
             class="ed-dialog__input"
-            type="text"
+            type="url"
+            data-dialog-initial-focus
             placeholder="https://example.com/image.png"
             @keydown.enter="confirm"
           />
           <!-- Caption 输入 -->
-          <label class="ed-dialog__label" style="margin-top: 12px;">图片说明</label>
+          <label class="ed-dialog__label" for="image-dialog-caption" style="margin-top: 12px;">图片说明</label>
           <input
+            id="image-dialog-caption"
             v-model="imageCaption"
             class="ed-dialog__input"
             type="text"
@@ -36,9 +38,11 @@
           <div class="ed-dialog__divider"><span>或</span></div>
           <!-- 上传到 Strapi -->
           <label class="ed-dialog__label">上传到 Strapi</label>
-          <div
+          <button
+            type="button"
             class="ed-dialog__upload-area"
             @click="triggerStrapiUpload"
+            :disabled="imageUploading"
             :class="{ 'ed-dialog__upload-area--loading': imageUploading }"
           >
             <template v-if="imageUploading">
@@ -53,7 +57,7 @@
               <span class="material-symbols-rounded">cloud_upload</span>
               <span>点击选择图片文件</span>
             </template>
-          </div>
+          </button>
           <input
             ref="strapiFileInput"
             type="file"
@@ -68,8 +72,8 @@
           </div>
         </div>
         <div class="ed-dialog__footer">
-          <button class="ed-btn ed-btn--text" @click="close">取消</button>
-          <button class="ed-btn ed-btn--filled" @click="confirm" :disabled="!imageUrl">插入</button>
+          <button type="button" class="ed-btn ed-btn--text" @click="close">取消</button>
+          <button type="button" class="ed-btn ed-btn--filled" @click="confirm" :disabled="!imageUrl">插入</button>
         </div>
       </div>
     </div>
@@ -78,6 +82,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -91,6 +96,9 @@ const imageUploading = ref(false)
 const imageUploadError = ref('')
 const imagePreviewError = ref(false)
 const strapiFileInput = ref(null)
+const dialogRef = ref(null)
+
+useDialogFocus(() => props.modelValue, dialogRef, close)
 
 watch(() => props.modelValue, (open) => {
   if (open) {

@@ -33,7 +33,7 @@
       <section class="settings-card" aria-labelledby="settings-account">
         <h2 id="settings-account" class="settings-card__title">账户</h2>
         <p class="settings-card__desc">当前登录的 Strapi 管理员账户。</p>
-        <div v-if="accountLoaded" class="account-row">
+        <div v-if="accountStatus === 'loaded'" class="account-row">
           <div class="account-avatar" aria-hidden="true">{{ avatarInitial }}</div>
           <div class="account-info">
             <span class="account-info__name">{{ displayName }}</span>
@@ -41,9 +41,20 @@
           </div>
           <span class="account-role">管理员</span>
         </div>
-        <div v-else class="account-row">
-          <div class="skeleton skeleton--avatar"></div>
-          <div class="account-info">
+        <div v-else-if="accountStatus === 'error'" class="account-error" role="alert">
+          <span class="material-symbols-rounded account-error__icon" aria-hidden="true">cloud_off</span>
+          <div class="account-error__content">
+            <span class="account-error__title">账户信息加载失败</span>
+            <span class="account-error__desc">暂时无法获取当前账户，请检查网络后重试。</span>
+          </div>
+          <button type="button" class="account-error__retry" @click="loadAccount">
+            <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
+            重试
+          </button>
+        </div>
+        <div v-else class="account-row" role="status" aria-label="正在加载账户信息">
+          <div class="skeleton skeleton--avatar" aria-hidden="true"></div>
+          <div class="account-info" aria-hidden="true">
             <div class="skeleton skeleton--line"></div>
             <div class="skeleton skeleton--line-short"></div>
           </div>
@@ -54,7 +65,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, onBeforeUnmount } from 'vue'
 import { applyThemeFromHCT } from '@/utils/theme'
 import { strapiAdminMe } from '@/services/articleService'
 
@@ -86,7 +97,8 @@ onUnmounted(() => systemThemeQuery.removeEventListener('change', onSystemThemeCh
 
 // ===== 账户信息 =====
 const account = ref({})
-const accountLoaded = ref(false)
+const accountStatus = ref('loading')
+let accountRequestId = 0
 
 const displayName = computed(() => {
   const full = `${account.value.firstname || ''} ${account.value.lastname || ''}`.trim()
@@ -94,15 +106,24 @@ const displayName = computed(() => {
 })
 const avatarInitial = computed(() => displayName.value.charAt(0).toUpperCase())
 
-onMounted(async () => {
+async function loadAccount() {
+  const requestId = ++accountRequestId
+  accountStatus.value = 'loading'
   try {
-    account.value = await strapiAdminMe(props.token)
+    const result = await strapiAdminMe(props.token)
+    if (requestId !== accountRequestId) return
+    account.value = result || {}
+    accountStatus.value = 'loaded'
   } catch (e) {
+    if (requestId !== accountRequestId) return
+    account.value = {}
+    accountStatus.value = 'error'
     console.warn('[AdminSettings] 获取账户信息失败:', e.message)
-  } finally {
-    accountLoaded.value = true
   }
-})
+}
+
+onMounted(loadAccount)
+onBeforeUnmount(() => { accountRequestId++ })
 </script>
 
 <style scoped>
@@ -217,6 +238,66 @@ onMounted(async () => {
   font-variation-settings: 'FILL' 1;
 }
 
+/* ===== 账户加载错误 ===== */
+.account-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-surface, #fffbfe);
+}
+.account-error__icon {
+  flex-shrink: 0;
+  font-size: 24px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+.account-error__content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.account-error__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+}
+.account-error__desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+.account-error__retry {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-secondary-container, #e8def8);
+  color: var(--md-sys-color-on-secondary-container, #1d192b);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.account-error__retry:hover {
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container, #e8def8) 92%, var(--md-sys-color-on-secondary-container, #1d192b));
+}
+.account-error__retry:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
+}
+.account-error__retry .material-symbols-rounded {
+  font-size: 18px;
+}
+
 /* ===== 账户行 ===== */
 .account-row {
   display: flex;
@@ -293,6 +374,8 @@ onMounted(async () => {
   .settings-body { padding: 20px 16px 16px; }
   .mode-options { grid-template-columns: 1fr; }
   .account-role { display: none; }
+  .account-error { flex-wrap: wrap; }
+  .account-error__retry { width: 100%; }
 }
 </style>
 

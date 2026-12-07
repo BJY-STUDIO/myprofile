@@ -876,6 +876,7 @@ export async function getResolvedSource() {
  */
 export function clearArticleCache(slug) {
   invalidateCache(slug)
+  _homeSectionsCache = null
 }
 
 /**
@@ -916,25 +917,36 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
   if (_homeSectionsCache) return _homeSectionsCache
 
   try {
-    const data = await graphqlRequest(`
-      query {
-        homeSections(sort: "sortOrder:asc") {
-          documentId
-          title
-          headingLevel
-          noJumplink
-          sortOrder
-          featureArticle {
-            slug title description date
-          }
-          articles {
-            slug title description date
+    const sections = []
+    const pageSize = 100
+    let page = 1
+
+    // 以短页作为结束条件，避免依赖当前 schema 未查询的 connection 元数据。
+    while (true) {
+      const data = await graphqlRequest(`
+        query HomeSections($page: Int!, $pageSize: Int!) {
+          homeSections(sort: "sortOrder:asc", pagination: { page: $page, pageSize: $pageSize }) {
+            documentId
+            title
+            headingLevel
+            noJumplink
+            sortOrder
+            featureArticle {
+              documentId slug title description date publishedAt createdAt
+            }
+            articles(pagination: { pageSize: 100 }) {
+              documentId slug title description date publishedAt createdAt
+            }
           }
         }
-      }
-    `, {}, timeoutMs)
+      `, { page, pageSize }, timeoutMs)
 
-    const sections = data.homeSections || []
+      const items = data.homeSections || []
+      sections.push(...items)
+      if (items.length < pageSize) break
+      page++
+      if (page > 1000) throw new Error('Home sections pagination overflow')
+    }
 
     _homeSectionsCache = sections.map(section => {
       // featureArticle → feature card（直接从精简字段构建，无需走 mapStrapiArticle）
@@ -945,25 +957,31 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
           id: `api-${a.slug}`,
           title: a.title || '',
           excerpt: a.description || '',
-          date: formatDate(a.date),
+          date: formatDate(a.date || a.publishedAt || a.createdAt),
           icon: 'article',
           route: `/article/${a.slug}`,
           image: '',
         }
       }
 
-      // articles → regular cards（按 date 降序排列）
+      // 保留后台配置的关系顺序，并按 documentId 排除重复及置顶项。
+      const featureDocumentId = section.featureArticle?.documentId || ''
+      const seen = new Set(featureDocumentId ? [featureDocumentId] : [])
       const items = (section.articles || [])
+        .filter(a => {
+          if (!a?.documentId || seen.has(a.documentId)) return false
+          seen.add(a.documentId)
+          return true
+        })
         .map(a => ({
           id: `api-${a.slug}`,
           title: a.title || '',
           excerpt: a.description || '',
-          date: formatDate(a.date),
+          date: formatDate(a.date || a.publishedAt || a.createdAt),
           icon: 'article',
           route: `/article/${a.slug}`,
           image: '',
         }))
-        .sort((a, b) => new Date(b.date) - new Date(a.date))
 
       return {
         id: `s-${section.documentId}`,
@@ -987,27 +1005,25 @@ async function fetchHomeSections(timeoutMs = API_FETCH_TIMEOUT) {
 
 /**
  * 获取 Home Section 配置
- * auto 模式：先尝试 API，失败则回退 blogStore 硬编码
+ * null 仅表示请求失败；[] 是有效的空配置。
  * @returns {Promise<Array<HomeSection> | null>}
  */
 export async function getHomeSections() {
-  if (ARTICLE_SOURCE === 'local') return null
-
-  const sections = await fetchHomeSections(API_FETCH_TIMEOUT)
-  if (sections && sections.length > 0) return sections
-
-  // API 失败 → auto 模式回退 null（调用方用 blogStore 默认值）
-  return null
+  if (ARTICLE_SOURCE === 'local') return []
+  return fetchHomeSections(API_FETCH_TIMEOUT)
 }
 
 /**
  * 后台重试获取 Home Section 配置
  * @param {function} onUpdate — 重试成功时回调
+ * @param {function} [onFailed] — 所有重试耗尽时回调
  * @returns {function} 取消函数
  */
-export function retryHomeSectionsFetch(onUpdate) {
-  if (ARTICLE_SOURCE === 'local') return () => {}
-  if (_apiAvailable === true) return () => {}
+export function retryHomeSectionsFetch(onUpdate, onFailed) {
+  if (ARTICLE_SOURCE === 'local') {
+    onUpdate([])
+    return () => {}
+  }
 
   let cancelled = false
   let attempt = 0
@@ -1023,7 +1039,7 @@ export function retryHomeSectionsFetch(onUpdate) {
       try {
         const sections = await fetchHomeSections(API_RETRY_TIMEOUT)
         if (cancelled) return
-        if (sections && sections.length > 0) {
+        if (Array.isArray(sections)) {
           onUpdate(sections)
           return
         }
@@ -1031,10 +1047,19 @@ export function retryHomeSectionsFetch(onUpdate) {
         // 本轮失败，继续
       }
     }
+
+    if (!cancelled) onFailed?.()
   }
 
   runRetry()
   return () => { cancelled = true }
+}
+
+/**
+ * 清除首页区块缓存。HomeSection 写入成功后也会自动调用。
+ */
+export function clearHomeSectionsCache() {
+  _homeSectionsCache = null
 }
 
 // ===== NavItem API =====
@@ -1148,7 +1173,7 @@ export async function getNavItems() {
   if (ARTICLE_SOURCE === 'local') return null
 
   const items = await fetchNavItems(API_FETCH_TIMEOUT)
-  if (items && items.length > 0) return items
+  if (Array.isArray(items)) return items
 
   return null
 }
@@ -1176,7 +1201,7 @@ export function retryNavItemsFetch(onUpdate) {
       try {
         const items = await fetchNavItems(API_RETRY_TIMEOUT)
         if (cancelled) return
-        if (items && items.length > 0) {
+        if (Array.isArray(items)) {
           onUpdate(items)
           return
         }
@@ -1200,6 +1225,15 @@ export function clearNavItemsCache() {
 // ===== NavItem 写操作（通过 Strapi Admin API） =====
 
 const ADMIN_API_BASE = API_BASE_URL.replace(/\/api$/, '')
+
+function invalidateContentCaches(uid) {
+  if (uid === 'api::article.article') {
+    invalidateCache()
+    _homeSectionsCache = null
+  } else if (uid === 'api::home-section.home-section') {
+    _homeSectionsCache = null
+  }
+}
 
 /**
  * 统一 401 拦截：检查响应状态码，若为 401 则派发全局事件并抛特殊错误
@@ -1234,7 +1268,9 @@ export async function strapiAdminLogin(email, password) {
   })
   if (!res.ok) {
     const text = await res.text()
-    throw new Error(text || `Login failed: ${res.status}`)
+    const error = new Error(text || `Login failed: ${res.status}`)
+    error.status = res.status
+    throw error
   }
   const json = await res.json()
   // Strapi v5 返回格式: { data: { token } }
@@ -1386,6 +1422,46 @@ export async function cmList(token, uid, params = {}) {
 }
 
 /**
+ * 读取 Content Manager 的全部分页，保留服务端返回顺序。
+ * @returns {Promise<{results: Array, pagination: object}>}
+ */
+export async function cmListAll(token, uid, params = {}) {
+  const pageSize = Number(params.pageSize) || 100
+  const results = []
+  let page = 1
+  let pagination = {}
+
+  while (true) {
+    const response = await cmList(token, uid, { ...params, page, pageSize })
+    results.push(...response.results)
+    pagination = response.pagination || {}
+
+    const pageCount = Number(pagination.pageCount)
+    const total = Number(pagination.total)
+    if (Number.isFinite(pageCount) && pageCount > 0) {
+      if (page >= pageCount) break
+    } else if (Number.isFinite(total) && total >= 0) {
+      if (results.length >= total || response.results.length === 0) break
+    } else if (response.results.length < pageSize) {
+      break
+    }
+
+    page++
+    if (page > 1000) throw new Error(`cmListAll ${uid} pagination overflow`)
+  }
+
+  return {
+    results,
+    pagination: {
+      ...pagination,
+      page: 1,
+      pageSize,
+      total: Number.isFinite(Number(pagination.total)) ? Number(pagination.total) : results.length,
+    },
+  }
+}
+
+/**
  * 通用 content-manager 单条查询
  * @param {string} token
  * @param {string} uid
@@ -1425,6 +1501,7 @@ export async function cmCreate(token, uid, data) {
     throw new Error(text || `cmCreate ${uid} failed: ${res.status}`)
   }
   const json = await res.json()
+  invalidateContentCaches(uid)
   return json.data || json
 }
 
@@ -1451,6 +1528,7 @@ export async function cmUpdate(token, uid, documentId, data) {
     throw new Error(text || `cmUpdate ${uid} failed: ${res.status}`)
   }
   const json = await res.json()
+  invalidateContentCaches(uid)
   return json.data || json
 }
 
@@ -1474,7 +1552,10 @@ export async function cmDelete(token, uid, documentId) {
     const text = await res.text()
     throw new Error(text || `cmDelete ${uid} failed: ${res.status}`)
   }
-  try { return await res.json() } catch { return {} }
+  let json = {}
+  try { json = await res.json() } catch { /* DELETE 可能返回空 body */ }
+  invalidateContentCaches(uid)
+  return json
 }
 
 /**
@@ -1498,6 +1579,7 @@ export async function cmPublish(token, uid, documentId) {
     throw new Error(text || `cmPublish ${uid} failed: ${res.status}`)
   }
   const json = await res.json()
+  invalidateContentCaches(uid)
   return json.data || json
 }
 
@@ -1522,5 +1604,6 @@ export async function cmUnpublish(token, uid, documentId) {
     throw new Error(text || `cmUnpublish ${uid} failed: ${res.status}`)
   }
   const json = await res.json()
+  invalidateContentCaches(uid)
   return json.data || json
 }

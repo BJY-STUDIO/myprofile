@@ -7,7 +7,7 @@
     <!-- 页面选择 -->
     <div class="page-editor__selector">
       <label class="field-label">选择页面</label>
-      <md-chip-set>
+      <md-chip-set aria-label="选择页面信息草稿">
         <md-filter-chip
           v-for="(page, key) in pages"
           :key="key"
@@ -27,6 +27,7 @@
     <!-- 页面编辑表单 -->
     <div v-if="currentPage" class="page-editor__form">
       <md-outlined-text-field
+        id="page-title"
         label="页面标题"
         :value="currentPage.title"
         @input="onFieldInput('title', $event)"
@@ -34,6 +35,7 @@
       ></md-outlined-text-field>
 
       <md-outlined-text-field
+        id="page-description"
         label="页面描述"
         :value="currentPage.description"
         @input="onFieldInput('description', $event)"
@@ -43,6 +45,7 @@
       ></md-outlined-text-field>
 
       <md-outlined-text-field
+        id="page-hero-image"
         label="封面图片 URL"
         :value="currentPage.heroImage"
         @input="onFieldInput('heroImage', $event)"
@@ -66,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, inject, watch, onBeforeUnmount } from 'vue'
 import { usePage } from '@/stores/blogStore'
 import store from '@/stores/blogStore'
 import '@material/web/textfield/outlined-text-field'
@@ -74,24 +77,48 @@ import '@material/web/chips/chip-set'
 import '@material/web/chips/filter-chip'
 
 const pages = computed(() => store.pages)
-const selectedPageId = ref(Object.keys(store.pages)[0] || '')
+const localSelectedPageId = ref(Object.keys(store.pages)[0] || '')
+const selectedPageId = inject('admin-selected-page-id', localSelectedPageId)
 
 const currentPage = computed(() => {
   return store.pages[selectedPageId.value] || null
 })
 
-// 延迟保存，避免每次击键都直接修改 store
-let saveTimer = null
+// 每个“页面 + 字段”独立防抖，切换页面或卸载时立即落盘本地草稿。
+const pendingFields = new Map()
+
+function flushPendingField(key) {
+  const pending = pendingFields.get(key)
+  if (!pending) return
+  clearTimeout(pending.timer)
+  pendingFields.delete(key)
+  usePage(pending.pageId).updatePageHeader({ [pending.field]: pending.value })
+}
+
+function flushPageFields(pageId) {
+  for (const [key, pending] of pendingFields) {
+    if (pending.pageId === pageId) flushPendingField(key)
+  }
+}
 
 function onFieldInput(field, event) {
   const value = event.target.value
   const pageId = selectedPageId.value
-  if (saveTimer) clearTimeout(saveTimer)
-  saveTimer = setTimeout(() => {
-    const pageApi = usePage(pageId)
-    pageApi.updatePageHeader({ [field]: value })
-  }, 300)
+  if (!pageId) return
+  const key = `${pageId}:${field}`
+  const previous = pendingFields.get(key)
+  if (previous) clearTimeout(previous.timer)
+  const timer = setTimeout(() => flushPendingField(key), 300)
+  pendingFields.set(key, { pageId, field, value, timer })
 }
+
+watch(selectedPageId, (_, previousPageId) => {
+  if (previousPageId) flushPageFields(previousPageId)
+})
+
+onBeforeUnmount(() => {
+  for (const key of [...pendingFields.keys()]) flushPendingField(key)
+})
 
 function onAddPage() {
   const id = prompt('请输入页面 ID（英文，如 about、blog）')

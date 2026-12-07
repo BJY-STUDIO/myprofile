@@ -20,6 +20,17 @@
       <div class="skeleton skeleton--bottom-bar"></div>
     </div>
 
+    <!-- ======== 加载失败 ======== -->
+    <div v-else-if="loader.loadError.value" class="am-load-error" role="alert">
+      <span class="material-symbols-rounded am-load-error__icon">cloud_off</span>
+      <h1 class="am-load-error__title">文章加载失败</h1>
+      <p class="am-load-error__desc">{{ parseApiError(loader.loadError.value) }}，请重试。</p>
+      <button type="button" class="am-load-error__retry" @click="loadArticles">
+        <span class="material-symbols-rounded">refresh</span>
+        重新加载
+      </button>
+    </div>
+
     <!-- ======== 真实内容 ======== -->
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
       <ArticleList
@@ -40,6 +51,7 @@
         :token="token"
         :editor-transition="editorTransition"
         :last-saved-at="lastSavedAt"
+        :is-trash="showPublishedFilter === 'trash'"
         @save="onEditorSave"
         @close="closeEditor"
         @remove="onEditorRemove"
@@ -47,10 +59,10 @@
     </div>
 
     <!-- 删除确认 -->
-    <div v-if="showDeleteConfirm" class="am-native-dialog-overlay" @click.self="showDeleteConfirm = false">
-      <div class="am-native-dialog">
-        <div class="am-native-dialog__headline">永久删除</div>
-        <div class="am-native-dialog__content">
+    <div v-if="showDeleteConfirm" class="am-native-dialog-overlay" @click.self="closeDeleteDialog">
+      <div ref="deleteDialogRef" class="am-native-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description" tabindex="-1">
+        <div id="delete-dialog-title" class="am-native-dialog__headline">永久删除</div>
+        <div id="delete-dialog-description" class="am-native-dialog__content">
           <template v-if="deleteTarget?.documentId === '__bulk__'">
             确定永久删除 {{ deleteTarget?.title }}？此操作不可撤销，文章将被彻底删除且无法恢复。
           </template>
@@ -59,8 +71,8 @@
           </template>
         </div>
         <div class="am-native-dialog__actions">
-          <button class="am-native-dialog__btn" @click="showDeleteConfirm = false">取消</button>
-          <button class="am-native-dialog__btn am-native-dialog__btn--danger" @click="confirmDelete" :disabled="saving">永久删除</button>
+          <button type="button" class="am-native-dialog__btn" data-dialog-initial-focus @click="closeDeleteDialog" :disabled="saving">取消</button>
+          <button type="button" class="am-native-dialog__btn am-native-dialog__btn--danger" @click="confirmDelete" :disabled="saving">{{ saving ? '删除中…' : '永久删除' }}</button>
         </div>
       </div>
     </div>
@@ -70,10 +82,11 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, cmList, AuthExpiredError } from '@/services/articleService'
+import { cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, cmListAll, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { useAdminToast } from '@/composables/useAdminToast'
 import { useArticleTrash } from '@/composables/useArticleTrash'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import '@material/web/progress/linear-progress'
 import ArticleList from './articles/ArticleList.vue'
 import ArticleEditor from './articles/ArticleEditor.vue'
@@ -86,17 +99,26 @@ const router = useRouter()
 
 const loader = useAdminLoader()
 const { showToast } = useAdminToast()
-const { moveToTrash, removeFromTrash } = useArticleTrash()
+const { moveToTrash, removeFromTrash, trashedArticlesOf } = useArticleTrash()
 
 const articles = ref([])
 const saving = ref(false)
 const showDeleteConfirm = ref(false)
+const deleteDialogRef = ref(null)
 const deleteTarget = ref(null)
 const pendingBulkIds = ref([])
 const editingIndex = ref(-1)
+const editingDocumentId = ref('')
 const editorTransition = ref('')
 const lastSavedAt = ref('')
 const showPublishedFilter = ref('all')
+
+function closeDeleteDialog() {
+  if (saving.value) return
+  showDeleteConfirm.value = false
+}
+
+useDialogFocus(showDeleteConfirm, deleteDialogRef, closeDeleteDialog)
 
 const form = ref({
   title: '',
@@ -138,19 +160,27 @@ const LIST_PARAMS = { pageSize: 100, sort: ['createdAt:desc'] }
 function loadArticles() {
   loader.loadWithRetry(
     props.token, UID, LIST_PARAMS,
-    (results) => { articles.value = results }
+    (results) => { articles.value = results },
+    undefined,
+    cmListAll,
   )
 }
 
 async function reloadArticles() {
   await loader.silentReload(props.token, UID, LIST_PARAMS, (results) => {
     articles.value = results
-  })
+  }, cmListAll)
 }
 
 onMounted(() => {
   loadArticles()
 })
+
+// Dashboard 统计卡通过 query 指定文章筛选；非法值回退到全部文章。
+watch(() => route.query.filter, (filter) => {
+  const next = ['published', 'draft', 'trash'].includes(filter) ? filter : 'all'
+  if (showPublishedFilter.value !== next) showPublishedFilter.value = next
+}, { immediate: true })
 
 // 从 Dashboard 跳转：自动打开指定文章编辑器 / 新建文章
 watch([articles, () => route.query.editDocId, () => route.query.action], ([arts, docId, action]) => {
@@ -173,6 +203,7 @@ watch([articles, () => route.query.editDocId, () => route.query.action], ([arts,
 function onCreate() {
   editorTransition.value = 'enter'
   editingIndex.value = -2
+  editingDocumentId.value = ''
   form.value = {
     title: '',
     slug: '',
@@ -195,6 +226,7 @@ function onEdit(i) {
   const art = articles.value[i]
   editorTransition.value = 'enter'
   editingIndex.value = i
+  editingDocumentId.value = art.documentId
   const tags = Array.isArray(art.tags) ? art.tags : []
   const rawRelated = art.relatedArticles
   const relatedArticles = Array.isArray(rawRelated) && rawRelated.length > 0
@@ -223,6 +255,7 @@ function onEdit(i) {
 function closeEditor() {
   editorTransition.value = 'leave'
   editingIndex.value = -1
+  editingDocumentId.value = ''
   setTimeout(() => { editorTransition.value = '' }, 300)
 }
 
@@ -232,7 +265,8 @@ function onEditorSave({ publish }) {
 }
 
 function onEditorRemove() {
-  onRemove(editingIndex.value)
+  const index = articles.value.findIndex(a => a.documentId === editingDocumentId.value)
+  onRemove(index >= 0 ? index : editingIndex.value)
 }
 
 // ===== 保存 =====
@@ -254,33 +288,37 @@ function collectFormData() {
 
 async function saveArticle() {
   const data = collectFormData()
+  const currentArticle = articles.value.find(a => a.documentId === editingDocumentId.value)
+    || articles.value[editingIndex.value]
+  const wasPublished = currentArticle?.status === 'published'
+  const wantPublished = form.value.isPublished
   saving.value = true
   try {
-    let docId
-    if (editingIndex.value >= 0) {
-      docId = articles.value[editingIndex.value].documentId
+    let docId = editingDocumentId.value || currentArticle?.documentId || ''
+    if (docId) {
       await cmUpdate(props.token, UID, docId, data)
     } else {
       const result = await cmCreate(props.token, UID, data)
       docId = result.documentId
-      await reloadArticles()
-      editingIndex.value = articles.value.findIndex(a => a.documentId === docId)
+      if (!docId) throw new Error('创建文章后未返回文档标识')
+      // 先持久化新文章标识；即使后续刷新失败，重试也只能更新，不能重复创建。
+      editingDocumentId.value = docId
     }
-    if (docId) {
-      const wantPublished = form.value.isPublished
-      if (wantPublished) {
-        await cmPublish(props.token, UID, docId)
-      } else {
-        const wasPublished = articles.value[editingIndex.value] && articles.value[editingIndex.value].status === 'published'
-        if (wasPublished) {
-          await cmUnpublish(props.token, UID, docId)
-        }
-      }
+    if (wantPublished && !wasPublished) {
+      await cmPublish(props.token, UID, docId)
+    } else if (!wantPublished && wasPublished) {
+      await cmUnpublish(props.token, UID, docId)
     }
-    showNotice(form.value.isPublished ? '文章已发布' : '草稿已保存')
+    showNotice(wantPublished ? (wasPublished ? '文章已保存' : '文章已发布') : '草稿已保存')
     lastSavedAt.value = '刚刚'
     setTimeout(() => { lastSavedAt.value = '2 分钟前' }, 120000)
-    await reloadArticles()
+    try {
+      await reloadArticles()
+      const index = articles.value.findIndex(a => a.documentId === docId)
+      if (index >= 0) editingIndex.value = index
+    } catch {
+      showNotice('文章已保存，但列表刷新失败，请重试', true)
+    }
   } catch (e) {
     showNotice(parseApiError(e), true)
   } finally {
@@ -299,6 +337,7 @@ function onRemove(i) {
     moveToTrash(art.documentId)
     if (editingIndex.value >= 0) {
       editingIndex.value = -1
+      editingDocumentId.value = ''
       editorTransition.value = 'leave'
       setTimeout(() => { editorTransition.value = '' }, 360)
     }
@@ -307,34 +346,79 @@ function onRemove(i) {
 }
 
 function onBulkDeleteForever(ids) {
-  pendingBulkIds.value = ids
-  deleteTarget.value = { title: `${ids.length} 篇文章`, documentId: '__bulk__' }
+  const trashIds = new Set(trashedArticlesOf(articles.value).map(a => a.documentId))
+  const validIds = [...new Set(ids)].filter(id => trashIds.has(id))
+  if (!validIds.length) {
+    showNotice('请重新选择当前回收站中的文章', true)
+    return
+  }
+  pendingBulkIds.value = validIds
+  deleteTarget.value = { title: `${validIds.length} 篇文章`, documentId: '__bulk__' }
   showDeleteConfirm.value = true
 }
 
 async function confirmDelete() {
   if (!deleteTarget.value) return
   saving.value = true
+  const target = deleteTarget.value
   try {
-    if (deleteTarget.value.documentId === '__bulk__') {
-      const ids = pendingBulkIds.value
+    if (target.documentId === '__bulk__') {
+      // 对话框打开期间状态可能变化，执行前再次限定为当前回收站项目。
+      const trashIds = new Set(trashedArticlesOf(articles.value).map(a => a.documentId))
+      const ids = pendingBulkIds.value.filter(id => trashIds.has(id))
+      if (!ids.length) {
+        showDeleteConfirm.value = false
+        deleteTarget.value = null
+        pendingBulkIds.value = []
+        showNotice('所选文章已不在回收站，请刷新后重试', true)
+        return
+      }
+      const deletedIds = []
+      const failedIds = []
       for (const id of ids) {
-        await cmDelete(props.token, UID, id)
-        removeFromTrash(id)
+        try {
+          await cmDelete(props.token, UID, id)
+          deletedIds.push(id)
+          removeFromTrash(id)
+        } catch {
+          failedIds.push(id)
+        }
       }
-      showDeleteConfirm.value = false
-      pendingBulkIds.value = []
-      deleteTarget.value = null
-      showNotice(`已永久删除 ${ids.length} 篇文章`)
+      let refreshFailed = false
+      try {
+        await reloadArticles()
+      } catch {
+        refreshFailed = true
+      }
+      pendingBulkIds.value = failedIds
+      if (failedIds.length) {
+        deleteTarget.value = { title: `${failedIds.length} 篇文章`, documentId: '__bulk__' }
+      } else {
+        showDeleteConfirm.value = false
+        deleteTarget.value = null
+      }
+      const details = [
+        deletedIds.length ? `已永久删除 ${deletedIds.length} 篇` : '',
+        failedIds.length ? `${failedIds.length} 篇删除失败，可重试` : '',
+        refreshFailed ? '列表刷新失败，请重试' : '',
+      ].filter(Boolean)
+      showNotice(details.join('；'), failedIds.length > 0 || refreshFailed)
     } else {
-      await cmDelete(props.token, UID, deleteTarget.value.documentId)
+      const targetId = target.documentId
+      await cmDelete(props.token, UID, targetId)
+      removeFromTrash(targetId)
       showDeleteConfirm.value = false
-      removeFromTrash(deleteTarget.value.documentId)
-      if (editingIndex.value >= 0 && articles.value[editingIndex.value]?.documentId === deleteTarget.value?.documentId) {
+      if (editingDocumentId.value === targetId) {
         editingIndex.value = -1
+        editingDocumentId.value = ''
       }
       deleteTarget.value = null
-      showNotice('文章已永久删除')
+      try {
+        await reloadArticles()
+        showNotice('文章已永久删除')
+      } catch {
+        showNotice('文章已永久删除，但列表刷新失败，请重试', true)
+      }
     }
   } catch (e) {
     showNotice(parseApiError(e), true)
@@ -352,6 +436,58 @@ async function confirmDelete() {
   min-height: 100%;
   min-height: 100dvh;
   background: #F8F9FD;
+}
+
+/* ======== 初始加载错误 ======== */
+.am-load-error {
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 48px 24px;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
+  text-align: center;
+}
+
+.am-load-error__icon {
+  font-size: 40px;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  margin-bottom: 8px;
+}
+
+.am-load-error__title {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.am-load-error__desc {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.am-load-error__retry {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary, #6750a4);
+  color: var(--md-sys-color-on-primary, #ffffff);
+  font: inherit;
+  cursor: pointer;
+}
+
+.am-load-error__retry:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary, #6750a4) 92%, var(--md-sys-color-on-primary, #ffffff));
 }
 
 /* ======== 缓冲进度条 ======== */
@@ -607,6 +743,34 @@ async function confirmDelete() {
 }
 
 /* tag 颜色编辑对话框中的颜色点按钮 */
+.am-tag-color-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.am-tag-color-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.am-tag-color-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.am-tag-color-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .tag-color-dot-btn {
   width: 20px;
   height: 20px;
@@ -1240,6 +1404,24 @@ async function confirmDelete() {
   color: var(--md-sys-color-outline, #79747e);
 }
 
+.ed-topbar__search-button {
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
+}
+
+.ed-topbar__search-button:hover {
+  background: var(--md-sys-color-surface-container-high, #ece6f0);
+}
+
+.ed-topbar__search-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+
+
 .ed-topbar__search-shortcut {
   font-size: 11px;
   font-weight: 500;
@@ -1297,9 +1479,14 @@ async function confirmDelete() {
 .ed-topbar__crumb {
   font-size: 14px;
   font-weight: 400;
+  font-family: inherit;
   color: var(--md-sys-color-on-surface-variant, #49454f);
   cursor: pointer;
   white-space: nowrap;
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  border-radius: var(--md-sys-shape-corner-small);
 }
 
 .ed-topbar__crumb:hover {
@@ -1553,6 +1740,7 @@ async function confirmDelete() {
 .ed-main {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
   background: var(--md-sys-color-surface-container, #f3edf7);
@@ -1883,6 +2071,8 @@ async function confirmDelete() {
 
 /* ======== 右栏：文档设置 ======== */
 .ed-settings {
+  min-width: 0;
+  box-sizing: border-box;
   background: #FAFAFC;
   border-left: 1px solid var(--md-sys-color-surface-container, #f3edf7);
   display: flex;
@@ -2546,6 +2736,8 @@ async function confirmDelete() {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
   animation: dialog-overlay-in 150ms var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
@@ -2558,14 +2750,19 @@ async function confirmDelete() {
   background: var(--md-sys-color-surface-container, #f3edf7);
   border-radius: var(--md-sys-shape-corner-medium);
   padding: 24px;
-  min-width: 360px;
+  width: 100%;
+  min-width: 0;
   max-width: 480px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
   box-shadow: var(--md-sys-elevation-3);
   animation: dialog-content-in var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate);
 }
 
 .am-native-dialog--wide {
-  min-width: 420px;
+  min-width: 0;
+  max-width: 560px;
 }
 
 @keyframes dialog-content-in {
@@ -2608,6 +2805,15 @@ async function confirmDelete() {
 
 .am-native-dialog__btn:hover {
   background: var(--md-sys-color-outline-variant, #e6e0e9);
+}
+
+.am-native-dialog__btn:focus-visible,
+.ed-dialog button:focus-visible,
+.ed-preview-toolbar__btn:focus-visible,
+.ed-topbar__crumb:focus-visible,
+.ed-topbar__search-button:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 
 .am-native-dialog__btn--danger {
@@ -2711,7 +2917,7 @@ async function confirmDelete() {
 
 @media (max-width: 1294px) {
   .ed-body {
-    grid-template-columns: 1fr 320px;
+    grid-template-columns: minmax(0, 1fr) 320px;
   }
   .ed-outline {
     display: none;
@@ -2720,10 +2926,48 @@ async function confirmDelete() {
 
 @media (max-width: 840px) {
   .ed-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .ed-main {
+    min-height: 620px;
+    overflow: visible;
+  }
+  .ed-content {
+    overflow: visible;
   }
   .ed-settings {
+    display: flex;
+    overflow: visible;
+    border-left: none;
+    border-top: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
+  }
+  .ed-settings__collapsible-body--more.ed-settings__collapsible-body--open {
+    max-height: none;
+    overflow: visible;
+  }
+  .ed-toolbar__left {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ed-toolbar__left::-webkit-scrollbar {
     display: none;
+  }
+  .ed-toolbar__left > * {
+    flex-shrink: 0;
+  }
+  .ed-topbar__search {
+    display: none;
+  }
+  .ed-topbar__actions {
+    width: 100%;
+  }
+  .ed-topbar__actions .ed-btn {
+    flex: 1;
+    min-width: 0;
+    justify-content: center;
+    padding: 0 12px;
   }
   .ed-content__title,
   .ed-content__excerpt,
@@ -2731,6 +2975,52 @@ async function confirmDelete() {
   .ed-content__preview {
     padding-left: 24px;
     padding-right: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ed-topbar__row1,
+  .ed-topbar__row2 {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .ed-topbar__actions {
+    gap: 4px;
+  }
+  .ed-topbar__actions .material-symbols-rounded,
+  .ed-topbar__save {
+    display: none;
+  }
+  .ed-content__title,
+  .ed-content__excerpt,
+  .ed-content__textarea,
+  .ed-content__preview {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .ed-content__title {
+    font-size: 28px;
+  }
+  .ed-bottombar {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .ed-bottombar__right {
+    gap: 8px;
+  }
+  .ed-settings__content {
+    padding: 12px;
+  }
+  .am-native-dialog {
+    padding: 20px;
+  }
+  .am-tag-color-row {
+    flex-wrap: wrap;
+  }
+  .am-tag-color-options {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 18px;
   }
 }
 
@@ -2831,6 +3121,9 @@ async function confirmDelete() {
   font-size: 14px;
   color: #49454f;
   transition: border-color 0.15s, background 0.15s;
+  width: 100%;
+  background: transparent;
+  font-family: inherit;
 }
 .ed-dialog__upload-area:hover {
   border-color: var(--md-sys-color-primary, #6750a4);

@@ -2,16 +2,20 @@
   <Teleport to="body">
     <div
       v-show="modelValue"
+      ref="dialogRef"
       class="ed-preview-overlay"
       :class="{ 'ed-preview-overlay--leave': closing }"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="article-preview-title"
+      tabindex="-1"
       @click.self="close"
-      @keydown.esc="close"
     >
       <!-- 预览工具栏 -->
       <header class="ed-preview-toolbar">
-        <span class="ed-preview-toolbar__label">预览</span>
+        <span id="article-preview-title" class="ed-preview-toolbar__label">文章预览</span>
         <div class="ed-preview-toolbar__right">
-          <button class="ed-btn ed-btn--outlined ed-preview-toolbar__btn" @click="close">
+          <button type="button" class="ed-btn ed-btn--outlined ed-preview-toolbar__btn" data-dialog-initial-focus @click="close">
             <span class="material-symbols-rounded">close</span> 关闭
           </button>
         </div>
@@ -65,7 +69,8 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed, onBeforeUnmount } from 'vue'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -77,6 +82,10 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue', 'close'])
 
 const closing = ref(false)
+const dialogRef = ref(null)
+let closeTimer = null
+
+useDialogFocus(() => props.modelValue, dialogRef, close)
 
 const displayDate = computed(() => {
   if (!props.date) return new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -86,13 +95,17 @@ const displayDate = computed(() => {
 })
 
 function close() {
+  if (closing.value) return
   closing.value = true
-  setTimeout(() => {
+  closeTimer = setTimeout(() => {
     emit('update:modelValue', false)
     emit('close')
     closing.value = false
+    closeTimer = null
   }, 250)
 }
+
+onBeforeUnmount(() => clearTimeout(closeTimer))
 
 // 打开时重置关闭动画态
 watch(() => props.modelValue, (open) => {

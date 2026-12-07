@@ -1,6 +1,5 @@
-﻿<template>
+<template>
   <div class="csm">
-    <!-- ======== 缓冲进度条 ======== -->
     <md-linear-progress
       v-if="loader.loadingActive.value"
       :class="{ 'loading-progress--fading': loader.loadingFading.value }"
@@ -9,38 +8,20 @@
       :buffer="loader.progressBuffer.value"
     ></md-linear-progress>
 
-    <!-- ======== 操作提示 ======== -->
-    <div v-if="operationMessage" class="operation-notice" :class="{ 'operation-notice--error': operationError }">
-      <span class="material-symbols-rounded operation-notice__icon">{{ operationError ? 'error' : 'check_circle' }}</span>
-      <span class="operation-notice__text">{{ operationMessage }}</span>
-    </div>
-
-    <!-- ======== 骨架屏 ======== -->
-    <div v-if="!loader.dataLoaded.value" class="skeleton-container">
+    <div v-if="!loader.dataLoaded.value" class="skeleton-container" aria-label="正在加载首页布局">
       <div class="skeleton skeleton--page-title" style="width:45%;height:28px;"></div>
       <div class="skeleton skeleton--subtitle" style="width:60%;height:16px;margin-top:8px;"></div>
-      <div style="display:flex;gap:32px;margin-top:24px;">
-        <div style="flex:7;">
-          <div style="display:flex;gap:24px;margin-bottom:16px;">
-            <span class="skeleton" style="height:40px;width:160px;border-radius:8px;"></span>
-            <span class="skeleton" style="height:40px;width:140px;border-radius:8px;"></span>
-            <span class="skeleton" style="height:40px;width:130px;border-radius:8px;"></span>
-            <span class="skeleton" style="height:40px;width:120px;border-radius:8px;"></span>
-          </div>
-          <div class="skeleton" style="height:64px;width:100%;border-radius:8px;margin-bottom:8px;"></div>
-          <div class="skeleton" style="height:64px;width:100%;border-radius:8px;margin-bottom:8px;"></div>
-          <div class="skeleton" style="height:64px;width:100%;border-radius:8px;"></div>
+      <div class="csm-skeleton-layout">
+        <div>
+          <div class="skeleton" style="height:64px;width:100%;border-radius:12px;margin-bottom:8px;"></div>
+          <div class="skeleton" style="height:64px;width:100%;border-radius:12px;margin-bottom:8px;"></div>
+          <div class="skeleton" style="height:64px;width:100%;border-radius:12px;"></div>
         </div>
-        <div style="flex:3;">
-          <div class="skeleton" style="height:320px;width:100%;border-radius:12px;"></div>
-        </div>
+        <div class="skeleton" style="height:320px;width:100%;border-radius:12px;"></div>
       </div>
     </div>
 
-    <!-- ======== 真实内容 ======== -->
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
-
-      <!-- 页面标题 -->
       <div class="csm-header">
         <div>
           <h1 class="csm-header__title">首页布局管理</h1>
@@ -48,890 +29,1067 @@
         </div>
       </div>
 
-      <!-- Tab 导航 -->
-      <div class="csm-tabs" role="tablist" aria-label="首页布局管理视图">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          type="button"
-          role="tab"
-          class="csm-tab"
-          :class="{ 'csm-tab--active': activeTab === tab.key }"
-          :aria-selected="activeTab === tab.key"
-          @click="activeTab = tab.key"
-        >{{ tab.label }}</button>
+      <div v-if="loader.loadError.value" class="csm-load-state" role="alert">
+        <span class="material-symbols-rounded csm-load-state__icon">cloud_off</span>
+        <h2>首页布局暂时无法加载</h2>
+        <p>{{ loadErrorMessage }}</p>
+        <button type="button" class="csm-btn csm-btn--primary" @click="loadAll">
+          <span class="material-symbols-rounded">refresh</span>
+          重新加载
+        </button>
       </div>
 
-      <!-- ======== Tab: Content Structure ======== -->
-      <div v-if="activeTab === 'structure'" class="csm-body">
-        <div class="csm-main">
-          <!-- Section 列表卡片 -->
-          <div class="csm-card">
-            <div class="csm-card__header">
-              <div>
-                <h2 class="csm-card__title">管理首页内容结构</h2>
-                <p class="csm-card__desc">配置首页区块及其显示设置。</p>
-              </div>
-              <button type="button" class="csm-btn csm-btn--primary" :disabled="saving" @click="onCreateSection">
-                <span class="material-symbols-rounded">add</span>
-                添加区块
-              </button>
-            </div>
-
-            <!-- Section 行列表 -->
-            <div v-if="sections.length" class="csm-section-list">
-              <div
-                v-for="(sec, i) in sections"
-                :key="sec.documentId"
-                class="csm-section-row"
-                :class="{ 'csm-section-row--selected': selectedSectionIndex === i }"
-                role="button"
-                tabindex="0"
-                :aria-pressed="selectedSectionIndex === i"
-                @click="selectedSectionIndex = i"
-                @keydown.enter="selectedSectionIndex = i"
-                @keydown.space.prevent="selectedSectionIndex = i"
-              >
-                <span class="material-symbols-rounded csm-section-row__drag">drag_indicator</span>
-                <span class="csm-section-row__icon">{{ i + 1 }}</span>
-                <div class="csm-section-row__info">
-                  <div class="csm-section-row__top">
-                    <span class="csm-section-row__name">{{ sec.title || '（未命名）' }}</span>
-                    <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
-                      {{ sec.headingLevel === 'section-header' ? '主标题' : '子标题' }}
-                    </span>
-                    <span v-if="sec.noJumplink" class="csm-section-row__badge csm-section-row__badge--nojumplink">无跳转链接</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 空状态 -->
-            <div v-else class="csm-empty">
-              <span class="material-symbols-rounded">dashboard</span>
-              <p>暂无内容区块</p>
-            </div>
-
-            <!-- Add Section CTA -->
-            <button type="button" class="csm-add-cta" :disabled="saving" @click="onCreateSection">
-              <span class="material-symbols-rounded">add</span>
-              添加区块
-            </button>
+      <template v-else>
+        <div v-if="refreshError" class="csm-refresh-notice" role="alert">
+          <span class="material-symbols-rounded">sync_problem</span>
+          <div>
+            <strong>列表刷新失败</strong>
+            <p>{{ refreshError }}。已保存的操作不会因此撤销，请重新加载以核对服务端数据。</p>
           </div>
-
-          <!-- Section Settings -->
-          <div v-if="selectedSectionIndex >= 0 && sections[selectedSectionIndex]" class="csm-card" style="margin-top:16px;">
-            <div class="csm-card__header" style="margin-bottom:16px;">
-              <h3 class="csm-card__title">区块设置</h3>
-              <button type="button" class="csm-btn csm-btn--danger csm-btn--sm" :disabled="saving" @click="onRemoveSection(selectedSectionIndex)">
-                <span class="material-symbols-rounded">delete</span>
-                删除区块
-              </button>
-            </div>
-            <div class="csm-form-grid">
-              <div class="csm-field-group">
-                <label class="csm-field-label">区块标题</label>
-                <input type="text" class="csm-input" v-model="settingsForm.title" @input="settingsForm._dirty = true" />
-                <span class="csm-field-hint">该标题将显示在首页</span>
-              </div>
-              <div class="csm-field-group">
-                <label class="csm-field-label">标题样式</label>
-                <div class="csm-select-wrapper">
-                  <button type="button" class="csm-select" :class="{ 'csm-select--open': titleStyleOpen }" @click="titleStyleOpen = !titleStyleOpen">
-                    <span>{{ settingsForm.headingLevel === 'section-header' ? '主标题' : '子标题' }}</span>
-                    <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
-                  </button>
-                  <Transition name="csm-dropdown">
-                    <div v-if="titleStyleOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'section-header' }" @click="settingsForm.headingLevel = 'section-header'; settingsForm._dirty = true; titleStyleOpen = false">主标题</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.headingLevel === 'sub-heading' }" @click="settingsForm.headingLevel = 'sub-heading'; settingsForm._dirty = true; titleStyleOpen = false">子标题</button>
-                    </div>
-                  </Transition>
-                </div>
-                <span class="csm-field-hint">选择标题在首页的显示样式</span>
-              </div>
-              <div class="csm-field-group">
-                <label class="csm-field-label">排序</label>
-                <input type="number" class="csm-input csm-input--small" min="0" v-model.number="settingsForm.sortOrder" @input="settingsForm._dirty = true" />
-                <span class="csm-field-hint">数值越小，排序越靠前</span>
-              </div>
-              <div class="csm-field-group">
-                <label class="csm-field-label">不生成跳转链接</label>
-                <label class="csm-switch-field" style="padding:0;" @click.prevent="settingsForm.noJumplink = !settingsForm.noJumplink; settingsForm._dirty = true">
-                  <button
-                    type="button"
-                    class="csm-toggle"
-                    :class="{ 'csm-toggle--on': settingsForm.noJumplink }"
-                    role="switch"
-                    :aria-checked="settingsForm.noJumplink"
-                    aria-label="不生成跳转链接"
-                    @click.stop="settingsForm.noJumplink = !settingsForm.noJumplink; settingsForm._dirty = true"
-                  ><span class="csm-toggle__handle"></span></button>
-                  <span class="csm-toggle-label">{{ settingsForm.noJumplink ? '已开启' : '已关闭' }}</span>
-                </label>
-                <span class="csm-field-hint">开启后，此区块可作为下方内容的分组标题，且允许没有文章</span>
-              </div>
-              <div class="csm-field-group" style="grid-column: 1 / -1;">
-                <label class="csm-field-label">置顶文章</label>
-                <div class="csm-select-wrapper">
-                  <button type="button" class="csm-select" :class="{ 'csm-select--open': settingsFeatureOpen }" @click="settingsFeatureOpen = !settingsFeatureOpen">
-                    <span :class="{ 'csm-select__placeholder': !settingsForm.featureArticleDocId }">{{ settingsForm.featureArticleDocId ? getArticleTitle(settingsForm.featureArticleDocId) : '选择置顶文章' }}</span>
-                    <span class="material-symbols-rounded csm-select__arrow">expand_more</span>
-                  </button>
-                  <Transition name="csm-dropdown">
-                    <div v-if="settingsFeatureOpen" class="csm-dropdown">
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': !settingsForm.featureArticleDocId }" @click="settingsForm.featureArticleDocId = ''; settingsForm._dirty = true; settingsFeatureOpen = false">不设置</button>
-                      <button type="button" class="csm-dropdown__item" :class="{ 'csm-dropdown__item--active': settingsForm.featureArticleDocId === art.documentId }" v-for="art in publishedArticles" :key="art.documentId" @click="settingsForm.featureArticleDocId = art.documentId; settingsForm._dirty = true; settingsFeatureOpen = false">{{ art.title || '（未命名）' }}</button>
-                    </div>
-                  </Transition>
-                </div>
-                <span class="csm-field-hint">置顶文章将突出显示在此区块顶部</span>
-              </div>
-            </div>
-            <div class="csm-form-actions">
-              <button type="button" class="csm-btn csm-btn--outlined" @click="selectedSectionIndex = -1">关闭</button>
-              <button type="button" class="csm-btn csm-btn--primary" :disabled="!settingsForm._dirty || settingsSaving" @click="saveSettings">
-                <span v-if="settingsSaving" class="material-symbols-rounded" style="animation:spin 1s linear infinite;">progress_activity</span>
-                {{ settingsSaving ? '保存中...' : '保存更改' }}
-              </button>
-            </div>
-          </div>
+          <button type="button" class="csm-btn csm-btn--outlined csm-btn--sm" :disabled="mutationPending" @click="retryRefresh">
+            {{ refreshing ? '刷新中...' : '重新加载' }}
+          </button>
         </div>
 
-        <!-- 右侧预览面板（占位） -->
-        <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
-          <div class="csm-preview__header">
-            <div>
-              <h2 class="csm-preview__title">首页预览</h2>
-              <p class="csm-preview__desc">预览首页内容的展示效果</p>
-            </div>
-            <div class="csm-view-toggle">
-              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" :aria-pressed="previewMode === 'desktop'" aria-label="桌面预览" title="桌面预览" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" :aria-pressed="previewMode === 'mobile'" aria-label="手机预览" title="手机预览" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
-            </div>
-          </div>
-          <div class="csm-preview__content">
-            <div class="csm-preview__layout">
-              <div class="csm-preview__main">
-                <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
-                  <h3 class="csm-preview__section-title">{{ sec.title || '（未命名）' }}</h3>
-                  <div v-if="sec._fa.title" class="csm-featured-card">
-                    <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
-                    <div class="csm-featured-card__body">
-                      <span class="csm-preview-card__date">{{ formatDate(sec._fa.createdAt) }}</span>
-                      <span class="csm-preview-card__title">{{ sec._fa.title }}</span>
-                      <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
-                    </div>
-                  </div>
-                  <div v-if="sec._ga.length" class="csm-grid-cards">
-                    <div v-for="art in sec._ga" :key="art.documentId || art" class="csm-grid-card">
-                      <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
-                      <div class="csm-grid-card__body">
-                        <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
-                        <span class="csm-preview-card__title">{{ art.title || '（未命名）' }}</span>
-                        <span v-if="art.description" class="csm-preview-card__desc">{{ art.description }}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
-                    <span class="material-symbols-rounded">article</span>
-                    <span>暂无文章</span>
-                  </div>
-                </div>
-              </div>
-
-
-            </div>
-          </div>
-          <div class="csm-preview__footer">
-            <span class="material-symbols-rounded">info</span>
-            <span>拖拽排序会自动保存；区块标题与显示设置需手动保存。</span>
-          </div>
+        <div class="csm-tabs" role="tablist" aria-label="首页布局管理视图">
+          <button
+            v-for="(tab, ti) in tabs"
+            :id="`csm-tab-${tab.key}`"
+            :key="tab.key"
+            type="button"
+            role="tab"
+            class="csm-tab"
+            :class="{ 'csm-tab--active': activeTab === tab.key }"
+            :aria-selected="activeTab === tab.key"
+            :aria-controls="`csm-panel-${tab.key}`"
+            :tabindex="activeTab === tab.key ? 0 : -1"
+            @click="activeTab = tab.key"
+            @keydown="onTabKeydown($event, ti)"
+          >{{ tab.label }}</button>
         </div>
-      </div>
 
-      <!-- ======== Tab: Article Order ======== -->
-      <div v-if="activeTab === 'order'" class="csm-body">
-        <div class="csm-main">
-          <div class="csm-card">
-            <div class="csm-card__header">
-              <div>
-                <h2 class="csm-card__title">管理首页文章顺序</h2>
-                <p class="csm-card__desc">拖拽文章，调整其在各区块内的显示顺序。</p>
-              </div>
-              <button type="button" class="csm-btn csm-btn--outlined" :disabled="saving || !sections.length" @click="resetArticleOrder">
-                <span class="material-symbols-rounded">restart_alt</span>
-                恢复默认排序
-              </button>
-            </div>
-
-            <div v-if="sections.length">
-              <div v-for="(sec, si) in sections" :key="sec.documentId" class="csm-order-section">
-                <div
-                  class="csm-order-section__header"
-                  :class="{ 'csm-order-section__header--selected': selectedOrderSection === si }"
-                  role="button"
-                  tabindex="0"
-                  :aria-expanded="expandedOrderSections.has(si)"
-                  :draggable="!saving"
-                  @click="toggleOrderSection(si)"
-                  @keydown.enter="toggleOrderSection(si)"
-                  @keydown.space.prevent="toggleOrderSection(si)"
-                  @dragstart="onSectionDragStart($event, si)"
-                  @dragover.prevent="onSectionDragOver($event, si)"
-                  @drop="onSectionDrop($event, si)"
-                >
-                  <span class="material-symbols-rounded csm-order-section__drag">drag_indicator</span>
-                  <span class="csm-order-section__icon">{{ si + 1 }}</span>
-                  <span class="csm-order-section__name">{{ sec.title || '（未命名）' }}</span>
-                  <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
-                    {{ sec.headingLevel === 'section-header' ? '主标题' : '子标题' }}
-                  </span>
-                  <span class="material-symbols-rounded csm-order-section__chevron" :class="{ 'csm-order-section__chevron--open': expandedOrderSections.has(si) }">chevron_right</span>
-                </div>
-                <div v-if="expandedOrderSections.has(si)" class="csm-order-articles">
-                  <!-- Feature Article（置顶显示，仅有 feature article 时才显示） -->
-                  <div
-                    v-if="resolveArticle(sec.featureArticle)?.title"
-                    class="csm-order-article csm-order-article--feature"
-                  >
-                    <span class="material-symbols-rounded csm-order-article__drag" style="opacity:.3;">drag_indicator</span>
-                    <span class="csm-order-article__num">
-                      <span class="material-symbols-rounded" style="font-size:16px;color:var(--md-sys-color-primary, #6750a4);">star</span>
-                    </span>
-                    <span class="csm-order-article__thumb csm-order-article__thumb--feature"><span class="material-symbols-rounded">deployed_code</span></span>
-                    <div class="csm-order-article__info">
-                      <span class="csm-order-article__title">{{ resolveArticle(sec.featureArticle).title }}</span>
-                      <span class="csm-order-article__date">{{ formatDate(resolveArticle(sec.featureArticle).createdAt) }}</span>
-                    </div>
-                    <span class="csm-order-article__badge csm-order-article__badge--feature">
-                      <span class="material-symbols-rounded" style="font-size:14px;">star</span>
-                      置顶文章
-                    </span>
+        <div class="csm-body">
+          <div class="csm-main">
+            <div
+              v-if="activeTab === 'structure'"
+              id="csm-panel-structure"
+              role="tabpanel"
+              aria-labelledby="csm-tab-structure"
+            >
+              <div class="csm-card">
+                <div class="csm-card__header">
+                  <div>
+                    <h2 class="csm-card__title">管理首页内容结构</h2>
+                    <p class="csm-card__desc">选择区块编辑设置，或使用箭头调整区块顺序。</p>
                   </div>
-                  <!-- Regular Articles -->
+                  <button type="button" class="csm-btn csm-btn--primary" :disabled="mutationPending || settingsDirty" @click="onCreateSection">
+                    <span class="material-symbols-rounded">add</span>
+                    添加区块
+                  </button>
+                </div>
+
+                <div v-if="sections.length" class="csm-section-list">
                   <div
-                    v-for="(art, ai) in getSectionArticles(sec)"
-                    :key="art.documentId"
-                    class="csm-order-article"
-                    :draggable="!saving"
-                    @dragstart="onArticleDragStart($event, si, ai)"
-                    @dragover.prevent="onArticleDragOver($event, si, ai)"
-                    @drop="onArticleDrop($event, si, ai)"
+                    v-for="(sec, i) in sections"
+                    :key="sec.documentId"
+                    class="csm-section-row"
+                    :class="{ 'csm-section-row--selected': selectedSectionId === sec.documentId }"
                   >
-                    <span class="material-symbols-rounded csm-order-article__drag">drag_indicator</span>
-                    <span class="csm-order-article__num">{{ ai + 1 }}</span>
-                    <span class="csm-order-article__thumb"><span class="material-symbols-rounded">deployed_code</span></span>
-                    <div class="csm-order-article__info">
-                      <span class="csm-order-article__title">{{ art.title || '（未命名）' }}</span>
-                      <span class="csm-order-article__date">{{ formatDate(art.createdAt) }}</span>
-                    </div>
-                    <button type="button" class="csm-icon-btn csm-icon-btn--remove" :disabled="saving" @click.stop="removeArticleFromSection(si, art)" aria-label="从区块中移除文章" title="从区块中移除文章">
-                      <span class="material-symbols-rounded">close</span>
+                    <button
+                      type="button"
+                      class="csm-section-row__select"
+                      :aria-pressed="selectedSectionId === sec.documentId"
+                      @click="selectSection(sec.documentId)"
+                    >
+                      <span class="csm-section-row__icon">{{ i + 1 }}</span>
+                      <span class="csm-section-row__info">
+                        <span class="csm-section-row__top">
+                          <span class="csm-section-row__name">{{ sec.title || '（未命名）' }}</span>
+                          <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
+                            {{ sec.headingLevel === 'section-header' ? '主标题' : '子标题' }}
+                          </span>
+                          <span v-if="sec.noJumplink" class="csm-section-row__badge csm-section-row__badge--nojumplink">无跳转链接</span>
+                        </span>
+                      </span>
                     </button>
-                  </div>
-                  <!-- Empty state -->
-                  <div v-if="!resolveArticle(sec.featureArticle)?.title && !getSectionArticles(sec).length" class="csm-order-empty">
-                    <span class="material-symbols-rounded">article</span>
-                    <span>此区块暂无文章</span>
-                  </div>
-                  <!-- Add Article button -->
-                  <div class="csm-order-add">
-                    <div class="csm-select-wrapper">
-                      <button type="button" class="csm-add-cta csm-add-cta--small" :disabled="saving" :aria-expanded="addArticleOpen === si" @click="toggleAddArticleDropdown(si)">
-                        <span class="material-symbols-rounded">add</span>
-                        添加文章
+                    <div class="csm-section-row__actions">
+                      <button type="button" class="csm-icon-btn" :disabled="mutationPending || settingsDirty || i === 0" :aria-label="`上移区块：${sec.title || '未命名'}`" title="上移区块" @click="moveSection(sec.documentId, -1)">
+                        <span class="material-symbols-rounded">arrow_upward</span>
                       </button>
-                      <Transition name="csm-dropdown">
-                        <div v-if="addArticleOpen === si" class="csm-dropdown csm-dropdown--add">
-                          <div v-if="getAvailableArticlesForSection(sec).length === 0" class="csm-dropdown__item csm-dropdown__item--disabled">暂无可添加的文章</div>
-                          <button
-                            type="button"
-                            class="csm-dropdown__item"
-                            v-for="art in getAvailableArticlesForSection(sec)"
-                            :key="art.documentId"
-                            @click="addArticleToSection(si, art.documentId)"
-                          >{{ art.title || '（未命名）' }}</button>
-                        </div>
-                      </Transition>
+                      <button type="button" class="csm-icon-btn" :disabled="mutationPending || settingsDirty || i === sections.length - 1" :aria-label="`下移区块：${sec.title || '未命名'}`" title="下移区块" @click="moveSection(sec.documentId, 1)">
+                        <span class="material-symbols-rounded">arrow_downward</span>
+                      </button>
                     </div>
                   </div>
                 </div>
+
+                <div v-else class="csm-empty">
+                  <span class="material-symbols-rounded">dashboard</span>
+                  <p>暂无内容区块，请添加第一个区块。</p>
+                </div>
+
+                <button type="button" class="csm-add-cta" :disabled="mutationPending || settingsDirty" @click="onCreateSection">
+                  <span class="material-symbols-rounded">add</span>
+                  添加区块
+                </button>
               </div>
-            </div>
-          </div>
-        </div>
-        <!-- 右侧预览占位 -->
-        <div class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }">
-          <div class="csm-preview__header">
-            <div>
-              <h2 class="csm-preview__title">首页预览</h2>
-              <p class="csm-preview__desc">预览首页内容的展示效果</p>
-            </div>
-            <div class="csm-view-toggle">
-              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" :aria-pressed="previewMode === 'desktop'" aria-label="桌面预览" title="桌面预览" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
-              <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" :aria-pressed="previewMode === 'mobile'" aria-label="手机预览" title="手机预览" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
-            </div>
-          </div>
-          <div class="csm-preview__content">
-            <div class="csm-preview__layout">
-              <div class="csm-preview__main">
-                <div v-for="sec in previewSections" :key="sec.documentId" class="csm-preview__section">
-                  <h3 class="csm-preview__section-title">{{ sec.title || '（未命名）' }}</h3>
-                  <div v-if="sec._fa.title" class="csm-featured-card">
-                    <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
-                    <div class="csm-featured-card__body">
-                      <span class="csm-preview-card__date">{{ formatDate(sec._fa.createdAt) }}</span>
-                      <span class="csm-preview-card__title">{{ sec._fa.title }}</span>
-                      <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
-                    </div>
+
+              <form v-if="selectedSection" class="csm-card csm-settings-card" @submit.prevent="saveSettings">
+                <div class="csm-card__header">
+                  <div>
+                    <h2 class="csm-card__title">区块设置</h2>
+                    <p class="csm-card__desc">正在编辑：{{ selectedSection.title || '（未命名）' }}</p>
                   </div>
-                  <div v-if="sec._ga.length" class="csm-grid-cards">
-                    <div v-for="art in sec._ga" :key="art.documentId || art" class="csm-grid-card">
-                      <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">deployed_code</span></div>
-                      <div class="csm-grid-card__body">
-                        <span class="csm-preview-card__date">{{ formatDate(art.createdAt) }}</span>
-                        <span class="csm-preview-card__title">{{ art.title || '（未命名）' }}</span>
-                         <span v-if="art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                  <button type="button" class="csm-btn csm-btn--danger csm-btn--sm" :disabled="mutationPending" @click="onRemoveSection(selectedSectionId)">
+                    <span class="material-symbols-rounded">delete</span>
+                    删除区块
+                  </button>
+                </div>
+                <div class="csm-form-grid">
+                  <div class="csm-field-group">
+                    <label class="csm-field-label" for="csm-section-title">区块标题</label>
+                    <input id="csm-section-title" ref="settingsTitleInput" type="text" class="csm-input" v-model="settingsForm.title" required maxlength="120" />
+                    <span class="csm-field-hint">该标题将显示在首页</span>
+                  </div>
+                  <div class="csm-field-group">
+                    <label class="csm-field-label" for="csm-heading-level">标题样式</label>
+                    <select id="csm-heading-level" class="csm-input csm-native-select" v-model="settingsForm.headingLevel">
+                      <option value="section-header">主标题</option>
+                      <option value="sub-heading">子标题</option>
+                    </select>
+                    <span class="csm-field-hint">选择标题在首页的显示样式</span>
+                  </div>
+                  <div class="csm-field-group">
+                    <label class="csm-field-label" for="csm-sort-order">排序</label>
+                    <input id="csm-sort-order" type="number" class="csm-input csm-input--small" min="0" step="1" v-model.number="settingsForm.sortOrder" />
+                    <span class="csm-field-hint">数值越小，排序越靠前</span>
+                  </div>
+                  <div class="csm-field-group">
+                    <span id="csm-no-jumplink-label" class="csm-field-label">不生成跳转链接</span>
+                    <div class="csm-switch-field">
+                      <button
+                        type="button"
+                        class="csm-toggle"
+                        :class="{ 'csm-toggle--on': settingsForm.noJumplink }"
+                        role="switch"
+                        :aria-checked="settingsForm.noJumplink"
+                        aria-labelledby="csm-no-jumplink-label"
+                        @click="settingsForm.noJumplink = !settingsForm.noJumplink"
+                      ><span class="csm-toggle__handle"></span></button>
+                      <span class="csm-toggle-label">{{ settingsForm.noJumplink ? '已开启' : '已关闭' }}</span>
+                    </div>
+                    <span class="csm-field-hint">开启后，此区块可作为下方内容的分组标题，且允许没有文章</span>
+                  </div>
+                  <div class="csm-field-group csm-field-group--full">
+                    <label class="csm-field-label" for="csm-feature-article">置顶文章</label>
+                    <select id="csm-feature-article" class="csm-input csm-native-select" v-model="settingsForm.featureArticleDocId">
+                      <option value="">不设置</option>
+                      <option v-for="art in featureArticleOptions" :key="art.documentId" :value="art.documentId">{{ art._optionLabel }}</option>
+                    </select>
+                    <span class="csm-field-hint">置顶文章将突出显示，并从同一区块的普通文章列表中排除</span>
+                  </div>
+                </div>
+                <div class="csm-form-actions">
+                  <button type="button" class="csm-btn csm-btn--outlined" @click="closeSettings">{{ settingsDirty ? '放弃更改' : '关闭' }}</button>
+                  <button type="submit" class="csm-btn csm-btn--primary" :disabled="!settingsDirty || mutationPending">
+                    <span v-if="settingsSaving" class="material-symbols-rounded csm-spin">progress_activity</span>
+                    {{ settingsSaving ? '保存中...' : '保存更改' }}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div
+              v-else
+              id="csm-panel-order"
+              role="tabpanel"
+              aria-labelledby="csm-tab-order"
+            >
+              <div class="csm-card">
+                <div class="csm-card__header">
+                  <div>
+                    <h2 class="csm-card__title">管理首页文章顺序</h2>
+                    <p class="csm-card__desc">拖拽文章，或使用上下移按钮完成键盘与触摸排序。</p>
+                  </div>
+                  <button type="button" class="csm-btn csm-btn--outlined" :disabled="mutationPending || !sections.length" @click="resetArticleOrder">
+                    <span class="material-symbols-rounded">restart_alt</span>
+                    恢复默认排序
+                  </button>
+                </div>
+
+                <div v-if="sections.length">
+                  <div v-for="(sec, si) in sections" :key="sec.documentId" class="csm-order-section">
+                    <div
+                      class="csm-order-section__header"
+                      :class="{ 'csm-order-section__header--selected': selectedOrderSectionId === sec.documentId }"
+                      :draggable="!mutationPending && !settingsDirty"
+                      @dragstart="onSectionDragStart($event, sec.documentId)"
+                      @dragend="dragSectionId = ''"
+                      @dragover.prevent="onSectionDragOver"
+                      @drop.prevent="onSectionDrop($event, sec.documentId)"
+                    >
+                      <button
+                        type="button"
+                        class="csm-order-section__toggle"
+                        :aria-expanded="expandedOrderSectionIds.has(sec.documentId)"
+                        :aria-controls="`csm-order-articles-${sec.documentId}`"
+                        @click="toggleOrderSection(sec.documentId)"
+                      >
+                        <span class="material-symbols-rounded csm-order-section__drag">drag_indicator</span>
+                        <span class="csm-order-section__icon">{{ si + 1 }}</span>
+                        <span class="csm-order-section__name">{{ sec.title || '（未命名）' }}</span>
+                        <span class="csm-section-row__badge" :class="`csm-section-row__badge--${sec.headingLevel}`">
+                          {{ sec.headingLevel === 'section-header' ? '主标题' : '子标题' }}
+                        </span>
+                        <span class="material-symbols-rounded csm-order-section__chevron" :class="{ 'csm-order-section__chevron--open': expandedOrderSectionIds.has(sec.documentId) }">chevron_right</span>
+                      </button>
+                      <div class="csm-order-section__actions">
+                        <button type="button" class="csm-icon-btn" :disabled="mutationPending || settingsDirty || si === 0" :aria-label="`上移区块：${sec.title || '未命名'}`" title="上移区块" @click="moveSection(sec.documentId, -1)">
+                          <span class="material-symbols-rounded">arrow_upward</span>
+                        </button>
+                        <button type="button" class="csm-icon-btn" :disabled="mutationPending || settingsDirty || si === sections.length - 1" :aria-label="`下移区块：${sec.title || '未命名'}`" title="下移区块" @click="moveSection(sec.documentId, 1)">
+                          <span class="material-symbols-rounded">arrow_downward</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div v-if="expandedOrderSectionIds.has(sec.documentId)" :id="`csm-order-articles-${sec.documentId}`" class="csm-order-articles">
+                      <div v-if="resolveArticle(sec.featureArticle)?.documentId" class="csm-order-article csm-order-article--feature">
+                        <span class="csm-order-article__num"><span class="material-symbols-rounded">star</span></span>
+                        <span class="csm-order-article__thumb csm-order-article__thumb--feature"><span class="material-symbols-rounded">article</span></span>
+                        <div class="csm-order-article__info">
+                          <span class="csm-order-article__title">{{ resolveArticle(sec.featureArticle).title || '（未命名）' }}</span>
+                          <span class="csm-order-article__date">{{ formatArticleDate(resolveArticle(sec.featureArticle)) }}</span>
+                        </div>
+                        <span class="csm-order-article__badge csm-order-article__badge--feature"><span class="material-symbols-rounded">star</span>置顶文章</span>
+                      </div>
+
+                      <div
+                        v-for="(art, ai) in getRegularArticles(sec)"
+                        :key="art.documentId"
+                        class="csm-order-article"
+                        :draggable="!mutationPending"
+                        @dragstart="onArticleDragStart($event, sec.documentId, art.documentId)"
+                        @dragend="clearArticleDrag"
+                        @dragover.prevent="onArticleDragOver"
+                        @drop.prevent.stop="onArticleDrop($event, sec.documentId, art.documentId)"
+                      >
+                        <span class="material-symbols-rounded csm-order-article__drag">drag_indicator</span>
+                        <span class="csm-order-article__num">{{ ai + 1 }}</span>
+                        <span class="csm-order-article__thumb"><span class="material-symbols-rounded">article</span></span>
+                        <div class="csm-order-article__info">
+                          <span class="csm-order-article__title">{{ art.title || '（未命名）' }}</span>
+                          <span class="csm-order-article__date">{{ formatArticleDate(art) }}</span>
+                        </div>
+                        <div class="csm-order-article__actions">
+                          <button type="button" class="csm-icon-btn" :disabled="mutationPending || ai === 0" :aria-label="`上移文章：${art.title || '未命名'}`" title="上移文章" @click="moveArticle(sec.documentId, art.documentId, -1)">
+                            <span class="material-symbols-rounded">arrow_upward</span>
+                          </button>
+                          <button type="button" class="csm-icon-btn" :disabled="mutationPending || ai === getRegularArticles(sec).length - 1" :aria-label="`下移文章：${art.title || '未命名'}`" title="下移文章" @click="moveArticle(sec.documentId, art.documentId, 1)">
+                            <span class="material-symbols-rounded">arrow_downward</span>
+                          </button>
+                          <button type="button" class="csm-icon-btn csm-icon-btn--remove" :disabled="mutationPending" :aria-label="`从区块中移除：${art.title || '未命名'}`" title="从区块中移除文章" @click="removeArticleFromSection(sec.documentId, art.documentId)">
+                            <span class="material-symbols-rounded">close</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div v-if="!resolveArticle(sec.featureArticle)?.documentId && !getRegularArticles(sec).length" class="csm-order-empty">
+                        <span class="material-symbols-rounded">article</span>
+                        <span>此区块暂无文章</span>
+                      </div>
+
+                      <div class="csm-order-add">
+                        <label class="csm-field-label" :for="`csm-add-article-${sec.documentId}`">向此区块添加已发布文章</label>
+                        <div class="csm-order-add__controls">
+                          <select
+                            :id="`csm-add-article-${sec.documentId}`"
+                            class="csm-input csm-native-select"
+                            v-model="addArticleSelections[sec.documentId]"
+                            :disabled="mutationPending || !getAvailableArticlesForSection(sec).length"
+                          >
+                            <option value="">{{ getAvailableArticlesForSection(sec).length ? '选择文章' : '暂无可添加的文章' }}</option>
+                            <option v-for="art in getAvailableArticlesForSection(sec)" :key="art.documentId" :value="art.documentId">{{ art.title || '（未命名）' }}</option>
+                          </select>
+                          <button type="button" class="csm-btn csm-btn--outlined csm-btn--sm" :disabled="mutationPending || !addArticleSelections[sec.documentId]" @click="addArticleToSection(sec.documentId, addArticleSelections[sec.documentId])">
+                            <span class="material-symbols-rounded">add</span>
+                            添加文章
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <div v-if="!sec._fa.title && !sec._ga.length" class="csm-preview__placeholder">
-                    <span class="material-symbols-rounded">article</span>
-                    <span>暂无文章</span>
-                  </div>
+                </div>
+                <div v-else class="csm-empty">
+                  <span class="material-symbols-rounded">dashboard</span>
+                  <p>请先在“内容结构”中添加区块。</p>
                 </div>
               </div>
-
-
             </div>
           </div>
-          <div class="csm-preview__footer">
-            <span class="material-symbols-rounded">info</span>
-            <span>拖拽排序会自动保存；区块标题与显示设置需手动保存。</span>
-          </div>
-        </div>
-      </div>
 
-    </div><!-- /真实内容 -->
-
-    <!-- ======== 删除确认对话框 ======== -->
-    <div v-if="showDeleteConfirm" class="csm-dialog-overlay" @click.self="showDeleteConfirm = false">
-      <div class="csm-dialog" role="dialog" aria-modal="true" aria-labelledby="csm-delete-title">
-        <h3 id="csm-delete-title" class="csm-dialog__title">确认删除区块</h3>
-        <p class="csm-dialog__body">{{ deleteConfirmMessage }}</p>
-        <div class="csm-dialog__actions">
-          <button type="button" class="csm-btn csm-btn--outlined" @click="showDeleteConfirm = false">取消</button>
-          <button type="button" class="csm-btn csm-btn--danger" @click="onConfirmDeleteSection" :disabled="saving">删除</button>
+          <aside class="csm-preview" :class="{ 'csm-preview--mobile': previewMode === 'mobile' }" aria-label="首页内容预览">
+            <div class="csm-preview__header">
+              <div>
+                <h2 class="csm-preview__title">首页预览</h2>
+                <p class="csm-preview__desc">展示当前已保存的首页内容</p>
+              </div>
+              <div class="csm-view-toggle" role="group" aria-label="预览宽度">
+                <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'desktop' }" :aria-pressed="previewMode === 'desktop'" aria-label="桌面预览" title="桌面预览" @click="previewMode = 'desktop'"><span class="material-symbols-rounded">desktop_windows</span></button>
+                <button type="button" class="csm-view-toggle__btn" :class="{ 'csm-view-toggle__btn--active': previewMode === 'mobile' }" :aria-pressed="previewMode === 'mobile'" aria-label="手机预览" title="手机预览" @click="previewMode = 'mobile'"><span class="material-symbols-rounded">phone_iphone</span></button>
+              </div>
+            </div>
+            <div class="csm-preview__content">
+              <div v-if="previewGroups.length" class="csm-preview__layout">
+                <div class="csm-preview__main">
+                  <section v-for="group in previewGroups" :key="group.id" class="csm-preview__group">
+                    <h3 v-if="group.parent" class="csm-preview__group-title">{{ group.parent.title || '（未命名）' }}</h3>
+                    <div v-for="sec in group.children" :key="sec.documentId" class="csm-preview__section">
+                      <h4 class="csm-preview__section-title" :class="{ 'csm-preview__section-title--sub': sec.headingLevel !== 'section-header' }">{{ sec.title || '（未命名）' }}</h4>
+                      <div v-if="sec._fa.documentId" class="csm-featured-card">
+                        <div class="csm-featured-card__thumb"><span class="material-symbols-rounded">article</span></div>
+                        <div class="csm-featured-card__body">
+                          <span class="csm-preview-card__date">{{ formatArticleDate(sec._fa) }}</span>
+                          <span class="csm-preview-card__title">{{ sec._fa.title || '（未命名）' }}</span>
+                          <span v-if="sec._fa.description" class="csm-preview-card__desc">{{ sec._fa.description }}</span>
+                        </div>
+                      </div>
+                      <div v-if="sec._ga.length" class="csm-grid-cards">
+                        <div v-for="art in sec._ga" :key="art.documentId" class="csm-grid-card">
+                          <div class="csm-grid-card__thumb"><span class="material-symbols-rounded">article</span></div>
+                          <div class="csm-grid-card__body">
+                            <span class="csm-preview-card__date">{{ formatArticleDate(art) }}</span>
+                            <span class="csm-preview-card__title">{{ art.title || '（未命名）' }}</span>
+                            <span v-if="art.description" class="csm-preview-card__desc">{{ art.description }}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div v-if="!sec._fa.documentId && !sec._ga.length" class="csm-preview__placeholder">
+                        <span class="material-symbols-rounded">article</span>
+                        <span>暂无文章</span>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+              <div v-else class="csm-preview__placeholder">
+                <span class="material-symbols-rounded">dashboard</span>
+                <span>添加区块后即可预览首页内容</span>
+              </div>
+            </div>
+            <div class="csm-preview__footer">
+              <span class="material-symbols-rounded">info</span>
+              <span>排序操作自动保存；区块标题与显示设置需手动保存。</span>
+            </div>
+          </aside>
         </div>
-      </div>
+      </template>
     </div>
 
+    <md-dialog
+      class="csm-delete-dialog"
+      :open="showDeleteConfirm"
+      aria-labelledby="csm-delete-title"
+      @closed="closeDeleteDialog"
+    >
+      <div slot="headline" id="csm-delete-title" class="csm-dialog__title">确认删除区块</div>
+      <div slot="content" class="csm-dialog__body">{{ deleteConfirmMessage }}</div>
+      <div slot="actions" class="csm-dialog__actions">
+        <button type="button" class="csm-btn csm-btn--outlined" @click="showDeleteConfirm = false">取消</button>
+        <button type="button" class="csm-btn csm-btn--danger" @click="onConfirmDeleteSection">删除</button>
+      </div>
+    </md-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch, onMounted } from 'vue'
-import { cmList, cmCreate, cmUpdate, cmDelete, cmPublish, cmUnpublish, AuthExpiredError } from '@/services/articleService'
+import { ref, computed, reactive, onMounted } from 'vue'
+import { cmListAll, cmCreate, cmUpdate, cmDelete, AuthExpiredError } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
+import { useAdminToast } from '@/composables/useAdminToast'
 import '@material/web/progress/linear-progress'
+import '@material/web/dialog/dialog'
 
 const HS_UID = 'api::home-section.home-section'
 const ART_UID = 'api::article.article'
-
 const props = defineProps({ token: { type: String, required: true } })
 
-// ===== 加载控制器 =====
 const loader = useAdminLoader()
-
+const { showToast } = useAdminToast()
 const sections = ref([])
 const allArticles = ref([])
 const saving = ref(false)
+const settingsSaving = ref(false)
+const refreshing = ref(false)
+const refreshError = ref('')
 const activeTab = ref('structure')
+const previewMode = ref('desktop')
+const selectedSectionId = ref('')
+const selectedOrderSectionId = ref('')
+const expandedOrderSectionIds = ref(new Set())
+const addArticleSelections = reactive({})
+const settingsTitleInput = ref(null)
 
 const tabs = [
   { key: 'structure', label: '内容结构' },
   { key: 'order', label: '文章排序' },
 ]
 
-// Content Structure
-const selectedSectionIndex = ref(-1)
-const titleStyleOpen = ref(false)
-const settingsFeatureOpen = ref(false)
-
-// Settings form (local edit, saves on button click)
 const settingsForm = reactive({
   title: '',
   headingLevel: 'sub-heading',
   sortOrder: 0,
   noJumplink: false,
   featureArticleDocId: '',
-  _dirty: false,
 })
+const settingsBaseline = ref('')
 
-function populateSettingsForm() {
-  if (selectedSectionIndex.value < 0 || !sections.value[selectedSectionIndex.value]) {
-    settingsForm._dirty = false
-    return
-  }
-  const sec = sections.value[selectedSectionIndex.value]
-  settingsForm.title = sec.title || ''
-  settingsForm.headingLevel = sec.headingLevel || 'sub-heading'
-  settingsForm.sortOrder = sec.sortOrder ?? 0
-  settingsForm.noJumplink = sec.noJumplink || false
-  settingsForm.featureArticleDocId = getSelectedFeatureDocId()
-  settingsForm._dirty = false
-}
+const mutationPending = computed(() => saving.value || settingsSaving.value || refreshing.value)
+const selectedSection = computed(() => getSectionById(selectedSectionId.value))
+const loadErrorMessage = computed(() => loader.loadError.value ? parseApiError(loader.loadError.value) : '')
 
-const settingsSaving = ref(false)
-
-// Article Order
-const selectedOrderSection = ref(-1)
-const expandedOrderSections = ref(new Set())
-const addArticleOpen = ref(-1) // section index for add-article dropdown
-const previewMode = ref('desktop') // 'desktop' | 'mobile'
-
-// Click outside to close dropdowns
-function closeAllDropdowns() {
-  settingsFeatureOpen.value = false
-  titleStyleOpen.value = false
-  addArticleOpen.value = -1
-}
-
-// 操作提示
-const operationMessage = ref('')
-const operationError = ref(false)
-let noticeTimer = null
-
-function parseApiError(e) {
-  if (e instanceof AuthExpiredError) return '登录已过期，请重新登录'
-  const msg = e.message || ''
+function parseApiError(error) {
+  if (error instanceof AuthExpiredError) return '登录已过期，请重新登录'
+  const msg = error?.message || ''
   try {
     const parsed = JSON.parse(msg)
     if (parsed.error?.status === 401 || parsed.error?.name === 'UnauthorizedError') return '登录已过期，请重新登录'
     if (parsed.error?.message) return parsed.error.message
-  } catch { /* not JSON */ }
+  } catch { /* 非 JSON 错误 */ }
   if (msg.includes('401') || msg.includes('Unauthorized')) return '登录已过期，请重新登录'
   if (msg.includes('429') || msg.includes('Too Many')) return '请求过于频繁，请稍后重试'
   if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) return '网络连接失败，请检查网络'
-  if (msg.includes('timeout')) return '请求超时，请稍后重试'
+  if (msg.toLowerCase().includes('timeout') || msg.includes('aborted')) return '请求超时，请稍后重试'
   return '操作失败，请稍后重试'
 }
 
-function showNotice(msg, isError = false) {
-  operationMessage.value = msg
-  operationError.value = isError
-  clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { operationMessage.value = '' }, 4000)
+function getSectionById(documentId) {
+  return sections.value.find(sec => sec.documentId === documentId) || null
 }
 
-// ===== 计算属性 =====
-const visibleSections = computed(() => sections.value)
+function getDocumentId(value) {
+  if (!value) return ''
+  return typeof value === 'string' ? value : value.documentId || ''
+}
 
-const publishedArticles = computed(() => allArticles.value.filter(a => a.status === 'published'))
+function resolveArticle(articleOrRef) {
+  const documentId = getDocumentId(articleOrRef)
+  if (!documentId) return {}
+  const known = allArticles.value.find(article => article.documentId === documentId)
+  if (typeof articleOrRef === 'string') return known || {}
+  return known ? { ...known, ...articleOrRef } : articleOrRef
+}
 
-const previewSections = computed(() => {
-  return visibleSections.value.map(sec => {
-    const fa = resolveArticle(sec.featureArticle)
-    const ga = getGridArticles(sec)
-    return { ...sec, _fa: fa, _ga: ga }
-  })
+function getRegularArticles(section) {
+  if (!Array.isArray(section?.articles)) return []
+  const featureId = getDocumentId(section.featureArticle)
+  const seen = new Set(featureId ? [featureId] : [])
+  const result = []
+  for (const ref of section.articles) {
+    const article = resolveArticle(ref)
+    const documentId = article.documentId || getDocumentId(ref)
+    if (!documentId || seen.has(documentId)) continue
+    seen.add(documentId)
+    result.push(article.documentId ? article : { ...article, documentId })
+  }
+  return result
+}
+
+function isPublished(article) {
+  return article?.status === 'published' || article?.status === 'modified' || Boolean(article?.publishedAt)
+}
+
+const publishedArticles = computed(() => allArticles.value.filter(isPublished))
+
+const featureArticleOptions = computed(() => {
+  const options = [...publishedArticles.value]
+  const currentId = settingsForm.featureArticleDocId
+  if (currentId && !options.some(article => article.documentId === currentId)) {
+    const current = allArticles.value.find(article => article.documentId === currentId)
+    if (current) options.unshift(current)
+  }
+  return options.map(article => ({
+    ...article,
+    _optionLabel: `${article.title || '（未命名）'}${isPublished(article) ? '' : '（未发布）'}`,
+  }))
 })
 
-// ===== 辅助方法 =====
-function getArticleCount(sec) {
-  if (!sec.articles) return 0
-  return Array.isArray(sec.articles) ? sec.articles.length : 0
-}
+const previewSections = computed(() => sections.value.map(section => ({
+  ...section,
+  _fa: resolveArticle(section.featureArticle),
+  _ga: getRegularArticles(section),
+})))
 
-function getArticleTitle(docId) {
-  const art = allArticles.value.find(a => a.documentId === docId)
-  return art?.title || docId
-}
-
-function getSectionArticles(sec) {
-  if (!sec.articles || !Array.isArray(sec.articles)) return []
-  return sec.articles
-}
-
-function resolveArticle(artOrRef) {
-  if (!artOrRef) return {}
-  if (typeof artOrRef === 'string') {
-    return allArticles.value.find(a => a.documentId === artOrRef) || {}
-  }
-  return artOrRef
-}
-
-function getGridArticles(sec) {
-  const articles = getSectionArticles(sec)
-  if (!sec.featureArticle) return articles
-  const featureId = typeof sec.featureArticle === 'string'
-    ? sec.featureArticle
-    : sec.featureArticle?.documentId
-  return articles.filter(a => {
-    const id = typeof a === 'string' ? a : a?.documentId
-    return id !== featureId
-  })
-}
-
-function getArticleSection(art) {
-  for (const sec of sections.value) {
-    if (sec.articles && Array.isArray(sec.articles)) {
-      const found = sec.articles.find(a => {
-        const docId = typeof a === 'string' ? a : a.documentId
-        return docId === art.documentId
-      })
-      if (found) return sec.title || '未命名区块'
+// 与公开首页一致：noJumplink 作为父标题，后续子标题归入同组。
+const previewGroups = computed(() => {
+  const groups = []
+  let current = null
+  for (const section of previewSections.value) {
+    if (section.noJumplink) {
+      if (current) groups.push(current)
+      current = { id: `parent-${section.documentId}`, parent: section, children: [] }
+    } else if (current?.parent && section.headingLevel !== 'section-header') {
+      current.children.push(section)
+    } else {
+      if (current) groups.push(current)
+      current = { id: `section-${section.documentId}`, parent: null, children: [section] }
     }
   }
-  return '未分配'
+  if (current) groups.push(current)
+  return groups
+})
+
+function getArticleDate(article) {
+  return article?.date || article?.publishedAt || article?.createdAt || ''
 }
 
-function formatDate(dateStr) {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' })
+function formatArticleDate(article) {
+  const value = getArticleDate(article)
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return String(value)
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-// ===== 数据加载 =====
+function sortSections(items) {
+  return items
+    .map((section, index) => ({ section, index }))
+    .sort((a, b) => ((a.section.sortOrder ?? 0) - (b.section.sortOrder ?? 0)) || (a.index - b.index))
+    .map(item => item.section)
+}
+
+function snapshotFromSection(section) {
+  return {
+    title: (section?.title || '').trim(),
+    headingLevel: section?.headingLevel || 'sub-heading',
+    sortOrder: Number(section?.sortOrder ?? 0),
+    noJumplink: Boolean(section?.noJumplink),
+    featureArticleDocId: getDocumentId(section?.featureArticle),
+  }
+}
+
+function snapshotFromForm() {
+  return {
+    title: settingsForm.title.trim(),
+    headingLevel: settingsForm.headingLevel,
+    sortOrder: settingsForm.sortOrder,
+    noJumplink: Boolean(settingsForm.noJumplink),
+    featureArticleDocId: settingsForm.featureArticleDocId || '',
+  }
+}
+
+const currentSettingsSnapshot = computed(() => selectedSection.value ? JSON.stringify(snapshotFromForm()) : '')
+const settingsDirty = computed(() => Boolean(selectedSection.value) && currentSettingsSnapshot.value !== settingsBaseline.value)
+
+function populateSettingsForm(section = selectedSection.value) {
+  if (!section) {
+    settingsForm.title = ''
+    settingsForm.headingLevel = 'sub-heading'
+    settingsForm.sortOrder = 0
+    settingsForm.noJumplink = false
+    settingsForm.featureArticleDocId = ''
+    settingsBaseline.value = ''
+    return
+  }
+  settingsForm.title = section.title || ''
+  settingsForm.headingLevel = section.headingLevel || 'sub-heading'
+  settingsForm.sortOrder = Number(section.sortOrder ?? 0)
+  settingsForm.noJumplink = Boolean(section.noJumplink)
+  settingsForm.featureArticleDocId = getDocumentId(section.featureArticle)
+  settingsBaseline.value = JSON.stringify(snapshotFromSection(section))
+}
+
+function selectSection(documentId) {
+  if (documentId === selectedSectionId.value) return
+  if (settingsDirty.value) {
+    showToast('当前区块有未保存更改，请先保存或放弃更改后再切换', 'info')
+    return
+  }
+  selectedSectionId.value = documentId
+  populateSettingsForm(getSectionById(documentId))
+}
+
+function closeSettings() {
+  selectedSectionId.value = ''
+  populateSettingsForm(null)
+}
+
+function onTabKeydown(event, index) {
+  let nextIndex = null
+  if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length
+  else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length
+  else if (event.key === 'Home') nextIndex = 0
+  else if (event.key === 'End') nextIndex = tabs.length - 1
+  if (nextIndex === null) return
+  event.preventDefault()
+  activeTab.value = tabs[nextIndex].key
+  const buttons = event.currentTarget.parentElement?.querySelectorAll('[role="tab"]')
+  buttons?.[nextIndex]?.focus()
+}
+
+function applySections(items) {
+  sections.value = sortSections(items)
+  const ids = new Set(sections.value.map(section => section.documentId))
+  expandedOrderSectionIds.value = new Set([...expandedOrderSectionIds.value].filter(id => ids.has(id)))
+  if (selectedOrderSectionId.value && !ids.has(selectedOrderSectionId.value)) selectedOrderSectionId.value = ''
+  for (const id of Object.keys(addArticleSelections)) {
+    if (!ids.has(id)) delete addArticleSelections[id]
+  }
+  if (selectedSectionId.value && !ids.has(selectedSectionId.value)) closeSettings()
+}
+
 const HS_PARAMS = { pageSize: 100, sort: ['sortOrder:asc'], populate: '*' }
 const ART_PARAMS = { pageSize: 100, sort: ['createdAt:desc'] }
 
-function loadAll() {
-  loader.loadWithRetry(props.token, HS_UID, HS_PARAMS, (results) => { sections.value = results })
-  loadAllArticles()
+async function fetchSections() {
+  const { results } = await cmListAll(props.token, HS_UID, HS_PARAMS)
+  return results
 }
 
-async function loadAllArticles() {
-  try {
-    const { results } = await cmList(props.token, ART_UID, ART_PARAMS)
-    allArticles.value = results
-  } catch (e) {
-    console.warn('loadAllArticles failed:', e)
-    let attempt = 0
-    while (attempt < 3) {
-      attempt++
-      const delay = Math.min(5000 * Math.pow(2, attempt - 1), 30000)
-      await new Promise(resolve => setTimeout(resolve, delay))
-      try {
-        const { results } = await cmList(props.token, ART_UID, ART_PARAMS)
-        allArticles.value = results
-        return
-      } catch { /* continue */ }
-    }
-  }
+async function fetchAllData() {
+  const [sectionResults, articleResponse] = await Promise.all([
+    fetchSections(),
+    cmListAll(props.token, ART_UID, ART_PARAMS),
+  ])
+  return { sections: sectionResults, articles: articleResponse.results }
+}
+
+async function loadAll() {
+  refreshError.value = ''
+  await loader.loadCustom(fetchAllData, result => {
+    applySections(result.sections)
+    allArticles.value = result.articles
+  }, () => false)
 }
 
 async function reloadSections() {
-  await loader.silentReload(props.token, HS_UID, HS_PARAMS, (results) => {
-    sections.value = results
-  })
+  try {
+    const results = await fetchSections()
+    applySections(results)
+    refreshError.value = ''
+    return results
+  } catch (error) {
+    refreshError.value = parseApiError(error)
+    throw error
+  }
+}
+
+async function retryRefresh() {
+  if (mutationPending.value) return
+  refreshing.value = true
+  try {
+    await reloadSections()
+    showToast('首页布局已刷新', 'success')
+  } catch { /* 保留可见错误与重试入口 */ }
+  finally { refreshing.value = false }
 }
 
 onMounted(loadAll)
 
-// Watch section selection to populate settings form
-watch(selectedSectionIndex, () => {
-  populateSettingsForm()
-})
+function applySavedSettings(documentId, snapshot) {
+  const feature = snapshot.featureArticleDocId ? resolveArticle(snapshot.featureArticleDocId) : null
+  const next = sections.value.map(section => section.documentId === documentId ? {
+    ...section,
+    title: snapshot.title,
+    headingLevel: snapshot.headingLevel,
+    sortOrder: snapshot.sortOrder,
+    noJumplink: snapshot.noJumplink,
+    featureArticle: feature?.documentId ? feature : null,
+  } : section)
+  sections.value = sortSections(next)
+}
 
-// Save all settings form fields at once
 async function saveSettings() {
-  if (selectedSectionIndex.value < 0) return
-  const sec = sections.value[selectedSectionIndex.value]
+  const targetId = selectedSectionId.value
+  const section = getSectionById(targetId)
+  if (!section || mutationPending.value) return
+  if (!settingsForm.title.trim()) {
+    showToast('请输入区块标题', 'error')
+    settingsTitleInput.value?.focus()
+    return
+  }
+  if (settingsForm.sortOrder === '' || !Number.isInteger(Number(settingsForm.sortOrder)) || Number(settingsForm.sortOrder) < 0) {
+    showToast('排序必须是大于或等于 0 的整数', 'error')
+    return
+  }
+
+  const snapshot = { ...snapshotFromForm(), sortOrder: Number(settingsForm.sortOrder) }
+  const snapshotJson = JSON.stringify(snapshot)
+  const oldFeatureId = getDocumentId(section.featureArticle)
+  const payload = {
+    title: snapshot.title,
+    headingLevel: snapshot.headingLevel,
+    sortOrder: snapshot.sortOrder,
+    noJumplink: snapshot.noJumplink,
+  }
+  if (snapshot.featureArticleDocId && snapshot.featureArticleDocId !== oldFeatureId) {
+    payload.featureArticle = { connect: [snapshot.featureArticleDocId] }
+  } else if (!snapshot.featureArticleDocId && oldFeatureId) {
+    payload.featureArticle = { disconnect: [{ documentId: oldFeatureId }] }
+  }
+
   settingsSaving.value = true
   try {
-    const payload = {
-      title: settingsForm.title,
-      headingLevel: settingsForm.headingLevel,
-      sortOrder: settingsForm.sortOrder,
-      noJumplink: settingsForm.noJumplink,
-    }
-    // Handle feature article relation
-    const oldDocId = getSelectedFeatureDocId()
-    const newDocId = settingsForm.featureArticleDocId
-    if (newDocId && newDocId !== oldDocId) {
-      payload.featureArticle = { connect: [newDocId] }
-    } else if (!newDocId && oldDocId) {
-      payload.featureArticle = { disconnect: [{ documentId: oldDocId }] }
-    }
-    await cmUpdate(props.token, HS_UID, sec.documentId, payload)
+    await cmUpdate(props.token, HS_UID, targetId, payload)
+  } catch (error) {
+    showToast(parseApiError(error), 'error')
+    settingsSaving.value = false
+    return
+  }
+
+  // 写入成功后立即更新基线；保存期间继续输入的内容仍保持脏状态。
+  applySavedSettings(targetId, snapshot)
+  if (selectedSectionId.value === targetId) settingsBaseline.value = snapshotJson
+
+  try {
     await reloadSections()
-    settingsForm._dirty = false
-    showNotice('区块设置已保存')
-  } catch (e) {
-    showNotice(parseApiError(e), true)
+    if (selectedSectionId.value === targetId && currentSettingsSnapshot.value === snapshotJson) {
+      populateSettingsForm(getSectionById(targetId))
+    }
+    showToast('区块设置已保存', 'success')
+  } catch {
+    if (selectedSectionId.value === targetId && currentSettingsSnapshot.value === snapshotJson) {
+      populateSettingsForm(getSectionById(targetId))
+    }
+    showToast('区块设置已保存，但列表刷新失败，请重新加载核对', 'info')
   } finally {
     settingsSaving.value = false
   }
 }
 
-// ===== Section CRUD =====
 async function onCreateSection() {
-  const sortOrder = sections.value.length
+  if (mutationPending.value) return
+  if (settingsDirty.value) {
+    showToast('请先保存或放弃当前区块的更改', 'info')
+    return
+  }
   saving.value = true
+  let created
   try {
-    await cmCreate(props.token, HS_UID, {
-      title: '',
+    created = await cmCreate(props.token, HS_UID, {
+      title: '新区块',
       headingLevel: 'sub-heading',
       noJumplink: false,
-      sortOrder,
+      sortOrder: sections.value.length,
     })
-    showNotice('区块已创建')
+  } catch (error) {
+    showToast(parseApiError(error), 'error')
+    saving.value = false
+    return
+  }
+
+  const createdId = created?.documentId || ''
+  if (createdId && !getSectionById(createdId)) {
+    applySections([...sections.value, {
+      title: '新区块',
+      headingLevel: 'sub-heading',
+      noJumplink: false,
+      sortOrder: sections.value.length,
+      articles: [],
+      featureArticle: null,
+      ...created,
+    }])
+  }
+
+  try {
     await reloadSections()
-    // Select the newly created section
-    selectedSectionIndex.value = sections.value.length - 1
-  } catch (e) {
-    showNotice(parseApiError(e), true)
+    if (createdId && getSectionById(createdId)) selectSection(createdId)
+    showToast('区块已创建', 'success')
+  } catch {
+    if (createdId && getSectionById(createdId)) selectSection(createdId)
+    showToast('区块已创建，但列表刷新失败，请重新加载核对', 'info')
   } finally {
     saving.value = false
   }
-}
-
-function onEditSection(i) {
-  selectedSectionIndex.value = i
-}
-
-function getSelectedFeatureDocId() {
-  if (selectedSectionIndex.value < 0) return ''
-  const sec = sections.value[selectedSectionIndex.value]
-  if (!sec.featureArticle) return ''
-  return typeof sec.featureArticle === 'string' ? sec.featureArticle : sec.featureArticle.documentId || ''
 }
 
 const showDeleteConfirm = ref(false)
 const deleteConfirmMessage = ref('')
-const pendingDeleteIndex = ref(-1)
+const pendingDeleteId = ref('')
 
-function onRemoveSection(i) {
-  const sec = sections.value[i]
-  deleteConfirmMessage.value = `确定删除区块“${sec.title || '（未命名）'}”吗？此操作不会删除区块内的文章。`
-  pendingDeleteIndex.value = i
+function onRemoveSection(documentId) {
+  const section = getSectionById(documentId)
+  if (!section || mutationPending.value) return
+  pendingDeleteId.value = documentId
+  deleteConfirmMessage.value = `确定删除区块“${section.title || '（未命名）'}”吗？此操作不会删除区块内的文章。`
   showDeleteConfirm.value = true
 }
 
-function onConfirmDeleteSection() {
+function closeDeleteDialog() {
   showDeleteConfirm.value = false
-  if (pendingDeleteIndex.value >= 0) {
-    doRemoveSection(pendingDeleteIndex.value)
-    pendingDeleteIndex.value = -1
-  }
+  pendingDeleteId.value = ''
 }
 
-async function doRemoveSection(i) {
-  const sec = sections.value[i]
+async function onConfirmDeleteSection() {
+  const documentId = pendingDeleteId.value
+  showDeleteConfirm.value = false
+  pendingDeleteId.value = ''
+  if (!documentId) return
+  await doRemoveSection(documentId)
+}
+
+async function doRemoveSection(documentId) {
+  if (!getSectionById(documentId) || mutationPending.value) return
   saving.value = true
   try {
-    await cmDelete(props.token, HS_UID, sec.documentId)
-    showNotice('区块已删除')
-    selectedSectionIndex.value = -1
+    await cmDelete(props.token, HS_UID, documentId)
+  } catch (error) {
+    showToast(parseApiError(error), 'error')
+    saving.value = false
+    return
+  }
+
+  applySections(sections.value.filter(section => section.documentId !== documentId))
+  try {
     await reloadSections()
-  } catch (e) {
-    showNotice(parseApiError(e), true)
+    showToast('区块已删除', 'success')
+  } catch {
+    showToast('区块已删除，但列表刷新失败，请重新加载核对', 'info')
   } finally {
     saving.value = false
   }
 }
 
-// Article Order
-function toggleOrderSection(si) {
-  const newSet = new Set(expandedOrderSections.value)
-  if (newSet.has(si)) newSet.delete(si)
-  else newSet.add(si)
-  expandedOrderSections.value = newSet
-  selectedOrderSection.value = si
+function toggleOrderSection(documentId) {
+  const next = new Set(expandedOrderSectionIds.value)
+  if (next.has(documentId)) next.delete(documentId)
+  else next.add(documentId)
+  expandedOrderSectionIds.value = next
+  selectedOrderSectionId.value = documentId
 }
 
-function toggleAddArticleDropdown(si) {
-  addArticleOpen.value = addArticleOpen.value === si ? -1 : si
+function getAvailableArticlesForSection(section) {
+  const existingIds = new Set(section.articles?.map(getDocumentId).filter(Boolean) || [])
+  const featureId = getDocumentId(section.featureArticle)
+  if (featureId) existingIds.add(featureId)
+  return publishedArticles.value.filter(article => !existingIds.has(article.documentId))
 }
 
-function getAvailableArticlesForSection(sec) {
-  // Only published articles, not already in this section's article list and not the feature article
-  const existingIds = new Set()
-  if (sec.articles && Array.isArray(sec.articles)) {
-    sec.articles.forEach(a => {
-      existingIds.add(typeof a === 'string' ? a : a.documentId)
-    })
-  }
-  if (sec.featureArticle) {
-    const faId = typeof sec.featureArticle === 'string' ? sec.featureArticle : sec.featureArticle.documentId
-    if (faId) existingIds.add(faId)
-  }
-  return publishedArticles.value.filter(a => !existingIds.has(a.documentId))
-}
-
-async function addArticleToSection(si, docId) {
-  if (saving.value) return
-  addArticleOpen.value = -1
-  const sec = sections.value[si]
-  const currentArts = sec.articles && Array.isArray(sec.articles) ? sec.articles : []
-  const currentIds = currentArts.map(a => typeof a === 'string' ? a : a.documentId)
-  if (currentIds.includes(docId)) return // already in section
-  const newIds = [...currentIds, docId]
+async function persistArticleList(documentId, nextArticles, successMessage) {
+  const section = getSectionById(documentId)
+  if (!section || mutationPending.value) return false
+  const articleIds = nextArticles.map(article => ({ documentId: getDocumentId(article) })).filter(item => item.documentId)
   saving.value = true
   try {
-    await cmUpdate(props.token, HS_UID, sec.documentId, {
-      articles: { set: newIds.map(id => ({ documentId: id })) }
-    })
+    await cmUpdate(props.token, HS_UID, documentId, { articles: { set: articleIds } })
+  } catch (error) {
+    showToast(parseApiError(error), 'error')
+    saving.value = false
+    return false
+  }
+
+  sections.value = sections.value.map(item => item.documentId === documentId ? { ...item, articles: nextArticles } : item)
+  try {
     await reloadSections()
-    showNotice('文章已添加到区块')
-  } catch (e) {
-    showNotice(parseApiError(e), true)
+    showToast(successMessage, 'success')
+  } catch {
+    showToast(`${successMessage}，但列表刷新失败，请重新加载核对`, 'info')
   } finally {
     saving.value = false
   }
+  return true
 }
 
-async function removeArticleFromSection(si, art) {
-  if (saving.value) return
-  const sec = sections.value[si]
-  if (!sec.articles || !Array.isArray(sec.articles)) return
-  const artDocId = typeof art === 'string' ? art : art.documentId
-  const newArts = sec.articles.filter(a => {
-    const id = typeof a === 'string' ? a : a.documentId
-    return id !== artDocId
-  })
-  const newIds = newArts.map(a => typeof a === 'string' ? a : a.documentId)
-  saving.value = true
-  try {
-    await cmUpdate(props.token, HS_UID, sec.documentId, {
-      articles: { set: newIds.map(id => ({ documentId: id })) }
-    })
-    await reloadSections()
-    showNotice('文章已从区块中移除')
-  } catch (e) {
-    showNotice(parseApiError(e), true)
-  } finally {
-    saving.value = false
+async function addArticleToSection(documentId, articleId) {
+  const section = getSectionById(documentId)
+  const article = resolveArticle(articleId)
+  if (!section || !article?.documentId || mutationPending.value) return
+  const current = getRegularArticles(section)
+  if (current.some(item => item.documentId === articleId)) {
+    showToast('该文章已在此区块中', 'info')
+    return
   }
+  const succeeded = await persistArticleList(documentId, [...current, article], '文章已添加到区块')
+  if (succeeded) addArticleSelections[documentId] = ''
+}
+
+async function removeArticleFromSection(documentId, articleId) {
+  const section = getSectionById(documentId)
+  if (!section || mutationPending.value) return
+  const next = getRegularArticles(section).filter(article => article.documentId !== articleId)
+  await persistArticleList(documentId, next, '文章已从区块中移除')
+}
+
+function getArticleTimestamp(article) {
+  const time = new Date(getArticleDate(article)).getTime()
+  return Number.isFinite(time) ? time : 0
+}
+
+async function runSequentialUpdates(updates, onSuccess) {
+  let completed = 0
+  for (const update of updates) {
+    try {
+      await cmUpdate(props.token, HS_UID, update.documentId, update.payload)
+      completed++
+      onSuccess?.(update)
+    } catch (error) {
+      return { completed, total: updates.length, error }
+    }
+  }
+  return { completed, total: updates.length, error: null }
+}
+
+async function reportPartialBatch(label, result) {
+  let refreshed = false
+  try {
+    await reloadSections()
+    refreshed = true
+  } catch { /* refreshError 已提供重试入口 */ }
+  const detail = refreshed ? '已重新加载服务端数据' : '列表刷新失败，请重新加载核对'
+  showToast(`${label}未全部保存（${result.completed}/${result.total}），${detail}`, 'error')
 }
 
 async function resetArticleOrder() {
-  if (saving.value) return
-  const sectionsToReset = sections.value.filter(sec => Array.isArray(sec.articles) && sec.articles.length > 1)
-  if (!sectionsToReset.length) {
-    showNotice('当前没有需要重新排序的文章')
+  if (mutationPending.value) return
+  const updates = []
+  for (const section of sections.value) {
+    const current = getRegularArticles(section)
+    if (current.length < 2) continue
+    const sorted = [...current].sort((a, b) => getArticleTimestamp(b) - getArticleTimestamp(a) || a.documentId.localeCompare(b.documentId))
+    if (sorted.map(article => article.documentId).join('|') === current.map(article => article.documentId).join('|')) continue
+    updates.push({
+      documentId: section.documentId,
+      payload: { articles: { set: sorted.map(article => ({ documentId: article.documentId })) } },
+      articles: sorted,
+    })
+  }
+  if (!updates.length) {
+    showToast('文章已经按默认顺序排列', 'info')
     return
   }
 
   saving.value = true
-  try {
-    await Promise.all(sectionsToReset.map(sec => {
-      const sortedArticles = [...sec.articles].sort((a, b) => {
-        const timeA = new Date(resolveArticle(a).createdAt || 0).getTime() || 0
-        const timeB = new Date(resolveArticle(b).createdAt || 0).getTime() || 0
-        return timeB - timeA
-      })
-      const articleIds = sortedArticles.map(article => ({
-        documentId: typeof article === 'string' ? article : article.documentId,
-      }))
-      return cmUpdate(props.token, HS_UID, sec.documentId, { articles: { set: articleIds } })
-    }))
-    await reloadSections()
-    showNotice('已按发布时间从新到旧恢复文章顺序')
-  } catch (e) {
-    showNotice(parseApiError(e), true)
-  } finally {
-    saving.value = false
+  const result = await runSequentialUpdates(updates, update => {
+    sections.value = sections.value.map(section => section.documentId === update.documentId ? { ...section, articles: update.articles } : section)
+  })
+  if (result.error) {
+    await reportPartialBatch('默认排序', result)
+  } else {
+    try {
+      await reloadSections()
+      showToast('已按文章日期从新到旧恢复默认顺序', 'success')
+    } catch {
+      showToast('默认排序已保存，但列表刷新失败，请重新加载核对', 'info')
+    }
   }
+  saving.value = false
 }
 
-// Section drag-and-drop
-let dragSectionIndex = -1
+let dragSectionId = ''
 
-function onSectionDragStart(e, si) {
-  if (saving.value) {
-    e.preventDefault()
+function onSectionDragStart(event, documentId) {
+  if (mutationPending.value || settingsDirty.value) {
+    event.preventDefault()
     return
   }
-  dragSectionIndex = si
-  e.dataTransfer.effectAllowed = 'move'
-  e.dataTransfer.setData('text/plain', 'section')
-}
-
-function onSectionDragOver(e, si) {
-  e.dataTransfer.dropEffect = 'move'
-}
-
-async function onSectionDrop(e, si) {
-  const fromIndex = dragSectionIndex
-  dragSectionIndex = -1
-  if (saving.value || fromIndex < 0 || fromIndex === si) return
-
-  const previousSections = sections.value
-  const reorderedSections = [...previousSections]
-  const [moved] = reorderedSections.splice(fromIndex, 1)
-  reorderedSections.splice(si, 0, moved)
-  const nextSections = reorderedSections.map((sec, index) => ({ ...sec, sortOrder: index }))
-  sections.value = nextSections
-  saving.value = true
-  let persisted = false
-
-  try {
-    await Promise.all(nextSections.map(sec =>
-      cmUpdate(props.token, HS_UID, sec.documentId, { sortOrder: sec.sortOrder })
-    ))
-    persisted = true
-    await reloadSections()
-    showNotice('区块顺序已更新')
-  } catch (e) {
-    if (!persisted) sections.value = previousSections
-    showNotice(persisted ? '区块顺序已保存，但列表刷新失败，请刷新页面' : parseApiError(e), true)
-  } finally {
-    saving.value = false
+  dragSectionId = documentId
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', 'home-section')
   }
 }
 
-// Article drag-and-drop (within same section)
-let dragArticleInfo = { sectionIdx: -1, articleIdx: -1 }
+function onSectionDragOver(event) {
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+}
 
-function onArticleDragStart(e, si, ai) {
-  if (saving.value) {
-    e.preventDefault()
+async function onSectionDrop(event, targetId) {
+  const sourceId = dragSectionId
+  dragSectionId = ''
+  if (sourceId) await reorderSections(sourceId, targetId)
+}
+
+async function moveSection(documentId, direction) {
+  const index = sections.value.findIndex(section => section.documentId === documentId)
+  const target = sections.value[index + direction]
+  if (index < 0 || !target) return
+  await reorderSections(documentId, target.documentId)
+}
+
+async function reorderSections(sourceId, targetId) {
+  if (mutationPending.value || sourceId === targetId) return
+  if (settingsDirty.value) {
+    showToast('请先保存或放弃当前区块的更改', 'info')
     return
   }
-  dragArticleInfo = { sectionIdx: si, articleIdx: ai }
-  e.dataTransfer.effectAllowed = 'move'
-  e.dataTransfer.setData('text/plain', 'article')
-}
+  const previous = sections.value
+  const fromIndex = previous.findIndex(section => section.documentId === sourceId)
+  const targetIndex = previous.findIndex(section => section.documentId === targetId)
+  if (fromIndex < 0 || targetIndex < 0) return
 
-function onArticleDragOver(e, si, ai) {
-  e.dataTransfer.dropEffect = 'move'
-}
-
-async function onArticleDrop(e, si, ai) {
-  const { sectionIdx, articleIdx } = dragArticleInfo
-  dragArticleInfo = { sectionIdx: -1, articleIdx: -1 }
-  if (saving.value || sectionIdx < 0 || (sectionIdx === si && articleIdx === ai)) return
-  // 目前仅支持同一区块内排序
-  if (sectionIdx !== si) return
-  const sec = sections.value[si]
-  if (!Array.isArray(sec?.articles)) return
-
-  const previousArticles = [...sec.articles]
-  const reorderedArticles = [...previousArticles]
-  const [moved] = reorderedArticles.splice(articleIdx, 1)
-  if (!moved) return
-  reorderedArticles.splice(ai, 0, moved)
-  sec.articles = reorderedArticles
-  const articleIds = reorderedArticles.map(article => ({
-    documentId: typeof article === 'string' ? article : article.documentId,
-  }))
+  const reordered = [...previous]
+  const [moved] = reordered.splice(fromIndex, 1)
+  reordered.splice(targetIndex, 0, moved)
+  const next = reordered.map((section, index) => ({ ...section, sortOrder: index }))
+  const updates = next
+    .filter(section => previous.find(item => item.documentId === section.documentId)?.sortOrder !== section.sortOrder)
+    .map(section => ({ documentId: section.documentId, payload: { sortOrder: section.sortOrder } }))
 
   saving.value = true
-  let persisted = false
-  try {
-    await cmUpdate(props.token, HS_UID, sec.documentId, { articles: { set: articleIds } })
-    persisted = true
-    await reloadSections()
-    showNotice('文章顺序已更新')
-  } catch (e) {
-    if (!persisted) sec.articles = previousArticles
-    showNotice(persisted ? '文章顺序已保存，但列表刷新失败，请刷新页面' : parseApiError(e), true)
-  } finally {
-    saving.value = false
+  const result = await runSequentialUpdates(updates)
+  if (result.error) {
+    await reportPartialBatch('区块顺序', result)
+  } else {
+    sections.value = next
+    try {
+      await reloadSections()
+      showToast('区块顺序已更新', 'success')
+    } catch {
+      showToast('区块顺序已保存，但列表刷新失败，请重新加载核对', 'info')
+    }
   }
+  saving.value = false
+}
+
+const dragArticle = reactive({ sectionId: '', articleId: '' })
+
+function clearArticleDrag() {
+  dragArticle.sectionId = ''
+  dragArticle.articleId = ''
+}
+
+function onArticleDragStart(event, sectionId, articleId) {
+  if (mutationPending.value) {
+    event.preventDefault()
+    return
+  }
+  dragArticle.sectionId = sectionId
+  dragArticle.articleId = articleId
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('text/plain', 'home-article')
+  }
+}
+
+function onArticleDragOver(event) {
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
+}
+
+async function onArticleDrop(event, targetSectionId, targetArticleId) {
+  const { sectionId, articleId } = dragArticle
+  clearArticleDrag()
+  if (sectionId !== targetSectionId || !articleId || articleId === targetArticleId || mutationPending.value) return
+  const section = getSectionById(sectionId)
+  const current = getRegularArticles(section)
+  const fromIndex = current.findIndex(article => article.documentId === articleId)
+  const targetIndex = current.findIndex(article => article.documentId === targetArticleId)
+  if (fromIndex < 0 || targetIndex < 0) return
+  const reordered = [...current]
+  const [moved] = reordered.splice(fromIndex, 1)
+  reordered.splice(targetIndex, 0, moved)
+  await persistArticleList(sectionId, reordered, '文章顺序已更新')
+}
+
+async function moveArticle(sectionId, articleId, direction) {
+  const section = getSectionById(sectionId)
+  const current = getRegularArticles(section)
+  const index = current.findIndex(article => article.documentId === articleId)
+  const targetIndex = index + direction
+  if (index < 0 || targetIndex < 0 || targetIndex >= current.length) return
+  const reordered = [...current]
+  const [moved] = reordered.splice(index, 1)
+  reordered.splice(targetIndex, 0, moved)
+  await persistArticleList(sectionId, reordered, '文章顺序已更新')
 }
 </script>
 
@@ -952,7 +1110,7 @@ async function onArticleDrop(e, si, ai) {
 .skeleton {
   background: linear-gradient(90deg, var(--md-sys-color-surface-container-high, #ece6f0) 25%, var(--md-sys-color-outline-variant, #e6e0e9) 50%, var(--md-sys-color-surface-container-high, #ece6f0) 75%);
   background-size: 200% 100%;
-  animation: skeleton-shimmer 1.5s var(--md-sys-motion-easing-standard-accelerate)-out infinite;
+  animation: skeleton-shimmer 1.5s linear infinite;
   border-radius: var(--md-sys-shape-corner-small);
 }
 
@@ -2421,6 +2579,203 @@ async function onArticleDrop(e, si, ai) {
 :global([data-theme="dark"] .csm-dialog) { background: var(--md-sys-color-surface-container-high, #2b2930); border: 1px solid var(--md-sys-color-outline-variant, #49454f); }
 :global([data-theme="dark"] .csm-dialog__title) { color: var(--md-sys-color-on-surface, #e6e1e5); }
 :global([data-theme="dark"] .csm-dialog__body) { color: var(--md-sys-color-on-surface-variant, #cac4d0); }
+
+/* ======== 首页布局工作流：加载、操作与响应式补全 ======== */
+.csm-skeleton-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(280px, 3fr);
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.csm-load-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 64px 24px;
+  border: 1px dashed var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  text-align: center;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.csm-load-state__icon { font-size: 40px; }
+.csm-load-state h2 { margin: 0; color: var(--md-sys-color-on-surface); font-size: 20px; }
+.csm-load-state p { margin: 0 0 8px; }
+
+.csm-refresh-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.csm-refresh-notice > .material-symbols-rounded { font-size: 24px; }
+.csm-refresh-notice strong { display: block; margin-bottom: 2px; }
+.csm-refresh-notice p { margin: 0; font-size: 13px; line-height: 1.5; }
+
+.csm-section-row { cursor: default; }
+.csm-section-row__select {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.csm-section-row__top { flex-wrap: wrap; min-width: 0; }
+.csm-section-row__name { min-width: 0; overflow-wrap: anywhere; }
+.csm-section-row__actions,
+.csm-order-section__actions,
+.csm-order-article__actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.csm-icon-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+.csm-icon-btn--remove { opacity: 1; }
+
+.csm-order-section__toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-small);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.csm-order-section__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csm-order-article__num .material-symbols-rounded { font-size: 14px; }
+.csm-order-add { padding-top: 16px; }
+.csm-order-add .csm-field-label { display: block; }
+.csm-order-add__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.csm-native-select { min-width: 0; cursor: pointer; }
+.csm-native-select:disabled { opacity: 0.38; cursor: not-allowed; }
+.csm-field-group--full { grid-column: 1 / -1; }
+.csm-settings-card { margin-top: 16px; }
+
+.csm-section-row__select:focus-visible,
+.csm-order-section__toggle:focus-visible,
+.csm-add-cta:focus-visible,
+.csm-tab:focus-visible,
+.csm-native-select:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+
+.csm-input:focus { box-shadow: none; }
+.csm-input:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 1px;
+}
+
+.csm-preview__group + .csm-preview__group {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.csm-preview__group-title {
+  margin: 0;
+  color: var(--md-sys-color-on-surface);
+  font-family: 'Google Sans', 'Noto Sans SC', sans-serif;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.csm-delete-dialog {
+  width: min(420px, calc(100vw - 48px));
+  max-width: calc(100vw - 48px);
+}
+
+.csm-spin { animation: spin 1s linear infinite; }
+
+@media (max-width: 1024px) {
+  .csm-skeleton-layout { grid-template-columns: 1fr; }
+  .csm-main,
+  .csm-preview { width: 100%; box-sizing: border-box; }
+}
+
+@media (max-width: 640px) {
+  .csm { padding: 16px 12px; }
+  .csm-tabs { overflow-x: auto; }
+  .csm-card,
+  .csm-preview { padding: 16px; }
+  .csm-section-row { gap: 4px; padding: 8px; }
+  .csm-section-row__select { gap: 8px; }
+  .csm-section-row__top { gap: 4px; }
+  .csm-order-section__header { gap: 4px; padding: 8px; }
+  .csm-order-section__toggle { gap: 6px; }
+  .csm-order-articles { padding-left: 0; }
+  .csm-order-article { flex-wrap: wrap; padding: 10px 12px; }
+  .csm-order-article__actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    padding-top: 4px;
+  }
+  .csm-order-add__controls { grid-template-columns: 1fr; }
+  .csm-order-add__controls .csm-btn { width: 100%; }
+  .csm-preview__header { flex-wrap: wrap; gap: 12px; }
+  .csm-grid-cards { grid-template-columns: 1fr !important; }
+  .csm-refresh-notice { grid-template-columns: auto minmax(0, 1fr); }
+  .csm-refresh-notice .csm-btn { grid-column: 1 / -1; justify-self: start; }
+  .csm-form-actions { flex-wrap: wrap; }
+  .csm-load-state { padding: 48px 16px; }
+}
+
+@media (max-width: 480px) {
+  .csm-section-row__select .csm-section-row__badge,
+  .csm-order-section__toggle > .csm-section-row__badge,
+  .csm-order-section__toggle > .csm-order-section__drag { display: none; }
+  .csm-order-section__name { flex: 1; }
+  .csm-order-section__chevron { margin-left: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .csm,
+  .csm * {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}
 </style>
 
 <style>

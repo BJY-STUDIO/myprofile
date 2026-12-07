@@ -24,6 +24,7 @@ export function useAdminLoader() {
   // 数据加载状态
   const dataLoaded = ref(false)  // 数据是否就绪（控制骨架/内容切换）
   const dataEmpty = ref(false)   // 数据为空
+  const loadError = ref(null)    // 最后一次加载错误；空结果不属于错误
 
   // fadeIn 控制
   const fadeInActive = ref(false)
@@ -102,16 +103,17 @@ export function useAdminLoader() {
    * @param {function} onSuccess - 成功回调(results)
    * @param {function} onEmpty - 空结果回调（可选，默认也走 onSuccess）
    */
-  async function loadWithRetry(token, uid, params, onSuccess, onEmpty) {
+  async function loadWithRetry(token, uid, params, onSuccess, onEmpty, fetchList = cmList) {
     dataLoaded.value = false
     dataEmpty.value = false
+    loadError.value = null
     fadeInActive.value = false
 
     startProgressAnimation(0, 0.2)
 
     // 首次尝试
     try {
-      const { results } = await cmList(token, uid, params)
+      const { results } = await fetchList(token, uid, params)
       if (results.length > 0) {
         onSuccess(results)
         transitionToLoaded(false)
@@ -125,6 +127,7 @@ export function useAdminLoader() {
     } catch (e) {
       // Token 过期，立即中断，不重试
       if (e instanceof AuthExpiredError) {
+        loadError.value = e
         transitionToLoaded(true)
         return
       }
@@ -141,7 +144,7 @@ export function useAdminLoader() {
       onRetryAttempt(attempt)
 
       try {
-        const { results } = await cmList(token, uid, params)
+        const { results } = await fetchList(token, uid, params)
         if (results.length > 0) {
           onSuccess(results)
           transitionToLoaded(false)
@@ -154,6 +157,7 @@ export function useAdminLoader() {
       } catch (e) {
         // Token 过期，立即中断重试
         if (e instanceof AuthExpiredError) {
+          loadError.value = e
           transitionToLoaded(true)
           return
         }
@@ -163,6 +167,7 @@ export function useAdminLoader() {
 
     // 所有重试都失败
     console.error(`[adminLoader] ${uid} 加载失败，已耗尽所有重试`)
+    loadError.value = new Error(`Failed to load ${uid}`)
     transitionToLoaded(true)
   }
 
@@ -173,6 +178,12 @@ export function useAdminLoader() {
    * @returns {string|null} 成功返回 token，耗尽返回 null
    */
   async function loginWithRetry(loginFn, onStatus) {
+    const isRetryable = (error) => {
+      const status = Number(error?.status)
+      // 账号、密码、权限等 4xx 错误不会因冷启动重试而改变。
+      return !(Number.isFinite(status) && status >= 400 && status < 500)
+    }
+
     startProgressAnimation(0, 0.2)
     try {
       const token = await loginFn()
@@ -180,6 +191,10 @@ export function useAdminLoader() {
       transitionToLoaded(true)
       return null
     } catch (e) {
+      if (!isRetryable(e)) {
+        transitionToLoaded(true)
+        throw e
+      }
       console.warn('[adminLoader] 首次登录失败，启动冷启动重试:', e?.message)
       let attempt = 0
       while (attempt < MAX_RETRY_ATTEMPTS) {
@@ -192,7 +207,11 @@ export function useAdminLoader() {
         try {
           const token = await loginFn()
           if (token) return token
-        } catch {
+        } catch (retryError) {
+          if (!isRetryable(retryError)) {
+            transitionToLoaded(true)
+            throw retryError
+          }
           console.warn(`[adminLoader] 重试 ${attempt}/${MAX_RETRY_ATTEMPTS} 失败`)
         }
       }
@@ -205,9 +224,9 @@ export function useAdminLoader() {
    * 静默重新加载（不显示进度条和骨架，仅刷新数据）
    * 用于 CRUD 操作后刷新列表
    */
-  async function silentReload(token, uid, params, onSuccess) {
+  async function silentReload(token, uid, params, onSuccess, fetchList = cmList) {
     try {
-      const { results } = await cmList(token, uid, params)
+      const { results } = await fetchList(token, uid, params)
       onSuccess(results)
     } catch (e) {
       console.error(`[adminLoader] 静默重载 ${uid} 失败:`, e)
@@ -225,6 +244,7 @@ export function useAdminLoader() {
   async function loadCustom(fetchFn, onSuccess, isEmptyFn) {
     dataLoaded.value = false
     dataEmpty.value = false
+    loadError.value = null
     fadeInActive.value = false
 
     startProgressAnimation(0, 0.2)
@@ -241,6 +261,7 @@ export function useAdminLoader() {
       console.warn('[adminLoader] 首次加载结果为空，启动重试')
     } catch (e) {
       if (e instanceof AuthExpiredError) {
+        loadError.value = e
         transitionToLoaded(true)
         return
       }
@@ -266,6 +287,7 @@ export function useAdminLoader() {
         console.warn(`[adminLoader] 重试 ${attempt}/${MAX_RETRY_ATTEMPTS} 结果为空`)
       } catch (e) {
         if (e instanceof AuthExpiredError) {
+          loadError.value = e
           transitionToLoaded(true)
           return
         }
@@ -275,6 +297,7 @@ export function useAdminLoader() {
 
     // 所有重试都失败或结果持续为空
     console.error('[adminLoader] 自定义加载失败，已耗尽所有重试')
+    loadError.value = new Error('Custom admin data loading failed')
     transitionToLoaded(true)
   }
 
@@ -304,6 +327,7 @@ export function useAdminLoader() {
     progressBuffer,
     dataLoaded,
     dataEmpty,
+    loadError,
     fadeInActive,
     // 方法
     loadWithRetry,

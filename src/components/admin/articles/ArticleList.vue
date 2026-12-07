@@ -1,7 +1,7 @@
 <template>
   <div class="am-list-wrapper">
     <!-- 顶部栏（共享组件） -->
-    <AdminTopbar @new-article="$emit('create')" />
+    <AdminTopbar @new-article="$emit('create')" @search="focusArticleSearch" />
 
     <!-- 两栏布局：子导航 + 主内容 -->
     <div class="am-layout">
@@ -30,7 +30,7 @@
         <div class="am-subnav__group">
           <div class="am-subnav__group-header">
             <span class="am-subnav__group-title am-subnav__group-title--small">分类</span>
-            <button class="am-subnav__group-edit" aria-label="编辑分类颜色" @click="showTagColorDialog = true">
+            <button class="am-subnav__group-edit" aria-label="编辑分类颜色" @click="openTagColorDialog">
               <span class="material-symbols-rounded">edit</span>
             </button>
           </div>
@@ -67,7 +67,7 @@
         <div class="am-filter-bar">
           <div class="am-filter-bar__search">
             <span class="material-symbols-rounded">search</span>
-            <input v-model="searchQuery" type="text" placeholder="搜索文章…" class="am-filter-bar__search-input" />
+            <input ref="searchInputRef" v-model="searchQuery" type="search" aria-label="搜索文章" placeholder="搜索文章…" class="am-filter-bar__search-input" />
           </div>
           <button class="am-sort-btn" @click="toggleSort">
             <span class="material-symbols-rounded">{{ sortAsc ? 'arrow_upward' : 'arrow_downward' }}</span>
@@ -86,7 +86,7 @@
             @click="onRowClick(art)"
           >
             <label class="am-checkbox" @click.stop>
-              <input type="checkbox" :checked="selectedIds.has(art.documentId)" @change="toggleSelect(art.documentId)" />
+              <input type="checkbox" :checked="selectedIds.has(art.documentId)" :aria-label="'选择文章：' + (art.title || '无标题')" @change="toggleSelect(art.documentId)" />
               <span class="am-checkbox__box"></span>
             </label>
             <div class="am-article-row__col-article">
@@ -114,8 +114,8 @@
               <span v-if="getTagOverflowCount(art.tags) > 0" class="am-tag-overflow">+{{ getTagOverflowCount(art.tags) }}</span>
               <span v-else-if="art.tags && art.tags.length === 0" class="am-article-row__col-tags-placeholder">—</span>
             </span>
-            <button class="am-article-row__menu" @click.stop aria-label="更多操作">
-              <span class="material-symbols-rounded">more_vert</span>
+            <button class="am-article-row__menu" @click.stop="onRowClick(art)" :aria-label="'编辑文章：' + (art.title || '无标题')" title="编辑文章">
+              <span class="material-symbols-rounded">edit</span>
             </button>
           </div>
         </div>
@@ -124,39 +124,36 @@
         <div v-if="filteredArticles.length" class="am-bottom-bar">
           <div class="am-bottom-bar__left">
             <label class="am-checkbox">
-              <input type="checkbox" :checked="allSelected" @change="toggleSelectAll($event)" />
+              <input type="checkbox" :checked="allSelected" aria-label="选择本页文章" @change="toggleSelectAll($event)" />
               <span class="am-checkbox__box"></span>
             </label>
             <span class="am-bottom-bar__count">已选 {{ selectedIds.size }} 项</span>
             <div class="am-bottom-bar__actions">
               <template v-if="publishedFilter === 'trash'">
-                <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkRestore">
+                <button class="am-bottom-bar__btn" :disabled="bulkBusy || selectedIds.size === 0" @click="bulkRestore">
                   <span class="material-symbols-rounded">restore_from_trash</span>
                   恢复
                 </button>
-                <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
+                <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="bulkBusy || selectedIds.size === 0" @click="bulkDelete">
                   <span class="material-symbols-rounded">delete_forever</span>
                   彻底删除
                 </button>
               </template>
               <template v-else>
-                <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="bulkPublish">
+                <button class="am-bottom-bar__btn" :disabled="bulkBusy || selectedIds.size === 0" @click="bulkPublish">
                   <span class="material-symbols-rounded">publish</span>
-                  发布
+                  {{ bulkBusy ? '发布中…' : '发布' }}
                 </button>
-                <button class="am-bottom-bar__btn" :disabled="selectedIds.size === 0" @click="selectedIds.clear()">取消选择</button>
-                <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="selectedIds.size === 0" @click="bulkDelete">
+                <button class="am-bottom-bar__btn" :disabled="bulkBusy || selectedIds.size === 0" @click="selectedIds.clear()">取消选择</button>
+                <button class="am-bottom-bar__btn am-bottom-bar__btn--danger" :disabled="bulkBusy || selectedIds.size === 0" @click="bulkDelete">
                   <span class="material-symbols-rounded">delete</span>
                   移至回收站
-                </button>
-                <button class="am-bottom-bar__btn am-bottom-bar__btn--icon" :disabled="selectedIds.size === 0" aria-label="更多操作">
-                  <span class="material-symbols-rounded">more_horiz</span>
                 </button>
               </template>
             </div>
           </div>
           <div class="am-pagination">
-            <button class="am-pagination__btn" :disabled="currentPage <= 1" @click="currentPage--">
+            <button class="am-pagination__btn" :disabled="currentPage <= 1" aria-label="上一页" @click="currentPage--">
               <span class="material-symbols-rounded">chevron_left</span>
             </button>
             <button
@@ -166,7 +163,7 @@
               :class="{ 'am-pagination__page--active': p === currentPage }"
               @click="currentPage = p"
             >{{ p }}</button>
-            <button class="am-pagination__btn" :disabled="currentPage >= totalPages" @click="currentPage++">
+            <button class="am-pagination__btn" :disabled="currentPage >= totalPages" aria-label="下一页" @click="currentPage++">
               <span class="material-symbols-rounded">chevron_right</span>
             </button>
           </div>
@@ -175,41 +172,43 @@
         <!-- 空状态 -->
         <div v-else class="am-empty">
           <span class="material-symbols-rounded am-empty__icon">article</span>
-          <p class="am-empty__title">暂无文章</p>
-          <p class="am-empty__desc">点击右上角「新建文章」创建第一篇文章</p>
+          <p class="am-empty__title">{{ emptyTitle }}</p>
+          <p class="am-empty__desc">{{ emptyDescription }}</p>
         </div>
       </div>
     </div>
 
     <!-- Tag 颜色编辑对话框 -->
-    <div v-if="showTagColorDialog" class="am-native-dialog-overlay" @click.self="showTagColorDialog = false">
-      <div class="am-native-dialog am-native-dialog--wide">
-        <div class="am-native-dialog__headline">编辑分类颜色</div>
+    <div v-if="showTagColorDialog" class="am-native-dialog-overlay" @click.self="closeTagColorDialog">
+      <div ref="tagColorDialogRef" class="am-native-dialog am-native-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="tag-color-dialog-title" tabindex="-1">
+        <div id="tag-color-dialog-title" class="am-native-dialog__headline">编辑分类颜色</div>
         <div class="am-native-dialog__content">
-          <div style="display:flex;flex-direction:column;gap:12px;min-width:320px;">
+          <div class="am-tag-color-list">
             <div
               v-for="cat in subnavCategories"
               :key="cat.value"
-              style="display:flex;align-items:center;gap:12px;"
+              class="am-tag-color-row"
             >
               <span class="am-subnav__cat-dot" :style="{ background: PRESET_COLORS[customTagColors[cat.value] !== undefined ? customTagColors[cat.value] : getTagColorIndex(cat.label)].color }"></span>
-              <span style="flex:1;font-size:14px;">{{ cat.label }}</span>
-              <div style="display:flex;gap:4px;">
+              <span class="am-tag-color-label">{{ cat.label }}</span>
+              <div class="am-tag-color-options">
                 <button
                   v-for="(preset, pi) in PRESET_COLORS"
                   :key="pi"
+                  type="button"
                   class="tag-color-dot-btn"
                   :class="{ 'tag-color-dot-btn--active': (customTagColors[cat.value] !== undefined ? customTagColors[cat.value] : getTagColorIndex(cat.label)) === pi }"
                   :style="{ background: preset.color }"
                   @click="customTagColors[cat.value] = pi; saveCustomTagColors()"
-                  :aria-label="'颜色 ' + pi"
+                  :aria-label="cat.label + ' 颜色 ' + (pi + 1)"
+                  :aria-pressed="(customTagColors[cat.value] !== undefined ? customTagColors[cat.value] : getTagColorIndex(cat.label)) === pi"
                 ></button>
               </div>
             </div>
           </div>
         </div>
         <div class="am-native-dialog__actions">
-          <button class="am-native-dialog__btn" @click="showTagColorDialog = false">完成</button>
+          <button type="button" class="am-native-dialog__btn" data-dialog-initial-focus @click="closeTagColorDialog">完成</button>
         </div>
       </div>
     </div>
@@ -218,9 +217,11 @@
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
-import { cmDelete, cmPublish } from '@/services/articleService'
+import { useRoute, useRouter } from 'vue-router'
+import { cmPublish } from '@/services/articleService'
 import { useAdminToast } from '@/composables/useAdminToast'
 import { useArticleTrash } from '@/composables/useArticleTrash'
+import { useDialogFocus } from '@/composables/useDialogFocus'
 import AdminTopbar from '../AdminTopbar.vue'
 import AdminTag from '../AdminTag.vue'
 
@@ -230,6 +231,39 @@ const props = defineProps({
   reload: { type: Function, required: true },
 })
 const emit = defineEmits(['create', 'edit', 'bulk-delete-forever'])
+const route = useRoute()
+const router = useRouter()
+
+const searchInputRef = ref(null)
+const showTagColorDialog = ref(false)
+const tagColorDialogRef = ref(null)
+
+function openTagColorDialog() {
+  showTagColorDialog.value = true
+}
+
+function closeTagColorDialog() {
+  showTagColorDialog.value = false
+}
+
+useDialogFocus(showTagColorDialog, tagColorDialogRef, closeTagColorDialog)
+
+async function focusArticleSearch() {
+  await nextTick()
+  const input = searchInputRef.value
+  if (!input) return
+  input.focus({ preventScroll: true })
+  input.select()
+  if (route.query.focusSearch === '1') {
+    const query = { ...route.query }
+    delete query.focusSearch
+    await router.replace({ path: route.path, query })
+  }
+}
+
+watch(() => route.query.focusSearch, focus => {
+  if (focus === '1') focusArticleSearch()
+}, { immediate: true })
 
 // 双向绑定：父级通过 v-model:published-filter 注入/同步筛选状态（含 Dashboard 路由跳转）
 const publishedFilter = defineModel('publishedFilter', { default: 'all' })
@@ -246,6 +280,7 @@ const categoryFilter = ref('')
 const currentPage = ref(1)
 const pageSize = 7
 const selectedIds = ref(new Set())
+const bulkBusy = ref(false)
 
 // ===== 二级子导航状态 =====
 const activeSubnav = ref('all')
@@ -304,11 +339,15 @@ function showNotice(msg, isError = false) {
 }
 
 // ===== 筛选 =====
+const activeArticles = computed(() => {
+  const trashed = new Set(trashedArticles.value.map(a => a.documentId))
+  return props.articles.filter(a => !trashed.has(a.documentId))
+})
+
 const filteredArticles = computed(() => {
-  if (publishedFilter.value === 'trash') {
-    return trashedArticles.value
-  }
-  let result = props.articles.filter(a => !trashedArticles.value.includes(a))
+  let result = publishedFilter.value === 'trash'
+    ? [...trashedArticles.value]
+    : [...activeArticles.value]
   if (publishedFilter.value === 'published') result = result.filter(a => a.status === 'published')
   if (publishedFilter.value === 'draft') result = result.filter(a => a.status !== 'published')
   if (searchQuery.value) {
@@ -333,8 +372,8 @@ const filteredArticles = computed(() => {
   return result
 })
 
-const publishedCount = computed(() => props.articles.filter(a => a.status === 'published').length)
-const draftCount = computed(() => props.articles.filter(a => a.status !== 'published').length)
+const publishedCount = computed(() => activeArticles.value.filter(a => a.status === 'published').length)
+const draftCount = computed(() => activeArticles.value.filter(a => a.status !== 'published').length)
 
 function isArticlePublished(art) {
   return art && art.status === 'published'
@@ -351,15 +390,20 @@ function onRowClick(art) {
 
 // ===== 二级子导航数据 =====
 const subnavArticles = computed(() => [
-  { label: '全部文章', value: 'all', count: props.articles.length, filter: 'all' },
+  { label: '全部文章', value: 'all', count: activeArticles.value.length, filter: 'all' },
   { label: '草稿', value: 'drafts', count: draftCount.value, filter: 'draft' },
   { label: '已发布', value: 'published', count: publishedCount.value, filter: 'published' },
   { label: '回收站', value: 'trash', count: trashedArticles.value.length, filter: 'trash' },
 ])
 
+// 外部筛选（如 Dashboard 统计卡）与侧栏标题、选中态保持同步。
+watch(publishedFilter, (filter) => {
+  activeSubnav.value = subnavArticles.value.find(item => item.filter === filter)?.value || 'all'
+}, { immediate: true })
+
 const subnavCategories = computed(() => {
   const tagMap = {}
-  props.articles.forEach(a => {
+  activeArticles.value.forEach(a => {
     const tags = Array.isArray(a.tags) ? a.tags : []
     tags.forEach(t => {
       const display = t.trim()
@@ -393,6 +437,28 @@ const pageNumbers = computed(() => {
 
 watch([searchQuery, categoryFilter, publishedFilter], () => {
   currentPage.value = 1
+  selectedIds.value = new Set()
+})
+
+watch(totalPages, (pages) => {
+  if (currentPage.value > pages) currentPage.value = pages
+})
+
+watch(filteredArticles, (visibleArticles) => {
+  const visibleIds = new Set(visibleArticles.map(a => a.documentId))
+  selectedIds.value = new Set([...selectedIds.value].filter(id => visibleIds.has(id)))
+})
+
+const emptyTitle = computed(() => {
+  if (publishedFilter.value === 'trash') return '回收站为空'
+  if (searchQuery.value || categoryFilter.value) return '没有匹配的文章'
+  return '暂无文章'
+})
+
+const emptyDescription = computed(() => {
+  if (publishedFilter.value === 'trash') return '移至回收站的文章会显示在这里'
+  if (searchQuery.value || categoryFilter.value) return '请调整搜索词或筛选条件'
+  return '点击右上角「新建文章」创建第一篇文章'
 })
 
 // ===== 选择 =====
@@ -428,7 +494,8 @@ function restoreArticle(art) {
 }
 
 async function bulkRestore() {
-  const ids = [...selectedIds.value]
+  const trashIds = new Set(trashedArticles.value.map(a => a.documentId))
+  const ids = [...selectedIds.value].filter(id => trashIds.has(id))
   for (const id of ids) {
     restoreFromTrash(id)
   }
@@ -438,22 +505,50 @@ async function bulkRestore() {
 
 // ===== 批量操作 =====
 async function bulkPublish() {
-  const ids = [...selectedIds.value]
-  for (const id of ids) {
-    const art = props.articles.find(a => a.documentId === id)
-    if (art && !isArticlePublished(art)) {
-      await cmPublish(props.token, UID, id)
+  const visibleIds = new Set(filteredArticles.value.map(a => a.documentId))
+  const ids = [...selectedIds.value].filter(id => visibleIds.has(id))
+  const failedIds = []
+  let publishedCount = 0
+  let refreshFailed = false
+  bulkBusy.value = true
+  try {
+    for (const id of ids) {
+      const art = props.articles.find(a => a.documentId === id)
+      if (!art || isArticlePublished(art)) continue
+      try {
+        await cmPublish(props.token, UID, id)
+        publishedCount++
+      } catch {
+        failedIds.push(id)
+      }
     }
+    try {
+      await props.reload()
+    } catch {
+      refreshFailed = true
+    }
+    selectedIds.value = new Set(failedIds)
+    const failureCount = failedIds.length
+    if (failureCount || refreshFailed) {
+      const details = [
+        publishedCount ? `已发布 ${publishedCount} 篇` : '',
+        failureCount ? `${failureCount} 篇发布失败，可重试` : '',
+        refreshFailed ? '列表刷新失败，请重试' : '',
+      ].filter(Boolean)
+      showNotice(details.join('；'), true)
+    } else {
+      showNotice(`已批量发布 ${publishedCount} 篇文章`)
+    }
+  } finally {
+    bulkBusy.value = false
   }
-  showNotice(`已批量发布 ${ids.length} 篇文章`)
-  selectedIds.value = new Set()
-  await props.reload()
 }
 
 async function bulkDelete() {
   if (publishedFilter.value === 'trash') {
-    const ids = [...selectedIds.value]
-    emit('bulk-delete-forever', ids)
+    const trashIds = new Set(trashedArticles.value.map(a => a.documentId))
+    const ids = [...selectedIds.value].filter(id => trashIds.has(id))
+    if (ids.length) emit('bulk-delete-forever', ids)
     return
   }
   const ids = [...selectedIds.value]
@@ -533,8 +628,9 @@ function getTagOverflowCount(tags) {
 
 function getReadTime(content) {
   if (!content) return '1 分钟阅读'
-  const words = content.trim().split(/\s+/).length
-  const minutes = Math.max(1, Math.ceil(words / 200))
+  const cjk = (content.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length
+  const enWords = content.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').trim().split(/\s+/).filter(Boolean).length
+  const minutes = Math.max(1, Math.ceil((cjk + enWords) / 250))
   return `${minutes} 分钟阅读`
 }
 

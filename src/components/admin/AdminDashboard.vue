@@ -40,28 +40,41 @@
       </section>
     </div>
 
+    <!-- ======== 加载失败 ======== -->
+    <div v-else-if="loader.loadError.value" class="dashboard-load-error" role="alert">
+      <span class="material-symbols-rounded">cloud_off</span>
+      <h1>概览加载失败</h1>
+      <p>文章数据加载失败，请检查网络或服务器状态后重试。</p>
+      <button type="button" class="dashboard-load-error__retry" @click="loadArticles">
+        <span class="material-symbols-rounded">refresh</span>
+        <span>重新加载</span>
+      </button>
+    </div>
+
     <!-- ======== 真实内容 ======== -->
     <div v-else :class="{ 'content-fadein': loader.fadeInActive.value }">
 
       <!-- ======== 顶部导航栏（共享组件） ======== -->
-      <Admin-topbar @new-article="onQuickAction('new-article')" />
+      <AdminTopbar @new-article="onQuickAction('new-article')" @search="goToArticleSearch" />
 
       <!-- 内容区统一 padding -->
       <div class="dashboard-body">
 
         <!-- 1. 问候模块 -->
         <section class="dashboard-greeting">
-          <h1 class="dashboard-greeting__title">{{ greetingText }}，{{ adminName || 'Administrator' }}</h1>
+          <h1 class="dashboard-greeting__title">{{ greetingText }}，{{ adminName || '管理员' }}</h1>
           <p class="dashboard-greeting__subtitle">这是您博客的最新动态。</p>
         </section>
 
         <!-- 2. Stats 统计概览 -->
-        <section class="dashboard-section dashboard-stats" aria-label="Blog statistics">
+        <section class="dashboard-section dashboard-stats" aria-label="博客统计">
           <div class="stats-grid">
             <button
               v-for="card in statCards"
               :key="card.key"
               class="stat-card"
+              type="button"
+              :aria-label="`查看${card.label}`"
               @click="onStatClick(card)"
             >
               <div class="stat-card__icon" :class="`stat-card__icon--${card.mod}`">
@@ -90,10 +103,7 @@
               <span class="continue-card__meta">最近编辑：{{ formatRelativeTime(continueArticle.updatedAt) }}</span>
             </div>
             <div class="continue-card__actions">
-              <button class="continue-card__menu" aria-label="更多操作">
-                <span class="material-symbols-rounded">more_vert</span>
-              </button>
-              <button class="continue-card__action" @click="onContinueWriting(continueArticle)">
+              <button type="button" class="continue-card__action" aria-label="继续写作" @click="onContinueWriting(continueArticle)">
                 <span>继续写作</span>
                 <span class="material-symbols-rounded">arrow_forward</span>
               </button>
@@ -115,7 +125,12 @@
               :key="art.documentId"
               class="recent-item"
               :class="{ 'recent-item--last': idx === recentArticles.length - 1 }"
+              role="button"
+              tabindex="0"
+              :aria-label="`编辑文章：${art.title || '无标题'}`"
               @click="onArticleClick(art)"
+              @keydown.enter.prevent="onArticleClick(art)"
+              @keydown.space.prevent="onArticleClick(art)"
             >
               <!-- 封面图占位 -->
               <div class="recent-item__thumb" :class="getArticleThumbClass(art)">
@@ -143,10 +158,6 @@
                   :label="tag"
                 />
               </div>
-              <!-- 三点菜单 -->
-              <button class="recent-item__menu" aria-label="更多操作" @click.stop>
-                <span class="material-symbols-rounded">more_vert</span>
-              </button>
             </div>
           </div>
           <div v-else class="empty-state">
@@ -186,13 +197,13 @@
                 <span class="quick-action-card__desc">创建新分类</span>
               </div>
             </button>
-            <button class="quick-action-card" @click="onQuickAction('view-analytics')">
+            <button class="quick-action-card" disabled title="数据分析功能尚未开放">
               <div class="quick-action-card__icon quick-action-card__icon--blue">
                 <span class="material-symbols-rounded">bar_chart</span>
               </div>
               <div class="quick-action-card__text">
                 <span class="quick-action-card__name">数据分析</span>
-                <span class="quick-action-card__desc">查看博客统计数据</span>
+                <span class="quick-action-card__desc">功能尚未开放</span>
               </div>
             </button>
             <button class="quick-action-card" @click="onQuickAction('api-docs')">
@@ -215,7 +226,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { cmList, strapiAdminMe } from '@/services/articleService'
+import { cmListAll, strapiAdminMe } from '@/services/articleService'
 import { useAdminLoader } from '@/composables/useAdminLoader'
 import { useAdminToast } from '@/composables/useAdminToast'
 import '@material/web/progress/linear-progress'
@@ -244,9 +255,9 @@ const articleStats = computed(() => {
 })
 
 const statCards = computed(() => [
-  { key: 'total', icon: 'article', label: '文章总数', value: articleStats.value.total, mod: 'purple', tab: 'articles' },
-  { key: 'published', icon: 'check_circle', label: '已发布', value: articleStats.value.published, mod: 'green', tab: 'articles' },
-  { key: 'drafts', icon: 'edit_note', label: '草稿', value: articleStats.value.drafts, mod: 'orange', tab: 'articles' },
+  { key: 'total', icon: 'article', label: '文章总数', value: articleStats.value.total, mod: 'purple', tab: 'articles', filter: 'all' },
+  { key: 'published', icon: 'check_circle', label: '已发布', value: articleStats.value.published, mod: 'green', tab: 'articles', filter: 'published' },
+  { key: 'drafts', icon: 'edit_note', label: '草稿', value: articleStats.value.drafts, mod: 'orange', tab: 'articles', filter: 'draft' },
   { key: 'media', icon: 'image', label: '媒体文件', value: mediaCount.value ?? '—', mod: 'blue', tab: 'media' },
 ])
 
@@ -283,9 +294,11 @@ const continueArticle = computed(() => {
 const LIST_PARAMS = { pageSize: 100, sort: ['updatedAt:desc', 'createdAt:desc'] }
 
 function loadArticles() {
-  loader.loadWithRetry(
+  return loader.loadWithRetry(
     props.token, UID, LIST_PARAMS,
-    (results) => { articles.value = results }
+    (results) => { articles.value = results },
+    undefined,
+    cmListAll,
   )
 }
 
@@ -299,9 +312,9 @@ async function loadAdminName() {
     if (full) adminName.value = full
     else if (user.username) adminName.value = user.username
     else if (user.email) adminName.value = user.email.split('@')[0]
-    else adminName.value = 'Administrator'
+    else adminName.value = '管理员'
   } catch (e) {
-    adminName.value = 'Administrator'
+    adminName.value = '管理员'
     console.warn('[AdminDashboard] 获取管理员信息失败:', e.message)
   }
 }
@@ -316,12 +329,15 @@ onMounted(() => {
 async function loadMediaCount() {
   try {
     const apiBase = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:1337/api').replace(/\/api$/, '')
-    const res = await fetch(`${apiBase}/upload/files?pagination[pageSize]=1`, {
+    const res = await fetch(`${apiBase}/upload/files`, {
       headers: { Authorization: `Bearer ${props.token}` },
     })
+    if (res.status === 401) window.dispatchEvent(new CustomEvent('auth:expired'))
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const data = await res.json()
-    mediaCount.value = data.pagination?.total ?? data.results?.length ?? 0
+    mediaCount.value = Array.isArray(data)
+      ? data.length
+      : (data.pagination?.total ?? data.results?.length ?? data.data?.length ?? 0)
   } catch (e) {
     mediaCount.value = null
     console.warn('[AdminDashboard] 获取媒体总数失败:', e.message)
@@ -333,6 +349,10 @@ function goToArticles() {
   router.push('/admin?tab=articles')
 }
 
+function goToArticleSearch() {
+  router.push({ path: '/admin', query: { tab: 'articles', focusSearch: '1' } })
+}
+
 function onContinueWriting(art) {
   router.push(`/admin?tab=articles&editDocId=${art.documentId}`)
 }
@@ -342,7 +362,10 @@ function onArticleClick(art) {
 }
 
 function onStatClick(card) {
-  router.push(`/admin?tab=${card.tab}`)
+  router.push({
+    path: '/admin',
+    query: { tab: card.tab, ...(card.filter ? { filter: card.filter } : {}) },
+  })
 }
 
 function onQuickAction(action) {
@@ -428,13 +451,43 @@ function getVisibleTags(tags) {
   .loading-progress { left: 0; width: 100%; }
 }
 
+/* ===== 加载失败 ===== */
+.dashboard-load-error {
+  min-height: 360px;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.dashboard-load-error > .material-symbols-rounded { font-size: 40px; color: var(--md-sys-color-on-surface-variant); }
+.dashboard-load-error h1 { margin: 0; font-size: 24px; color: var(--md-sys-color-on-surface); }
+.dashboard-load-error p { margin: 0; font-size: 14px; color: var(--md-sys-color-on-surface-variant); }
+.dashboard-load-error__retry {
+  min-height: 40px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
 /* ===== fadeIn 动画 ===== */
 .content-fadein {
   animation: dashboard-fadein var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-emphasized-decelerate) var(--md-sys-motion-duration-short2) both;
 }
 @keyframes dashboard-fadein {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ===== 骨架屏 ===== */
@@ -668,7 +721,7 @@ function getVisibleTags(tags) {
   gap: 16px;
   flex-shrink: 0;
   align-self: stretch;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding-top: 4px;
   padding-bottom: 4px;
 }
@@ -729,7 +782,7 @@ function getVisibleTags(tags) {
 }
 .recent-item {
   display: grid;
-  grid-template-columns: 48px 1fr 96px 100px 160px 28px;
+  grid-template-columns: 48px 1fr 96px 100px 160px;
   align-items: center;
   gap: 16px;
   padding: 20px 24px;
@@ -744,6 +797,10 @@ function getVisibleTags(tags) {
 }
 .recent-item:hover {
   background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
+}
+.recent-item:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: -2px;
 }
 
 /* 封面图占位 — 48x48, 圆角8px */
@@ -897,6 +954,20 @@ function getVisibleTags(tags) {
 .quick-action-card:hover {
   background: color-mix(in srgb, var(--md-sys-color-surface-container, #f3edf7) 92%, var(--md-sys-color-on-surface, #1c1b1f));
 }
+.quick-action-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.quick-action-card:disabled:hover {
+  background: var(--md-sys-color-surface-container, #f3edf7);
+}
+.stat-card:focus-visible,
+.quick-action-card:focus-visible,
+.continue-card__action:focus-visible,
+.dashboard-section__link:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
+}
 
 /* 图标容器：44x44, 10px圆角 */
 .quick-action-card__icon {
@@ -961,14 +1032,14 @@ function getVisibleTags(tags) {
     padding: 32px 32px 8px;
   }
   .recent-item {
-    grid-template-columns: 48px 1fr 80px 90px 120px 28px;
+    grid-template-columns: 48px 1fr 80px 90px 120px;
   }
 }
 
 @media (max-width: 1100px) {
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .recent-item {
-    grid-template-columns: 48px 1fr 80px 90px 28px;
+    grid-template-columns: 48px 1fr 80px 90px;
   }
   .recent-item__tags { display: none; }
 }
@@ -980,12 +1051,16 @@ function getVisibleTags(tags) {
   .continue-card__thumb { width: 160px; height: 100px; }
   .continue-card__thumb-icon { font-size: 28px; }
   .recent-item {
-    grid-template-columns: 48px 1fr 80px 28px;
+    grid-template-columns: 48px 1fr 80px;
   }
   .recent-item__date { display: none; }
 }
 
 @media (max-width: 600px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
   .quick-actions-grid {
     grid-template-columns: 1fr;
   }
@@ -994,7 +1069,7 @@ function getVisibleTags(tags) {
     padding: 20px 16px 8px;
   }
   .recent-item {
-    grid-template-columns: 40px 1fr auto 28px;
+    grid-template-columns: 40px 1fr auto;
     gap: 10px;
   }
   .recent-item__desc { display: none; }
@@ -1004,7 +1079,7 @@ function getVisibleTags(tags) {
     align-items: flex-start;
   }
   .continue-card__thumb { width: 100%; height: 140px; }
-  .continue-card__actions { flex-direction: row; align-self: stretch; justify-content: space-between; align-items: center; }
+  .continue-card__actions { flex-direction: row; align-self: stretch; justify-content: flex-end; align-items: center; }
 }
 </style>
 

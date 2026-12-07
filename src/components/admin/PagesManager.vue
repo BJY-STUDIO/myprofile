@@ -4,7 +4,10 @@
       <div>
         <h1 class="pages-manager__title">页面管理</h1>
         <p class="pages-manager__subtitle">
-          编辑站点的页面信息与区块卡片（首页 / 关于 / 博客 / 项目 / 联系）
+          管理页面信息与区块卡片草稿（首页 / 关于 / 博客 / 项目 / 联系）
+        </p>
+        <p class="pages-manager__notice" role="note">
+          更改仅保存在当前浏览器，不会同步到 Strapi，也不会自动发布到站点。
         </p>
       </div>
     </header>
@@ -20,8 +23,17 @@
 </template>
 
 <script setup>
+import { ref, watch, provide } from 'vue'
+import store from '@/stores/blogStore'
 import PageEditor from './PageEditor.vue'
 import SectionEditor from './SectionEditor.vue'
+
+const selectedPageId = ref(Object.keys(store.pages)[0] || '')
+provide('admin-selected-page-id', selectedPageId)
+
+watch(() => Object.keys(store.pages), (keys) => {
+  if (!keys.includes(selectedPageId.value)) selectedPageId.value = keys[0] || ''
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -30,6 +42,7 @@ import SectionEditor from './SectionEditor.vue'
   overflow: auto;
   padding: 32px 40px 48px;
   max-width: 1080px;
+  box-sizing: border-box;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -67,6 +80,13 @@ import SectionEditor from './SectionEditor.vue'
   border-radius: var(--md-sys-shape-corner-medium);
   box-shadow: none;
   padding: 24px 28px;
+}
+
+.pages-manager__notice {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--md-sys-color-on-surface-variant, #49454f);
 }
 
 @media (max-width: 840px) {

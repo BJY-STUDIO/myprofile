@@ -120,22 +120,33 @@ const retryStatus = ref('')
 const loader = useAdminLoader()
 
 async function onLogin() {
+  if (loginLoading.value) return
   loginLoading.value = true
   loginError.value = ''
   retryStatus.value = ''
 
-  // 复用 useAdminLoader 的共享冷启动重试（收敛自原先重复的退避循环）
-  const token = await loader.loginWithRetry(
-    () => strapiAdminLogin(loginEmail.value, loginPassword.value),
-    (msg) => { retryStatus.value = msg }
-  )
-
-  loginLoading.value = false
-  if (token) {
-    onLoginSuccess(token)
-  } else {
-    loginError.value = '登录失败：服务器无法连接，请稍后再试'
-    retryStatus.value = ''
+  try {
+    const token = await loader.loginWithRetry(
+      () => strapiAdminLogin(loginEmail.value, loginPassword.value),
+      (msg) => { retryStatus.value = msg }
+    )
+    if (token) {
+      onLoginSuccess(token)
+    } else {
+      loginError.value = '登录失败：服务器暂时不可用，请稍后再试'
+    }
+  } catch (error) {
+    const status = Number(error?.status)
+    if (status === 400 || status === 401) {
+      loginError.value = '邮箱或密码错误，请检查后重试'
+    } else if (status === 403) {
+      loginError.value = '该账号没有管理后台登录权限'
+    } else {
+      loginError.value = '登录失败，请检查账号信息后重试'
+    }
+  } finally {
+    loginLoading.value = false
+    if (!authToken.value) retryStatus.value = ''
   }
 }
 
@@ -188,9 +199,13 @@ onMounted(() => {
 
   // 验证现有 token 是否仍然有效
   if (authToken.value) {
-    strapiAdminMe(authToken.value).catch(() => {
-      // token 无效（过期/被撤销），自动退回登录页
-      handleAuthExpired()
+    strapiAdminMe(authToken.value).catch((error) => {
+      if (error instanceof AuthExpiredError) {
+        handleAuthExpired()
+      } else {
+        // 网络异常或临时 5xx 不代表 token 失效，保留会话供模块重试。
+        console.warn('[AdminView] 暂时无法验证当前会话:', error?.message)
+      }
     })
   }
 })

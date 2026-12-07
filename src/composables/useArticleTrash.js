@@ -6,7 +6,16 @@ import { ref } from 'vue'
 
 const TRASH_STORAGE_KEY = 'admin-trashed-articles'
 
-const trashedIds = ref(JSON.parse(localStorage.getItem(TRASH_STORAGE_KEY) || '[]'))
+function readTrashedIds() {
+  try {
+    const value = JSON.parse(localStorage.getItem(TRASH_STORAGE_KEY) || '[]')
+    return Array.isArray(value) ? value.filter(id => typeof id === 'string' && id) : []
+  } catch {
+    return []
+  }
+}
+
+const trashedIds = ref(readTrashedIds())
 
 function persistTrashedIds() {
   localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(trashedIds.value))

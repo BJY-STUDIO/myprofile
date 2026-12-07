@@ -4,17 +4,17 @@
     <header class="ed-topbar">
       <!-- Row 1: Search + Action buttons -->
       <div class="ed-topbar__row1">
-        <div class="ed-topbar__search">
+        <button type="button" class="ed-topbar__search ed-topbar__search-button" @click="searchOtherArticles" aria-label="搜索其他文章（Ctrl 或 Command 加 K）">
           <span class="material-symbols-rounded">search</span>
-          <input type="text" class="ed-topbar__search-input" placeholder="搜索文章…" />
-          <span class="ed-topbar__search-shortcut">⌘K</span>
-        </div>
+          <span class="ed-topbar__search-label">搜索其他文章…</span>
+          <span class="ed-topbar__search-shortcut">{{ searchShortcutLabel }}</span>
+        </button>
         <div class="ed-topbar__actions">
           <button class="ed-btn ed-btn--outlined" @click="onPreview" :disabled="saving">
             <span class="material-symbols-rounded">visibility</span>
             预览
           </button>
-          <button class="ed-btn ed-btn--outlined" @click="$emit('save', { publish: false })" :disabled="saving">
+          <button class="ed-btn ed-btn--outlined" @click="$emit('save', { publish: form.isPublished })" :disabled="saving">
             <span class="material-symbols-rounded">save</span>
             {{ saving ? '保存中…' : '保存' }}
           </button>
@@ -30,7 +30,7 @@
           <button class="ed-topbar__back" @click="$emit('close')" aria-label="返回列表">
             <span class="material-symbols-rounded">arrow_back</span>
           </button>
-          <span class="ed-topbar__crumb" @click="$emit('close')">文章</span>
+          <button type="button" class="ed-topbar__crumb" @click="$emit('close')">文章</button>
           <span class="material-symbols-rounded ed-topbar__chevron">chevron_right</span>
           <span class="ed-topbar__current">{{ form.title || '未命名文章' }}</span>
           <span class="ed-topbar__badge" :class="form.isPublished ? 'ed-topbar__badge--published' : 'ed-topbar__badge--draft'">
@@ -390,9 +390,9 @@
 
           <!-- Delete -->
           <div class="ed-settings__section ed-settings__section--danger">
-            <button class="ed-settings__delete-btn" @click="$emit('remove')">
-              <span class="material-symbols-rounded">delete</span>
-              移至回收站
+            <button type="button" class="ed-settings__delete-btn" @click="$emit('remove')">
+              <span class="material-symbols-rounded" aria-hidden="true">{{ isTrash ? 'delete_forever' : 'delete' }}</span>
+              {{ isTrash ? '永久删除' : '移至回收站' }}
             </button>
           </div>
         </div>
@@ -409,6 +409,7 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import { cmList } from '@/services/articleService'
 import { Marked } from 'marked'
 import ArticleImageDialog from './ArticleImageDialog.vue'
@@ -421,8 +422,26 @@ const props = defineProps({
   token: { type: String, required: true },
   editorTransition: { type: String, default: '' },
   lastSavedAt: { type: String, default: '' },
+  isTrash: { type: Boolean, default: false },
 })
 const emit = defineEmits(['save', 'close', 'remove'])
+const router = useRouter()
+const searchShortcutLabel = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
+
+function searchOtherArticles() {
+  emit('close')
+  router.push({ path: '/admin', query: { tab: 'articles', focusSearch: '1' } })
+}
+
+function handleEditorKeydown(event) {
+  if (event.defaultPrevented || event.isComposing || event.altKey) return
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    searchOtherArticles()
+  }
+}
+
+document.addEventListener('keydown', handleEditorKeydown)
 
 const UID = 'api::article.article'
 
@@ -671,6 +690,8 @@ function handleClickOutside(e) {
 document.addEventListener('click', handleClickOutside, true)
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside, true)
+  document.removeEventListener('keydown', handleEditorKeydown)
+  clearTimeout(relatedSearchTimer)
 })
 
 let relatedSearchTimer = null

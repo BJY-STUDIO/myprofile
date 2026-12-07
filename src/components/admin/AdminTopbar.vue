@@ -1,32 +1,40 @@
 <template>
   <header class="admin-topbar">
-    <!-- 搜索框（装饰性） -->
-    <div class="admin-topbar__search">
+    <button
+      type="button"
+      class="admin-topbar__search"
+      aria-label="搜索文章（Ctrl 或 Command 加 K）"
+      @click="emit('search')"
+    >
       <span class="material-symbols-rounded admin-topbar__search-icon">search</span>
       <span class="admin-topbar__search-placeholder">搜索文章…</span>
-      <span class="admin-topbar__search-kbd">⌘K</span>
-    </div>
-    <!-- 右侧操作区 -->
+      <span class="admin-topbar__search-kbd">{{ shortcutLabel }}</span>
+    </button>
     <div class="admin-topbar__actions">
-      <button class="admin-topbar__new-btn" @click="$emit('new-article')">
+      <button type="button" class="admin-topbar__new-btn" @click="emit('new-article')">
         <span class="material-symbols-rounded admin-topbar__new-icon">add</span>
         新建文章
       </button>
-      <button class="admin-topbar__icon-btn" aria-label="通知" title="通知">
-        <span class="material-symbols-rounded">notifications</span>
-        <span class="admin-topbar__badge"></span>
-      </button>
-      <div class="admin-topbar__avatar">
-        <span class="material-symbols-rounded">person</span>
-      </div>
     </div>
   </header>
 </template>
 
 <script setup>
-// 共享管理后台顶栏组件
-// 通过 @new-article 事件通知父组件
-defineEmits(['new-article'])
+import { onBeforeUnmount, onMounted } from 'vue'
+
+const emit = defineEmits(['new-article', 'search'])
+const shortcutLabel = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
+
+function handleGlobalKeydown(event) {
+  if (event.defaultPrevented || event.isComposing || event.altKey) return
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    emit('search')
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', handleGlobalKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown))
 </script>
 
 <style scoped>
@@ -56,6 +64,9 @@ defineEmits(['new-article'])
   background: var(--md-sys-color-surface, #fffbfe);
   border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
   cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--md-sys-color-on-surface, #1c1b1f);
   transition: border-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard), background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
   position: relative;
 }
@@ -88,6 +99,12 @@ defineEmits(['new-article'])
   background: var(--md-sys-color-outline-variant, #e6e0e9);
   flex-shrink: 0;
   line-height: 1.4;
+}
+
+.admin-topbar__search:focus-visible,
+.admin-topbar__new-btn:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #6750a4);
+  outline-offset: 2px;
 }
 
 /* ======== 右侧操作区 ======== */
@@ -128,66 +145,6 @@ defineEmits(['new-article'])
 
 .admin-topbar__new-icon {
   font-size: 16px;
-}
-
-/* 通知图标按钮 */
-.admin-topbar__icon-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--md-sys-shape-corner-full);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
-}
-
-.admin-topbar__icon-btn:hover {
-  background: var(--md-sys-color-surface-container-high, #ece6f0);
-}
-
-.admin-topbar__icon-btn .material-symbols-rounded {
-  font-size: 20px;
-  color: var(--md-sys-color-on-surface-variant, #49454f);
-}
-
-/* 通知红点 */
-.admin-topbar__badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-primary, #6750a4);
-  border: 1.5px solid var(--md-sys-color-surface-container, #f3edf7);
-}
-
-/* 头像 */
-.admin-topbar__avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--md-sys-shape-corner-full);
-  background: var(--md-sys-color-primary-container, #eaddff);
-  border: 1px solid var(--md-sys-color-outline-variant, #e6e0e9);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
-  flex-shrink: 0;
-}
-
-.admin-topbar__avatar:hover {
-  background: color-mix(in srgb, var(--md-sys-color-primary-container, #eaddff) 92%, var(--md-sys-color-on-primary-container, #21005d));
-}
-
-.admin-topbar__avatar .material-symbols-rounded {
-  font-size: 20px;
-  color: var(--md-sys-color-primary, #6750a4);
 }
 
 /* ======== 响应式 ======== */
@@ -244,29 +201,4 @@ defineEmits(['new-article'])
 
 /* new-btn: primary/on-primary token 自动翻转，暗色无需覆盖 */
 
-[data-theme="dark"] .admin-topbar__icon-btn:hover {
-  background: var(--md-sys-color-surface-container-high, #2b2930);
-}
-
-[data-theme="dark"] .admin-topbar__icon-btn .material-symbols-rounded {
-  color: var(--md-sys-color-on-surface-variant, #cac4d0);
-}
-
-[data-theme="dark"] .admin-topbar__badge {
-  background: var(--md-sys-color-surface-container-high, #2b2930);
-  border-color: var(--md-sys-color-surface-container, #211f26);
-}
-
-[data-theme="dark"] .admin-topbar__avatar {
-  background: var(--md-sys-color-surface-container-high, #2b2930);
-  border-color: var(--md-sys-color-surface-container-highest, #36343b);
-}
-
-[data-theme="dark"] .admin-topbar__avatar:hover {
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high, #2b2930) 92%, var(--md-sys-color-on-surface, #e6e1e5));
-}
-
-[data-theme="dark"] .admin-topbar__avatar .material-symbols-rounded {
-  color: var(--md-sys-color-on-surface-variant, #cac4d0);
-}
 </style>
